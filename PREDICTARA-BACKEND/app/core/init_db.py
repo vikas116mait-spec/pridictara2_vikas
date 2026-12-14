@@ -1,0 +1,173 @@
+"""
+Idempotent seeding of reference data (curriculum graph, seed concepts and questions)
+and, when SEED_DEMO_DATA is enabled, demo accounts.
+
+Run manually with:  python -m app.core.init_db
+Schema changes are handled by Alembic (see app/core/migrate.py), not here.
+"""
+
+import json
+import logging
+from pathlib import Path
+
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.core.security import hash_password
+from app.data.additional_chapters import ADDITIONAL_CHAPTERS
+from app.data.seed_data import CONCEPTS_DB, QUESTIONS_DB
+from app.models.db_models import (
+    ChapterDB,
+    ConceptDB,
+    CurriculumRecordDB,
+    ParentStudentLinkDB,
+    QuestionDB,
+    SchoolDB,
+    UserDB,
+)
+from app.services.graph import record_prefix
+from app.services.question_bank import question_to_db
+
+logger = logging.getLogger("predictara.seed")
+
+KG_PATH = Path(__file__).resolve().parent.parent / "data" / "class6_knowledge_graph.json"
+
+DEMO_SCHOOL = {"id": "sch_demo_01", "name": "Predictara Model School", "code": "DEMO_SCH_01"}
+DEMO_USERS = [
+    {"id": "usr_student_01", "email": "alex.johnson@predictara.edu", "full_name": "Alex Johnson", "role": "STUDENT", "grade_level": 6, "section": "A"},
+    {"id": "usr_teacher_01", "email": "sarah.davis@predictara.edu", "full_name": "Sarah Davis", "role": "TEACHER", "grade_level": 6, "section": "Math Dept"},
+    {"id": "usr_admin_01", "email": "admin@predictara.edu", "full_name": "Dr. Robert Vance (Principal)", "role": "ADMIN", "grade_level": 6, "section": "Administration"},
+    {"id": "usr_parent_01", "email": "parent@predictara.edu", "full_name": "Elena Johnson", "role": "PARENT", "grade_level": 6, "section": "A"},
+    {"id": "usr_student_02", "email": "rohan.sharma@predictara.edu", "full_name": "Rohan Sharma", "role": "STUDENT", "grade_level": 6, "section": "B"},
+    {"id": "usr_student_03", "email": "priya.patel@predictara.edu", "full_name": "Priya Patel", "role": "STUDENT", "grade_level": 6, "section": "A"},
+]
+DEMO_PARENT_LINKS = [("usr_parent_01", "usr_student_01")]
+
+
+def _seed_school(db: Session) -> SchoolDB:
+    school = db.query(SchoolDB).filter_by(code=DEMO_SCHOOL["code"]).first()
+    if not school:
+        school = SchoolDB(
+            **DEMO_SCHOOL,
+            moderator_enabled_default=settings.DEFAULT_MODERATOR_ENABLED,
+            moderator_sla_days=settings.MODERATOR_SLA_DAYS,
+        )
+        db.add(school)
+        db.flush()
+    return school
+
+
+def _seed_demo_users(db: Session, school: SchoolDB) -> None:
+    for du in DEMO_USERS:
+        user = db.query(UserDB).filter_by(email=du["email"]).first()
+        if not user:
+            db.add(UserDB(**du, school_id=school.id, password_hash=hash_password(settings.DEMO_USER_PASSWORD)))
+        elif not user.password_hash or not user.password_hash.startswith("$2"):
+            # Upgrade demo accounts created before passwords were enforced.
+            user.password_hash = hash_password(settings.DEMO_USER_PASSWORD)
+    db.flush()
+    for parent_id, student_id in DEMO_PARENT_LINKS:
+        if not db.query(ParentStudentLinkDB).filter_by(parent_id=parent_id, student_id=student_id).first():
+            db.add(ParentStudentLinkDB(parent_id=parent_id, student_id=student_id))
+
+
+def _seed_concepts_and_questions(db: Session) -> None:
+    existing = {cid for (cid,) in db.query(ConceptDB.id)}
+    for cid, c in CONCEPTS_DB.items():
+        if cid not in existing:
+            db.add(ConceptDB(**c.model_dump()))
+    existing_q = {qid for (qid,) in db.query(QuestionDB.id)}
+    for qid, q in QUESTIONS_DB.items():
+        if qid not in existing_q:
+            db.add(question_to_db(q))
+
+
+def _seed_curriculum(db: Session) -> None:
+    kg = json.loads(KG_PATH.read_text(encoding="utf-8")) if KG_PATH.exists() else {"chapters": [], "records_by_type": {}}
+
+    existing_chapters = {cid for (cid,) in db.query(ChapterDB.id)}
+    chapters = [
+        {**ch, "pages": ch.get("pages", 20), "class_level": ch.get("class_level", 6), "subject": ch.get("subject", "Mathematics")}
+        for ch in kg.get("chapters", [])
+    ] + ADDITIONAL_CHAPTERS
+    for ch in chapters:
+        if ch["id"] not in existing_chapters:
+            db.add(ChapterDB(**{k: ch[k] for k in ("id", "number", "name", "prefix", "domain", "pages", "class_level", "subject")}))
+            existing_chapters.add(ch["id"])
+    chapter_by_prefix = {ch["prefix"]: ch["id"] for ch in chapters}
+
+    existing_records = {rid for (rid,) in db.query(CurriculumRecordDB.id)}
+    for r_type, items in kg.get("records_by_type", {}).items():
+        for item in items:
+            rid = item.get("id")
+            if not rid or rid in existing_records:
+                continue
+            prefix = item.get("prefix") or record_prefix(rid)
+            db.add(
+                CurriculumRecordDB(
+                    id=rid,
+                    record_type=r_type,
+                    prefix=prefix,
+                    chapter_id=item.get("chapter_id") or (chapter_by_prefix.get(prefix) if r_type == "concept" else None),
+                    name=item.get("name") or rid,
+                    description=item.get("description"),
+                    source_or_target=item.get("source_or_target"),
+                    relation=item.get("relation"),
+                    evidence_or_trigger=item.get("evidence_or_trigger"),
+                    intervention_or_followup=item.get("intervention_or_followup"),
+                    domain=item.get("domain"),
+                    class_level=item.get("class_level", 6),
+                    subject=item.get("subject", "Mathematics"),
+                    status=item.get("status", "draft"),
+                    verified_by=item.get("verified_by"),
+                    verification_notes=item.get("verification_notes"),
+                )
+            )
+            existing_records.add(rid)
+
+    # A starter concept for each additional chapter that has no concepts in the graph yet.
+    for ach in ADDITIONAL_CHAPTERS:
+        cid = f"{ach['prefix']}-01"
+        if cid not in existing_records:
+            db.add(
+                CurriculumRecordDB(
+                    id=cid,
+                    record_type="concept",
+                    chapter_id=ach["id"],
+                    prefix=ach["prefix"],
+                    name=f"Introduction to {ach['name']}",
+                    description=(
+                        f"Core conceptual foundations and NCERT competency definitions for {ach['name']} "
+                        f"(Class {ach['class_level']} {ach['subject']})."
+                    ),
+                    domain=ach["domain"],
+                    class_level=ach["class_level"],
+                    subject=ach["subject"],
+                    status="verified",
+                    verified_by="NCERT Curriculum Framework",
+                )
+            )
+            existing_records.add(cid)
+
+
+def seed_database() -> None:
+    db = SessionLocal()
+    try:
+        school = _seed_school(db)
+        if settings.SEED_DEMO_DATA:
+            _seed_demo_users(db, school)
+        _seed_concepts_and_questions(db)
+        _seed_curriculum(db)
+        db.commit()
+        logger.info("Seed data is up to date")
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    seed_database()

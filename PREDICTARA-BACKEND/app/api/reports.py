@@ -1,0 +1,288 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from app.api.assessment import filter_reports_for_role
+from app.api.deps import ensure_can_view_student, get_current_user
+from app.core.database import get_db, iso
+from app.models.db_models import (
+    AssessmentAttemptDB,
+    AssessmentSessionDB,
+    AttemptEvidenceDB,
+    DiagnosticReportDB,
+    ModuleCompletionDB,
+    PracticeAttemptDB,
+    UserDB,
+)
+from app.services.graph import canonical_id
+
+router = APIRouter(tags=["reports & dashboards"])
+
+
+def report_to_dict(report: DiagnosticReportDB, viewer: UserDB) -> dict:
+    texts = filter_reports_for_role(
+        viewer.role,
+        {
+            "student_report": report.student_report,
+            "parent_report": report.parent_report,
+            "teacher_report": report.teacher_report,
+            "admin_summary": report.admin_summary,
+        },
+        report.moderator_status,
+    )
+    return {
+        "id": report.id,
+        "attempt_id": report.attempt_id,
+        "student_id": report.student_id,
+        "student_name": report.student_name,
+        "grade": f"Grade {report.grade_level}" if report.grade_level else None,
+        "grade_level": report.grade_level,
+        "subject": report.subject,
+        "created_at": iso(report.created_at),
+        "dispatched_at": iso(report.dispatched_at),
+        "moderator_status": report.moderator_status,
+        "awaiting_review": report.moderator_status == "PENDING_REVIEW",
+        "teacher_remarks": report.teacher_remarks,
+        "evidence_summary": report.evidence_summary or {},
+        "diagnoses_matrix": report.diagnoses_matrix or [],
+        "weak_concepts": report.weak_concepts or [],
+        "prerequisite_gaps": report.prerequisite_gaps or [],
+        "risk_prediction": report.risk_prediction or {},
+        "prescription": report.prescription or [],
+        "recovery_path": report.recovery_path or [],
+        "learning_impact": report.learning_impact or [],
+        **texts,
+    }
+
+
+@router.get("/report/latest/{student_id}")
+def get_latest_student_report(
+    student_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    ensure_can_view_student(db, viewer, student_id)
+    report = (
+        db.query(DiagnosticReportDB)
+        .filter_by(student_id=student_id)
+        .order_by(DiagnosticReportDB.created_at.desc())
+        .first()
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="No reports for this student yet")
+    return report_to_dict(report, viewer)
+
+
+@router.get("/report/{report_id}")
+def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    """A report by its id or by its attempt id."""
+    report = (
+        db.query(DiagnosticReportDB)
+        .filter((DiagnosticReportDB.id == report_id) | (DiagnosticReportDB.attempt_id == report_id))
+        .first()
+    )
+    if not report or not report.student_id:
+        raise HTTPException(status_code=404, detail="Report not found")
+    ensure_can_view_student(db, viewer, report.student_id)
+    data = report_to_dict(report, viewer)
+    attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
+    data["graded_items"] = _graded_items(db, attempt)
+    data["retake"] = _retake_target(attempt)
+    data["is_reassessment"] = bool(attempt and attempt.is_reassessment)
+    data["assessment_id"] = attempt.assessment_id if attempt else None
+    data["chapter_id"] = attempt.selected_chapter_id if attempt else None
+    # What the student said they find hard: for the student, their parents and their teachers.
+    data["learning_difficulty_note"] = attempt.learning_difficulty_note if attempt else None
+    return data
+
+
+def _retake_target(attempt) -> dict | None:
+    """What to test again to measure improvement against this report."""
+    if not attempt:
+        return None
+    if attempt.selected_concept_id and (attempt.diagnostic_mode == "concept" or not attempt.selected_chapter_id):
+        return {"mode": "concept", "concept_id": attempt.selected_concept_id, "chapter_id": None}
+    if attempt.selected_chapter_id:
+        return {"mode": "chapter", "chapter_id": attempt.selected_chapter_id, "concept_id": None}
+    return None
+
+
+def _graded_items(db: Session, attempt) -> list:
+    """The answer review for a finished test: what was asked, what was chosen and what was right."""
+    if not attempt:
+        return []
+    questions, order = {}, []
+    if attempt.session_id:
+        row = db.query(AssessmentSessionDB.questions, AssessmentSessionDB.state).filter_by(id=attempt.session_id).first()
+        if row:
+            questions = {q.get("id"): q for q in (row[0] or [])}
+            # Adaptive tests: the order the questions were answered in; otherwise the order they were shown.
+            order = [a.get("question_id") for a in ((row[1] or {}).get("answers") or [])] or list(questions)
+    rank = {qid: i for i, qid in enumerate(order)}
+    evidence = db.query(AttemptEvidenceDB).filter_by(attempt_id=attempt.id).all()
+    evidence.sort(key=lambda e: rank.get(e.question_id, len(rank)))
+    first_choices = {}
+    if attempt.report is not None:
+        first_choices = (attempt.report.evidence_summary or {}).get("first_choices") or {}
+    items = []
+    for ev in evidence:
+        q = questions.get(ev.question_id) or {}
+        options = q.get("options") or []
+        chosen = next((o for o in options if o.get("id") == ev.selected_option_id), {})
+        right = next((o for o in options if o.get("is_correct")), {})
+        first = next((o for o in options if o.get("id") == first_choices.get(ev.question_id)), None)
+        items.append({
+            "question_id": ev.question_id,
+            "concept_id": ev.concept_id,
+            "concept_name": q.get("concept_name"),
+            "selected_option_id": ev.selected_option_id,
+            "correct_option_id": right.get("id"),
+            "is_correct": bool(ev.is_correct),
+            "rationale": chosen.get("rationale"),
+            "prompt": q.get("prompt"),
+            "selected_text": chosen.get("text"),
+            "correct_text": right.get("text"),
+            # First attempt, kept apart from the final answer (only present when the student changed it).
+            "first_selected_option_id": first.get("id") if first else None,
+            "first_selected_text": first.get("text") if first else None,
+            "first_attempt_correct": bool(first.get("is_correct")) if first else bool(ev.is_correct),
+            "time_spent_seconds": ev.time_spent_seconds,
+            "answer_changes": ev.answer_changes or 0,
+            "difficulty": q.get("difficulty"),
+        })
+    return items
+
+
+@router.get("/user/{user_id}/history")
+def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    ensure_can_view_student(db, viewer, user_id)
+    attempts = (
+        db.query(AssessmentAttemptDB)
+        .filter_by(user_id=user_id)
+        .order_by(AssessmentAttemptDB.started_at.desc())
+        .all()
+    )
+    return {
+        "user_id": user_id,
+        "attempts": [
+            {
+                "attempt_id": att.id,
+                "report_id": att.report.id if att.report else None,
+                "status": att.status,
+                "started_at": iso(att.started_at),
+                "is_reassessment": bool(att.is_reassessment),
+                "total_time_spent_seconds": att.total_time_spent_seconds,
+                "weak_concepts": att.report.weak_concepts if att.report else [],
+                "prerequisite_gaps": att.report.prerequisite_gaps if att.report else [],
+                "moderator_status": att.report.moderator_status if att.report else None,
+            }
+            for att in attempts
+        ],
+    }
+
+
+@router.get("/student/dashboard/{user_id}")
+def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Progress, mastery, gaps, module completion, practice accuracy and next recommended activity."""
+    ensure_can_view_student(db, viewer, user_id)
+    attempts = (
+        db.query(AssessmentAttemptDB)
+        .filter_by(user_id=user_id)
+        .order_by(AssessmentAttemptDB.completed_at.desc())
+        .all()
+    )
+    latest_report = (
+        db.query(DiagnosticReportDB)
+        .filter_by(student_id=user_id)
+        .order_by(DiagnosticReportDB.created_at.desc())
+        .first()
+    )
+    completions = db.query(ModuleCompletionDB).filter_by(user_id=user_id).all()
+    practice = db.query(PracticeAttemptDB).filter_by(user_id=user_id).all()
+
+    completed_mods = [f"mod_{canonical_id(c.concept_id)}" for c in completions if c.status == "completed"]
+    pending_mods = [f"mod_{canonical_id(c.concept_id)}" for c in completions if c.status != "completed"]
+    first = [p for p in practice if p.is_first_attempt]
+    later = [p for p in practice if not p.is_first_attempt]
+
+    def accuracy(items):
+        return round(sum(1 for p in items if p.is_correct) / len(items), 2) if items else None
+
+    module_status = {canonical_id(c.concept_id): (c.status, c.progress_percent or 0) for c in completions}
+    reassessments = [a for a in attempts if a.is_reassessment]
+    next_activity = "Start a new Chapter or Concept Diagnostic"
+    next_action = {"type": "diagnostic"}
+    if latest_report:
+        gaps = list(dict.fromkeys(
+            canonical_id(g) for g in (latest_report.prerequisite_gaps or []) + (latest_report.weak_concepts or [])))
+        completed_concepts = {canonical_id(c.concept_id) for c in completions if c.status == "completed"}
+        remaining = [g for g in gaps if g not in completed_concepts]
+        if remaining:
+            names = {
+                canonical_id(d.get("concept_id")): d.get("concept_name")
+                for d in (latest_report.diagnoses_matrix or [])
+                if isinstance(d, dict)
+            }
+            next_activity = f"Practise {names.get(remaining[0]) or remaining[0]}"
+            next_action = {"type": "practice", "concept_id": remaining[0]}
+        elif gaps and not (attempts and attempts[0].is_reassessment):
+            next_activity = "Retake the diagnostic to measure your improvement"
+            latest_attempt = db.query(AssessmentAttemptDB).filter_by(id=latest_report.attempt_id).first()
+            target = _retake_target(latest_attempt)
+            if target:
+                next_action = {"type": "reassess", **target}
+        else:
+            next_activity = "Advance to next curriculum chapter"
+
+    student = db.query(UserDB).filter_by(id=user_id).first()
+    return {
+        "user_id": user_id,
+        "student_name": student.full_name if student else None,
+        "grade_level": student.grade_level if student else None,
+        "total_assessments": len(attempts),
+        "diagnostic_count": len(attempts) - len(reassessments),
+        "reassessment_count": len(reassessments),
+        "concept_mastery": latest_report.diagnoses_matrix if latest_report else [],
+        "weak_concepts": [canonical_id(c) for c in latest_report.weak_concepts or []] if latest_report else [],
+        "prerequisite_gaps": [canonical_id(c) for c in latest_report.prerequisite_gaps or []] if latest_report else [],
+        # The recovery path of the latest report: the modules recommended now, prerequisites first.
+        "recommended_modules": [
+            {
+                "module_id": f"mod_{canonical_id(p['concept_id'])}",
+                "concept_id": canonical_id(p["concept_id"]),
+                "concept_name": p.get("concept_name"),
+                "is_prerequisite": bool(p.get("is_prerequisite_gap")),
+                "is_additional": bool(p.get("is_additional")),
+                "reason": p.get("reason"),
+                "status": module_status.get(canonical_id(p["concept_id"]), ("pending", 0))[0],
+                "progress_percent": module_status.get(canonical_id(p["concept_id"]), ("pending", 0))[1],
+            }
+            for p in (latest_report.prescription or [])
+            if isinstance(p, dict) and p.get("concept_id")
+        ] if latest_report else [],
+        "persistent_gaps": [
+            canonical_id(d["concept_id"]) for d in (latest_report.diagnoses_matrix or [])
+            if isinstance(d, dict) and d.get("persistent_gap")
+        ] if latest_report else [],
+        "completed_modules": completed_mods,
+        "pending_modules": pending_mods,
+        "practice_stats": {
+            "total_practice_attempts": len(practice),
+            "first_attempt_count": len(first),
+            "first_attempt_accuracy": accuracy(first),
+            "subsequent_attempt_count": len(later),
+            "subsequent_attempt_accuracy": accuracy(later),
+        },
+        "next_recommended_activity": next_activity,
+        "next_action": next_action,
+        "assessment_history": [
+            {
+                "id": a.id,
+                "report_id": a.report.id if a.report else None,
+                "chapter_id": a.selected_chapter_id,
+                "assessment_id": a.assessment_id,
+                "mode": a.diagnostic_mode or "chapter",
+                "is_reassessment": bool(a.is_reassessment),
+                "completed_at": iso(a.completed_at),
+                "time_spent_seconds": a.total_time_spent_seconds,
+            }
+            for a in attempts[:10]
+        ],
+    }

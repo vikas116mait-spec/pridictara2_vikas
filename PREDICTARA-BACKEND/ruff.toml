@@ -1,0 +1,15 @@
+line-length = 120
+target-version = "py311"
+extend-exclude = [".venv", "app/data/additional_chapters.py"]
+
+[lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["E501", "B008", "UP007", "UP006", "UP035", "UP045", "UP042"]
+
+[lint.per-file-ignores]
+"tests/*" = ["B017"]
+"alembic/env.py" = ["E402", "I001"]
+
+[lint.isort]
+known-third-party = ["alembic"]
+known-first-party = ["app", "tests"]

@@ -1,0 +1,97 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #eef5fe;
+  --color-brand-100: #cce3fd;
+  --color-brand-200: #9dc8f7;
+  --color-brand-300: #6aabf1;
+  --color-brand-400: #338ced;
+  --color-brand-500: #257de0;
+  --color-brand-600: #2370cd;
+  --color-brand-700: #1b64be;
+  --color-brand-800: #1757ac;
+  --color-brand-900: #0e3d7e;
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-pop: pop 0.25s ease-out both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: scale(1); }
+  }
+}
+
+/* Chart roles (reference data-viz palette): light and dark steps are selected, not flipped. */
+:root {
+  --surface-1: #ffffff;
+  --page: #f6f7f9;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
+  --mid-neutral: #efefef;
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --surface-1: #191919;
+  --page: #0b0b0b;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --grid: #303030;
+  --axis: #474747;
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+  --series-4: #d28e05;
+  --series-5: #e24d8b;
+  --series-6: #0aac23;
+  --series-7: #9887ef;
+  --series-8: #eb6263;
+  --mid-neutral: #383838;
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-[var(--page)] text-[var(--text-primary)] antialiased;
+}
+
+/* Focus ring for keyboard users everywhere */
+:focus-visible {
+  outline: 2px solid var(--series-1);
+  outline-offset: 2px;
+}
+
+.tabular { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Printing a worksheet or a weekly report: only the marked area goes on paper. */
+@media print {
+  body * { visibility: hidden !important; }
+  .print-area, .print-area * { visibility: visible !important; }
+  .print-area { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0 !important; margin: 0 !important; background: #fff !important; color: #000 !important; box-shadow: none !important; border: 0 !important; max-height: none !important; overflow: visible !important; }
+  .print-area .no-print { display: none !important; }
+  .print-area .avoid-break { break-inside: avoid; }
+}

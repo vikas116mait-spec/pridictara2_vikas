@@ -1,0 +1,319 @@
+import clsx from 'clsx'
+import { BookOpenCheck, Camera, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, Route, Sparkles, TrendingUp, XCircle } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { ImpactBars, ScoreRing } from '../components/charts'
+import { useTutor } from '../components/Tutor'
+import { Alert, Button, Card, CardHeader, ErrorState, Markdown, MasteryBadge, PageHeader, Pill, ProgressBar, RiskBadge, Spinner, Textarea } from '../components/ui'
+import { ApiError, post } from '../lib/api'
+import { useAuth } from '../lib/auth'
+import { dateTime, ERROR_LABELS, humanize, pct } from '../lib/format'
+import { useApi } from '../lib/hooks'
+import type { Diagnosis, GradedItem, PipelineResponse, Report } from '../lib/types'
+
+const REPORT_TABS = [
+  { key: 'student_report', label: 'For the student' },
+  { key: 'parent_report', label: 'For parents' },
+  { key: 'teacher_report', label: 'For teachers' },
+  { key: 'admin_summary', label: 'Admin summary' },
+] as const
+
+export default function ReportPage() {
+  const { reportId } = useParams()
+  const { user } = useAuth()
+  const location = useLocation()
+  const state = location.state as { result?: PipelineResponse } | null
+  const { data: r, error, loading, reload } = useApi<Report>(`/report/${reportId}`)
+  const tutor = useTutor()
+  const [tab, setTab] = useState<string | null>(null)
+  const [remarks, setRemarks] = useState('')
+  const [approving, setApproving] = useState(false)
+  const [approveError, setApproveError] = useState<string | null>(null)
+  const [retaking, setRetaking] = useState(false)
+  const [openEvidence, setOpenEvidence] = useState<string | null>(null)
+  const navigate = useNavigate()
+
+  if (loading && !r) return <Spinner label="Loading report…" />
+  if (error) return <ErrorState error={error} onRetry={reload} />
+  if (!r) return null
+
+  const isStaff = user!.role === 'TEACHER' || user!.role === 'ADMIN'
+  const ev = r.evidence_summary ?? {}
+  const tabs = REPORT_TABS.filter((t) => r[t.key])
+  const activeTab = tab ?? tabs[0]?.key
+  const errors = Object.entries(ev.error_distribution ?? {}).sort((a, b) => b[1] - a[1])
+  const measured = r.learning_impact.some((i) => !i.is_projected)
+  const changing = r.learning_impact.filter((i) => !i.is_projected || i.mastery_after !== i.mastery_before)
+  // Saved with the report, so the review is still here after a reload or when opened later.
+  const graded = r.graded_items?.length ? r.graded_items : state?.result?.graded_items ?? []
+  const isOwner = user!.id === r.student_id
+  const stripTag = (p: string) => p.replace(/^\[[^\]]+\]\s*/, '')
+
+  async function retake() {
+    if (!r?.retake) return
+    setRetaking(true)
+    try {
+      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { ...r.retake, reassessment: true })
+      navigate(`/test/adaptive/${view.session_id}`)
+    } catch (e) {
+      setApproveError(e instanceof ApiError ? e.message : 'Could not start the retake')
+      setRetaking(false)
+    }
+  }
+
+  async function approve() {
+    setApproving(true)
+    setApproveError(null)
+    try {
+      await post(`/moderator/approve/${r!.id}`, { teacher_remarks: remarks || undefined })
+      reload()
+    } catch (e) {
+      setApproveError(e instanceof ApiError ? e.message : 'Approval failed')
+    } finally {
+      setApproving(false)
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow={`${r.subject ?? 'Diagnostic'}${r.grade ? ` · ${r.grade}` : ''}`}
+        title={user!.id === r.student_id ? 'Your diagnostic results' : `${r.student_name}'s diagnostic`}
+        subtitle={`Completed ${dateTime(r.created_at)}`}
+        action={<div className="flex flex-wrap items-center gap-2"><RiskBadge level={r.risk_prediction?.overall_risk_level} />
+          {r.moderator_status === 'PENDING_REVIEW' ? <Pill><Hourglass className="mr-1 size-3" /> Awaiting teacher review</Pill>
+            : r.moderator_status === 'APPROVED' ? <Pill><CheckCircle2 className="mr-1 size-3 text-[var(--status-good)]" /> Reviewed by teacher</Pill> : null}</div>}
+      />
+
+      {/* Score hero */}
+      <Card className="grid items-center gap-6 p-6 md:grid-cols-[auto_1fr]">
+        <ScoreRing value={ev.accuracy ?? 0} label="accuracy" />
+        <div className="space-y-4">
+          <div className="grid grid-cols-3 gap-4">
+            <div><p className="text-2xl font-bold tabular">{ev.correct_answers ?? 0}/{ev.total_questions ?? 0}</p><p className="text-xs text-[var(--text-secondary)]">correct</p></div>
+            <div><p className="text-2xl font-bold tabular">{ev.avg_time_per_question ?? 0}s</p><p className="text-xs text-[var(--text-secondary)]">avg per question</p></div>
+            <div><p className="text-2xl font-bold tabular">{ev.total_answer_revisions ?? 0}</p><p className="text-xs text-[var(--text-secondary)]">answer changes</p></div>
+          </div>
+          {ev.first_attempt_accuracy != null && (
+            <p className="text-sm text-[var(--text-secondary)]">
+              First attempts: <strong className="text-[var(--text-primary)]">{ev.first_attempt_correct ?? 0}/{ev.total_questions ?? 0}</strong> right the first time
+              {(ev.changed_to_correct ?? 0) > 0 && <> · {ev.changed_to_correct} corrected after a change of mind</>}
+              {(ev.changed_to_incorrect ?? 0) > 0 && <> · {ev.changed_to_incorrect} changed away from the right answer</>}
+            </p>
+          )}
+          {errors.length > 0 && (
+            <div>
+              <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Mistake patterns</p>
+              <div className="flex flex-wrap gap-2">
+                {errors.map(([k, v]) => <Pill key={k}>{ERROR_LABELS[k] ?? humanize(k)} × {v}</Pill>)}
+              </div>
+            </div>
+          )}
+          {r.risk_prediction?.longitudinal_trajectory_note && <p className="text-sm text-[var(--text-secondary)]">{r.risk_prediction.longitudinal_trajectory_note}</p>}
+        </div>
+      </Card>
+
+      {r.learning_difficulty_note && (
+        <Card className="flex gap-3 p-5">
+          <MessageSquareText className="mt-0.5 size-5 shrink-0 text-brand-600 dark:text-brand-300" />
+          <div>
+            <p className="text-sm font-semibold">{isOwner ? 'What you told us you find tricky' : 'What the student says they find tricky'}</p>
+            <p className="mt-1 whitespace-pre-wrap text-sm text-[var(--text-secondary)]">{r.learning_difficulty_note}</p>
+          </div>
+        </Card>
+      )}
+
+      {/* Diagnosis per concept */}
+      <div>
+        <h2 className="mb-3 text-lg font-semibold">Concept by concept</h2>
+        <div className="grid gap-4 md:grid-cols-2">
+          {r.diagnoses_matrix.map((d) => (
+            <Card key={d.concept_id} className="p-5 animate-fade-up">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="font-semibold">{d.concept_name}</p>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5"><MasteryBadge status={d.status} />{d.prerequisite_gap && <Pill>Blocks later topics</Pill>}{d.persistent_gap && <Pill>Still open after practice</Pill>}</div>
+                </div>
+                <p className="text-2xl font-bold tabular">{pct(d.score)}</p>
+              </div>
+              <ProgressBar value={d.score} className="mt-3" label={`${d.concept_name} mastery`} />
+              <p className="mt-3 text-sm text-[var(--text-secondary)]">{d.reason}</p>
+              <div className="mt-3 flex items-center gap-3 text-xs text-[var(--text-secondary)]">
+                <span className="flex items-center gap-1"><Clock className="size-3" /> {d.avg_time_seconds}s avg</span>
+                <span>{Math.round(d.accuracy * 100)}% correct</span>
+                {d.first_attempt_accuracy != null && d.first_attempt_accuracy !== d.accuracy && <span>{Math.round(d.first_attempt_accuracy * 100)}% first try</span>}
+                <button className="ml-auto flex items-center gap-1 font-medium text-brand-600 hover:underline dark:text-brand-300" onClick={() => tutor.open({ concept_id: d.concept_id, concept_name: d.concept_name, starter: `Help me understand ${d.concept_name}` })}>
+                  <Sparkles className="size-3" /> Ask tutor
+                </button>
+              </div>
+              <ConceptEvidence d={d} items={graded.filter((g) => g.concept_id === d.concept_id)} open={openEvidence === d.concept_id} onToggle={() => setOpenEvidence(openEvidence === d.concept_id ? null : d.concept_id)} isStaff={isStaff} />
+            </Card>
+          ))}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Recovery path */}
+        <Card>
+          <CardHeader icon={Route} title="Your recovery path" subtitle="Foundations first, then the topics they unlock" />
+          <ol className="relative space-y-4 p-5 pt-4">
+            {r.prescription.length === 0 && <p className="text-sm text-[var(--text-secondary)]">Nothing to fix — everything is mastered. 🎉</p>}
+            {isOwner && r.retake && r.prescription.length > 0 && (
+              <li className="order-last flex items-center justify-between gap-3 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+                <span className="text-[var(--text-secondary)]">Finished practising? Retake this diagnostic to measure your improvement.</span>
+                <Button size="sm" icon={TrendingUp} loading={retaking} onClick={retake}>Retake</Button>
+              </li>
+            )}
+            {r.prescription.map((p, i) => (
+              <li key={p.concept_id} className="relative flex gap-4">
+                {i < r.prescription.length - 1 && <span className="absolute left-4 top-9 h-[calc(100%-12px)] w-px bg-black/10 dark:bg-white/10" />}
+                <span className={clsx('z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-white', p.is_prerequisite_gap ? 'bg-gradient-to-br from-brand-600 to-violet-600' : 'bg-brand-400')}>{p.step_number}</span>
+                <div className="flex-1">
+                  <p className="font-medium">{p.concept_name}{p.is_additional && <Pill className="ml-2">Extra support</Pill>}</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{p.is_prerequisite_gap ? 'Prerequisite foundation' : 'Core practice'} · {p.recommended_duration_mins} min</p>
+                  {p.reason && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{p.reason}</p>}
+                </div>
+                {user!.id === r.student_id && <Link to={`/practice?concept=${encodeURIComponent(p.concept_id)}`}><Button size="sm" variant="secondary" icon={BookOpenCheck}>Practice</Button></Link>}
+              </li>
+            ))}
+          </ol>
+        </Card>
+
+        {/* Impact */}
+        <Card>
+          <CardHeader icon={TrendingUp} title={measured ? 'Measured improvement' : 'Projected improvement'} subtitle={measured ? 'Compared with the previous diagnostic' : 'Expected mastery after completing the recovery path'} />
+          <div className="p-5 pt-3">{changing.length ? <ImpactBars items={changing} /> : <p className="text-sm text-[var(--text-secondary)]">Every concept is already at mastery — nothing left to project. 🎉</p>}</div>
+        </Card>
+      </div>
+
+      {/* Narrative reports */}
+      <Card>
+        <CardHeader icon={FileText} title="AI insight reports" subtitle={isStaff ? 'Generated by Gemini (or a template if AI is unavailable)' : undefined} />
+        <div className="p-5 pt-4">
+          {r.awaiting_review && !isStaff ? (
+            <Alert tone="info">{isOwner ? "Your teacher is reviewing this diagnosis. The written report will appear here once it's approved — your scores and recovery path above are ready now." : "A teacher is reviewing this diagnosis. The written report will appear here once it's approved — the scores and recovery path above are ready now."}</Alert>
+          ) : tabs.length === 0 ? (
+            <p className="text-sm text-[var(--text-secondary)]">No written report.</p>
+          ) : (
+            <>
+              <div className="mb-4 flex flex-wrap gap-1 border-b border-black/5 dark:border-white/10" role="tablist">
+                {tabs.map((t) => (
+                  <button key={t.key} role="tab" aria-selected={activeTab === t.key} onClick={() => setTab(t.key)}
+                    className={clsx('-mb-px border-b-2 px-3 py-2 text-sm', activeTab === t.key ? 'border-brand-500 font-medium' : 'border-transparent text-[var(--text-secondary)]')}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              <Markdown>{(activeTab && r[activeTab as keyof Report]) as string}</Markdown>
+            </>
+          )}
+          {r.teacher_remarks && <div className="mt-4"><Alert tone="success"><strong>Teacher's note:</strong> {r.teacher_remarks}</Alert></div>}
+        </div>
+      </Card>
+
+      {/* Rough work read by Gemini (staff) */}
+      {isStaff && (ev as { rough_work?: { question_id: string; transcription: string; first_mistake?: string }[] }).rough_work?.length ? (
+        <Card>
+          <CardHeader icon={Camera} title="Rough work (read by AI)" subtitle="Transcribed from the student's photos" />
+          <ul className="space-y-3 p-5 pt-4">
+            {(ev as { rough_work: { question_id: string; transcription: string; first_mistake?: string }[] }).rough_work.map((rw) => (
+              <li key={rw.question_id} className="rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+                <p className="font-mono text-xs text-[var(--text-secondary)]">{rw.question_id}</p>
+                <pre className="mt-1 whitespace-pre-wrap font-mono">{rw.transcription}</pre>
+                {rw.first_mistake && <p className="mt-2"><strong>First mistake:</strong> {rw.first_mistake}</p>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      ) : null}
+
+      {/* Teacher approval */}
+      {isStaff && r.moderator_status === 'PENDING_REVIEW' && (
+        <Card className="space-y-3 p-5">
+          <p className="font-semibold">Review &amp; dispatch</p>
+          <Textarea placeholder="Optional note for the student and parents…" value={remarks} onChange={(e) => setRemarks(e.target.value)} />
+          {approveError && <Alert tone="error">{approveError}</Alert>}
+          <div className="flex justify-end"><Button icon={CheckCircle2} loading={approving} onClick={approve}>Approve &amp; send to student</Button></div>
+        </Card>
+      )}
+
+      {/* Answer review (right after submitting) */}
+      {graded.length > 0 && (
+        <Card>
+          <CardHeader icon={ListChecks} title="Answer review" subtitle={isOwner ? 'What you chose and why' : 'What the student chose and why'} />
+          <ul className="divide-y divide-black/5 p-2 dark:divide-white/5">
+            {graded.map((g, i) => {
+              const conceptName = g.concept_name ?? r.diagnoses_matrix.find((d) => d.concept_id === g.concept_id)?.concept_name ?? humanize(g.concept_id)
+              return (
+                <li key={g.question_id} className="flex gap-3 px-3 py-3">
+                  {g.is_correct ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[var(--status-good)]" aria-label="Correct" /> : <XCircle className="mt-0.5 size-5 shrink-0 text-[var(--status-critical)]" aria-label="Incorrect" />}
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-medium">{i + 1}. {g.prompt ? stripTag(g.prompt) : conceptName}</p>
+                    {g.selected_text && <p className="mt-1 text-[var(--text-secondary)]">{isOwner ? 'Your answer' : 'Answer'}: {g.selected_text}{!g.is_correct && g.correct_text && <> · Correct: <span className="text-[var(--text-primary)]">{g.correct_text}</span></>}</p>}
+                    {g.first_selected_text && <p className="mt-1 text-xs text-[var(--text-secondary)]">First choice: {g.first_selected_text}</p>}
+                    {!g.is_correct && g.rationale && <p className="mt-1 text-xs text-[var(--text-secondary)]">{g.rationale}</p>}
+                  </div>
+                  {!g.is_correct && isOwner && (
+                    <Button size="sm" variant="ghost" icon={Sparkles} onClick={() => tutor.open({ question_id: g.question_id, concept_id: g.concept_id, question_title: conceptName, selected_option_id: g.selected_option_id, report_id: r.id, starter: 'Why was my answer wrong?' })}>Explain</Button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
+    </div>
+  )
+}
+
+/** The evidence behind one concept's result: the questions it rests on, what earlier gap it links to, and (for staff) what to check next. */
+function ConceptEvidence({ d, items, open, onToggle, isStaff }: { d: Diagnosis; items: GradedItem[]; open: boolean; onToggle: () => void; isStaff: boolean }) {
+  const linked = d.linked_prerequisites ?? []
+  const candidates = isStaff ? d.candidate_misconceptions ?? [] : []
+  const stripTag = (p: string) => p.replace(/^\[[^\]]+\]\s*/, '')
+  const right = items.filter((g) => g.is_correct).length
+  if (!items.length && !linked.length && !candidates.length) return null
+  return (
+    <div className="mt-3 border-t border-black/5 pt-3 dark:border-white/10">
+      {linked.length > 0 && (
+        <p className="mb-2 flex items-start gap-1.5 text-xs text-[var(--text-secondary)]">
+          <GitBranch className="mt-0.5 size-3.5 shrink-0" />
+          <span>Builds on {linked.map((p) => `${p.concept_name} (${p.status === 'weak' ? 'not mastered' : 'partially understood'} in ${p.source})`).join('; ')}.</span>
+        </p>
+      )}
+      <button onClick={onToggle} aria-expanded={open} className="flex w-full items-center justify-between text-left text-xs font-medium text-brand-600 dark:text-brand-300">
+        <span>Evidence: {right} of {items.length} question{items.length === 1 ? '' : 's'} right{d.status === 'insufficient_evidence' ? ' — not enough to judge yet' : ''}</span>
+        <ChevronDown className={clsx('size-4 transition', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div className="mt-2 space-y-2">
+          {items.map((g) => (
+            <div key={g.question_id} className="flex gap-2 rounded-lg bg-black/[0.03] p-2.5 text-xs dark:bg-white/[0.04]">
+              {g.is_correct ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct" /> : <XCircle className="mt-0.5 size-4 shrink-0 text-[var(--status-critical)]" aria-label="Incorrect" />}
+              <div className="min-w-0">
+                <p>{g.prompt ? stripTag(g.prompt) : g.question_id}</p>
+                <p className="mt-1 text-[var(--text-secondary)]">
+                  Chose: {g.selected_text ?? '—'}
+                  {g.first_selected_text && <> (first choice: {g.first_selected_text})</>}
+                  {!g.is_correct && g.correct_text && <> · Correct: {g.correct_text}</>}
+                  {g.time_spent_seconds != null && <> · {g.time_spent_seconds}s</>}
+                </p>
+                {!g.is_correct && g.rationale && <p className="mt-0.5 text-[var(--text-secondary)]">{g.rationale}</p>}
+              </div>
+            </div>
+          ))}
+          {d.error_patterns.length > 0 && <p className="text-xs text-[var(--text-secondary)]">Error pattern{d.error_patterns.length === 1 ? '' : 's'}: {d.error_patterns.map((e) => ERROR_LABELS[e] ?? humanize(e)).join(', ')}</p>}
+          {candidates.map((m) => (
+            <div key={m.id} className="rounded-lg border border-black/[0.06] p-2.5 text-xs dark:border-white/10">
+              <p className="flex items-start gap-1.5 font-medium"><CircleAlert className="mt-0.5 size-3.5 shrink-0 text-[var(--status-serious)]" /> Possible misconception to check: {m.name}</p>
+              {m.evidence && <p className="mt-1 text-[var(--text-secondary)]">Look for: {m.evidence}</p>}
+              {m.follow_up && <p className="mt-1 text-[var(--text-secondary)]">Follow-up: {m.follow_up}</p>}
+              <p className="mt-1 text-[var(--text-secondary)]">A candidate only — confirm with the student before treating it as a misconception.</p>
+            </div>
+          ))}
+          {isStaff && d.mastery_rule && <p className="text-xs text-[var(--text-secondary)]"><span className="font-medium">Mastery rule:</span> {d.mastery_rule}</p>}
+        </div>
+      )}
+    </div>
+  )
+}

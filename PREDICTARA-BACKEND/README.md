@@ -1,0 +1,162 @@
+# Predictara Backend
+
+FastAPI backend for the Predictara AI Academic Intelligence Platform. It runs a 10-stage learning pipeline:
+learning evidence → concept graph → cognitive diagnosis → risk prediction → prescription → recovery path →
+delivery → impact → reports (Google Gemini) → teacher moderation.
+
+## Quick start (local)
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # then set JWT_SECRET (and optional API keys)
+uvicorn app.main:app --reload --port 8000
+```
+
+On startup the app applies database migrations and seeds reference data. With `SEED_DEMO_DATA=true` it
+also creates demo accounts (password: `DEMO_USER_PASSWORD`, default `Predictara@123`):
+
+| Role | Email |
+|---|---|
+| Student | `alex.johnson@predictara.edu` |
+| Teacher | `sarah.davis@predictara.edu` |
+| Admin | `admin@predictara.edu` |
+| Parent (linked to Alex) | `parent@predictara.edu` |
+
+- API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+## Configuration
+
+See [.env.example](.env.example). The values that matter:
+
+| Variable | Required | Notes |
+|---|---|---|
+| `JWT_SECRET` | In production | Signs login tokens. Without it, development uses a random secret per run. |
+| `DATABASE_URL` | No | Defaults to SQLite. Use the Supabase/PostgreSQL URL in production. |
+| `GEMINI_API_KEY` | No | Reports, AI tutor and rough-work reading. Without it, templates and offline hints are used. |
+| `CORS_ORIGINS` | No | Comma-separated frontend origins. |
+| `SEED_DEMO_DATA` | No | Set to `false` in production. |
+
+## Authentication
+
+1. `POST /api/v1/auth/login` with `{"email", "password"}` returns a user object with a `token`.
+2. Send `Authorization: Bearer <token>` on every other request.
+
+Roles: `STUDENT`, `PARENT`, `TEACHER`, `ADMIN`. Self-registration (`/auth/register`) always creates a student;
+admins create other accounts (`/auth/user/create`), change roles, reset passwords and link parents to students
+(`/auth/parent-links`).
+
+| Who | Can access |
+|---|---|
+| Student | Own assessments, reports, dashboard, modules |
+| Parent | Linked children's reports and dashboards (student and parent sections) |
+| Teacher | All students, moderator queue, analytics, curriculum editing |
+| Admin | Everything, plus user management, moderator settings and AI diagnostics |
+
+## Assessment flow (answers are graded on the server)
+
+1. `GET /api/v1/diagnostic/generate?chapter_id=...` returns a `session_id` and the questions **without answers**.
+2. The student answers. `POST /api/v1/pipeline/evaluate` with:
+   ```json
+   {"session_id": "...", "evidence_list": [{"question_id": "...", "selected_option_id": "...", "time_spent_seconds": 42, "answer_changes": 0}]}
+   ```
+3. The response contains `graded_items` (the correct option for each question), the diagnosis, the plan and the reports.
+   A session can only be submitted once.
+
+Practice questions work the same way: `POST /api/v1/practice/attempt` grades the answer and returns feedback.
+Any `is_correct` sent by a client is ignored.
+
+## Adaptive diagnostics
+
+`POST /api/v1/diagnostic/adaptive/start` returns the first question; each `POST .../{session_id}/answer`
+returns the next. Difficulty climbs after a correct answer and drops after a wrong one, the test collects two
+answers per concept before moving on, and it stops after 8–12 questions once the estimate is stable.
+`POST .../{session_id}/finish` runs the full diagnosis. `GET .../{session_id}` resumes after a reload.
+
+Options are shuffled and relabelled A–D every time a question is delivered, so the correct answer's position
+carries no information.
+
+## Analytics
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /analytics/student/{id}/progress` | the student, linked parent, staff | accuracy per assessment and a score series per concept |
+| `GET /analytics/class/heatmap` | staff | latest mastery per student × concept |
+| `GET /analytics/class/trends?weeks=8` | staff | weekly diagnostics, accuracy, practice and module completions |
+| `GET /analytics/overview` | admin | users, reviews pending/overdue, AI engine status |
+
+## AI tutor
+
+`POST /api/v1/tutor/ask` with `{"message", "concept_id"?, "question_id"?, "selected_option_id"?, "history"?}`.
+While a question belongs to an unfinished assessment the model is never given the answer, so it can only
+hint. After the student has answered, it explains the correct answer. Without a Gemini key it falls back to
+deterministic hints. Limited to `TUTOR_MAX_MESSAGES` per `TUTOR_WINDOW_SECONDS` per user.
+
+## Security notes
+
+- Login is throttled: `LOGIN_MAX_FAILURES` failures per email (and `LOGIN_MAX_FAILURES_PER_IP` per IP) in
+  `LOGIN_WINDOW_SECONDS` returns `429` with `Retry-After`. Counters are in memory, per process.
+- Staff and admins tied to a school only see that school's students. Students join a school with
+  `school_code` at registration (or automatically when only one school exists).
+- While a report awaits teacher review, students and parents see scores and the recovery plan but not the
+  written report.
+
+## LLM usage (Gemini)
+
+All Gemini traffic goes through one gateway (`app/services/gemini_service.py`). Measured with a real key:
+
+| Action | API calls |
+|---|---|
+| Diagnostic (new pattern) | 1: all four reports |
+| Diagnostic with handwritten rough-work photos | 1: reports + reading every photo in the same request |
+| Diagnostic with a pattern seen before (any student) | 0: shared report cache, name filled in afterwards |
+| AI tutor message | 1; the same first question from anyone: 0 (cached); follow-ups in a conversation: 1 |
+| Grading, diagnosis, adaptive tests, practice, recommendations, analytics | 0: plain Python |
+
+Built-in savings: thinking disabled (`GEMINI_THINKING_BUDGET=0`), JSON schema on structured output, shared
+database cache (no student names stored), daily quota counted in the database across all workers, cooldown
+after repeated failures. `GET /api/v1/ai/usage` (admin) shows calls, cache hits, tokens and latency per feature
+and how many assessments today's remaining quota covers.
+
+## Database migrations
+
+Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
+A database created by older versions of this app is detected and adopted automatically.
+
+```bash
+alembic upgrade head                                   # apply manually
+alembic revision --autogenerate -m "describe change"   # after changing app/models/db_models.py
+python -m app.core.init_db                             # re-run seeding manually
+```
+
+## Development
+
+```bash
+pytest          # tests use a temporary SQLite database; no API keys needed
+ruff check .    # lint
+```
+
+CI runs both on every push and pull request.
+
+## Project layout
+
+```
+app/
+  main.py              app setup, CORS, health check
+  api/                 routes: auth, assessment, reports, moderator, curriculum, learning, teacher, ai
+  api/deps.py          authentication and role checks
+  core/                config, database, security (bcrypt/JWT), migrations, seeding
+  models/              SQLAlchemy tables and Pydantic schemas
+  services/            pipeline engine, question bank and grading, Gemini, Mathpix, curriculum graph
+  data/                seed concepts, questions and the Class 6 curriculum graph
+alembic/               database migrations
+tests/                 test suite
+```
+
+## Deployment (Render or similar)
+
+- Start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+- Set `ENVIRONMENT=production`, `JWT_SECRET`, `DATABASE_URL`, `CORS_ORIGINS` and `SEED_DEMO_DATA=false`.
+- The `/api/...` route prefix is a deprecated alias of `/api/v1/...`; move clients to `/api/v1`.

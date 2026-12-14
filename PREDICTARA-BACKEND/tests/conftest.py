@@ -1,0 +1,77 @@
+import os
+import tempfile
+import warnings
+
+import pytest
+
+# Configure the app for tests before anything imports app.core.config.
+_tmpdir = tempfile.mkdtemp(prefix="predictara-tests-")
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmpdir}/test.db"
+os.environ["JWT_SECRET"] = "test-secret-not-for-production-use-0123456789"
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["MATHPIX_APP_ID"] = ""
+os.environ["MATHPIX_APP_KEY"] = ""
+os.environ["SEED_DEMO_DATA"] = "true"
+os.environ["DEMO_USER_PASSWORD"] = "Demo-Pass-123"
+os.environ["LOG_LEVEL"] = "WARNING"
+os.environ["AI_QUESTIONS_REQUIRE_REVIEW"] = "false"  # individual tests switch review on where they need it
+
+warnings.filterwarnings("ignore", category=DeprecationWarning)
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app.main import app  # noqa: E402
+
+DEMO_PASSWORD = "Demo-Pass-123"
+DEMO = {
+    "student": "alex.johnson@predictara.edu",
+    "student2": "rohan.sharma@predictara.edu",
+    "teacher": "sarah.davis@predictara.edu",
+    "admin": "admin@predictara.edu",
+    "parent": "parent@predictara.edu",
+}
+API = "/api/v1"
+
+
+class LegacyAwareClient(TestClient):
+    """
+    Answers are only accepted for a question set the server issued. Tests that post seed-bank answers without a
+    session_id behave like the legacy client did: it fetched /questions (or /reassessment/questions) first.
+    """
+
+    def post(self, url, *args, **kwargs):
+        body = kwargs.get("json")
+        if str(url).endswith("/pipeline/evaluate") and isinstance(body, dict) and not body.get("session_id"):
+            ids = {e.get("question_id", "") for e in body.get("evidence_list") or [] if isinstance(e, dict)}
+            source = "/reassessment/questions" if any(i.startswith("reass") for i in ids) else "/questions"
+            super().get(f"{API}{source}", headers=kwargs.get("headers"))
+        return super().post(url, *args, **kwargs)
+
+
+@pytest.fixture(scope="session")
+def client():
+    with LegacyAwareClient(app) as c:
+        yield c
+
+
+def login(client, email, password=DEMO_PASSWORD):
+    r = client.post(f"{API}/auth/login", json={"email": email, "password": password})
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+@pytest.fixture(scope="session")
+def tokens(client):
+    return {role: login(client, email) for role, email in DEMO.items()}
+
+
+@pytest.fixture(scope="session")
+def headers(tokens):
+    return {role: {"Authorization": f"Bearer {t['token']}"} for role, t in tokens.items()}
+
+
+def full_question(client, headers, qid_source="/questions"):
+    """Staff view of questions (with answer key), for building test submissions."""
+    r = client.get(f"{API}{qid_source}", params={"include_answers": True}, headers=headers["teacher"])
+    assert r.status_code == 200
+    return r.json()

@@ -1,0 +1,85 @@
+﻿record_type,id,name,source_or_target,relation,description,evidence_or_trigger,intervention_or_followup,status
+concept,PAT-01,Mathematics as pattern-finding,,,Recognise that mathematics involves identifying patterns and explaining why they occur.,,,draft
+concept,PAT-02,Number sequences,,,Recognise an ordered sequence of numbers and describe a rule that generates it.,,,draft
+concept,PAT-03,Counting numbers,,,Identify and extend the counting-number sequence.,,,draft
+concept,PAT-04,Odd numbers,,,Identify odd numbers and extend the sequence using a consistent rule.,,,draft
+concept,PAT-05,Even numbers,,,Identify even numbers and extend the sequence using a consistent rule.,,,draft
+concept,PAT-06,All-ones sequence,,,"Recognise the constant sequence 1, 1, 1, … and reason about repeated addition.",,,draft
+concept,PAT-07,Triangular numbers,,,Recognise triangular numbers through dot arrangements and numeric sequences.,,,draft
+concept,PAT-08,Square numbers,,,Recognise square numbers through square arrays and numeric sequences.,,,draft
+concept,PAT-09,Cube numbers,,,Recognise cube numbers and connect them to three-dimensional arrangements.,,,draft
+concept,PAT-10,Virahanka numbers,,,Recognise the sequence in which each term after the first two is formed from the previous two.,,,draft
+concept,PAT-11,Powers of 2,,,Recognise and extend a sequence formed by repeated multiplication by 2.,,,draft
+concept,PAT-12,Powers of 3,,,Recognise and extend a sequence formed by repeated multiplication by 3.,,,draft
+concept,PAT-13,Visualising number sequences,,,"Represent numeric sequences with dots, arrays or other pictures.",,,draft
+concept,PAT-14,Hexagonal numbers,,,Recognise and extend the illustrated hexagonal-number pattern.,,,draft
+concept,PAT-15,Relations among number sequences,,,Explore relationships between sequences and explain them using numerical or visual reasoning.,,,draft
+concept,PAT-16,Odd-number sums and square numbers,,,Recognise and explain the pattern that successive odd-number sums form square numbers.,,,draft
+concept,PAT-17,Ascending and descending counting sums,,,Explore the chapter's up-and-down counting-sum pattern that produces square numbers.,,,draft
+concept,PAT-18,Shape sequences,,,"Identify, continue and describe a rule for a sequence of shapes.",,,draft
+concept,PAT-19,Regular polygons,,,Recognise the sequence of regular polygons by increasing side and corner counts.,,,draft
+concept,PAT-20,Complete graphs,,,Explore the chapter's sequence of complete graphs and count connecting lines.,,,draft
+concept,PAT-21,Stacked squares,,,Explore the stacked-squares pattern and relate the number of small squares to a number sequence.,,,draft
+concept,PAT-22,Stacked triangles,,,Explore the stacked-triangles pattern and relate the number of small triangles to a number sequence.,,,draft
+concept,PAT-23,Koch snowflake iterations,,,Recognise the iterative shape pattern and count line segments across stages.,,,draft
+concept,PAT-24,Connecting shape and number sequences,,,"Count sides, corners, lines or component shapes and map these counts to number sequences.",,,draft
+edge,PAT-01__PAT-02,,PAT-01 -> PAT-02,supports,,,,proposed
+edge,PAT-02__PAT-03,,PAT-02 -> PAT-03,example_of,,,,proposed
+edge,PAT-02__PAT-04,,PAT-02 -> PAT-04,example_of,,,,proposed
+edge,PAT-02__PAT-05,,PAT-02 -> PAT-05,example_of,,,,proposed
+edge,PAT-02__PAT-06,,PAT-02 -> PAT-06,example_of,,,,proposed
+edge,PAT-02__PAT-07,,PAT-02 -> PAT-07,example_of,,,,proposed
+edge,PAT-02__PAT-08,,PAT-02 -> PAT-08,example_of,,,,proposed
+edge,PAT-02__PAT-09,,PAT-02 -> PAT-09,example_of,,,,proposed
+edge,PAT-02__PAT-10,,PAT-02 -> PAT-10,example_of,,,,proposed
+edge,PAT-02__PAT-11,,PAT-02 -> PAT-11,example_of,,,,proposed
+edge,PAT-02__PAT-12,,PAT-02 -> PAT-12,example_of,,,,proposed
+edge,PAT-07__PAT-13,,PAT-07 -> PAT-13,represented_by,,,,proposed
+edge,PAT-08__PAT-13,,PAT-08 -> PAT-13,represented_by,,,,proposed
+edge,PAT-09__PAT-13,,PAT-09 -> PAT-13,represented_by,,,,proposed
+edge,PAT-13__PAT-15,,PAT-13 -> PAT-15,supports,,,,proposed
+edge,PAT-04__PAT-16,,PAT-04 -> PAT-16,supports,,,,proposed
+edge,PAT-08__PAT-16,,PAT-08 -> PAT-16,related_to,,,,proposed
+edge,PAT-03__PAT-17,,PAT-03 -> PAT-17,supports,,,,proposed
+edge,PAT-08__PAT-17,,PAT-08 -> PAT-17,related_to,,,,proposed
+edge,PAT-02__PAT-14,,PAT-02 -> PAT-14,example_of,,,,proposed
+edge,PAT-01__PAT-18,,PAT-01 -> PAT-18,supports,,,,proposed
+edge,PAT-18__PAT-19,,PAT-18 -> PAT-19,example_of,,,,proposed
+edge,PAT-18__PAT-20,,PAT-18 -> PAT-20,example_of,,,,proposed
+edge,PAT-18__PAT-21,,PAT-18 -> PAT-21,example_of,,,,proposed
+edge,PAT-18__PAT-22,,PAT-18 -> PAT-22,example_of,,,,proposed
+edge,PAT-18__PAT-23,,PAT-18 -> PAT-23,example_of,,,,proposed
+edge,PAT-19__PAT-24,,PAT-19 -> PAT-24,supports,,,,proposed
+edge,PAT-20__PAT-24,,PAT-20 -> PAT-24,supports,,,,proposed
+edge,PAT-21__PAT-24,,PAT-21 -> PAT-24,supports,,,,proposed
+edge,PAT-22__PAT-24,,PAT-22 -> PAT-24,supports,,,,proposed
+edge,PAT-23__PAT-24,,PAT-23 -> PAT-24,supports,,,,proposed
+edge,PAT-15__PAT-24,,PAT-15 -> PAT-24,supports,,,,proposed
+misconception,MIS-PAT-01,Extends a sequence by guessing a familiar rule without checking all given terms.,PAT-02,candidate_pattern,Extends a sequence by guessing a familiar rule without checking all given terms.,Proposes a rule that fits only the last pair or misses one of the supplied terms.,Ask the learner to state the rule and test it against each term before extending.,candidate; needs repeated evidence
+misconception,MIS-PAT-02,Confuses odd and even sequences or applies an inconsistent step size.,PAT-04/PAT-05,candidate_pattern,Confuses odd and even sequences or applies an inconsistent step size.,Repeatedly misclassifies or extends odd/even sequences inconsistently.,Use pairs of counters or a number line; ask what changes from one term to the next.,candidate; needs repeated evidence
+misconception,MIS-PAT-03,Relies on memorised number lists without connecting the pattern to its visual arrangement.,PAT-07/PAT-08,candidate_pattern,Relies on memorised number lists without connecting the pattern to its visual arrangement.,Names terms correctly but cannot construct or interpret the corresponding dot arrangement across tasks.,Build dot triangles and square arrays; ask what is added at each stage.,candidate; needs repeated evidence
+misconception,MIS-PAT-04,Adds a fixed number rather than combining the two preceding terms in the Virahanka sequence.,PAT-10,candidate_pattern,Adds a fixed number rather than combining the two preceding terms in the Virahanka sequence.,Repeatedly extends sequence with a constant increment despite prompts to inspect previous terms.,Mark the two preceding terms for each new term and model their sum.,candidate; needs repeated evidence
+misconception,MIS-PAT-05,Adds 2 or 3 instead of multiplying by 2 or 3 in powers sequences.,PAT-11/PAT-12,candidate_pattern,Adds 2 or 3 instead of multiplying by 2 or 3 in powers sequences.,Repeatedly adds a constant difference when asked to extend a powers sequence.,Compare successive terms using multiplication and repeated grouping.,candidate; needs repeated evidence
+misconception,MIS-PAT-06,Recognises odd-number sums as squares in examples but cannot explain the relationship.,PAT-16,candidate_pattern,Recognises odd-number sums as squares in examples but cannot explain the relationship.,Gives a few correct results but cannot connect the added odd-number layer to the growing square representation.,Build a square array one outer layer at a time and count the new dots.,candidate; needs repeated evidence
+misconception,MIS-PAT-07,Counts sides or corners inconsistently when connecting regular polygons to a number sequence.,PAT-19/PAT-24,candidate_pattern,Counts sides or corners inconsistently when connecting regular polygons to a number sequence.,Repeatedly skips or double-counts sides/corners in multiple shapes.,Mark each side/corner once; record the count beside each shape.,candidate; needs repeated evidence
+misconception,MIS-PAT-08,Counts visible components in a shape pattern without a consistent counting strategy.,PAT-20/PAT-21/PAT-22/PAT-23,candidate_pattern,Counts visible components in a shape pattern without a consistent counting strategy.,Repeatedly double-counts or omits lines/components across stages.,Colour or label each counted component once; compare counts between consecutive stages.,candidate; needs repeated evidence
+assessment,AS-PAT-01,sequence extension + rule explanation,PAT-02,assesses,Extend a number sequence by three terms and state the rule in words.,"Accuracy, rule consistency across all given terms, explanation.",Do not score the next term alone as evidence of mastery.,draft
+assessment,AS-PAT-02,visual construction,PAT-07/PAT-08,assesses,Build or draw a triangular-number or square-number arrangement and label its count.,Mapping between visual arrangement and numerical term.,Do not penalise drawing neatness when the mathematical relation is clear.,draft
+assessment,AS-PAT-03,compare rules,PAT-10/PAT-11/PAT-12,assesses,"Choose and explain the rule that fits a sequence, then extend it.",Distinguishes previous-two-term rule from repeated multiplication.,Use more than one sequence to reduce chance guessing.,draft
+assessment,AS-PAT-04,pattern justification,PAT-16,assesses,"Explain why the first few odd-number sums match square numbers, using a picture or words.",Connects new odd-number layer to a growing square.,A memorised formula without explanation is partial evidence only.,draft
+assessment,AS-PAT-05,shape-sequence continuation,PAT-18/PAT-19,assesses,Continue a regular-polygon sequence and record side/corner counts.,Correct shape order and count mapping.,Ensure shape diagrams are legible and not misleadingly scaled.,draft
+assessment,AS-PAT-06,component count + rule,PAT-20/PAT-21/PAT-22/PAT-23,assesses,"Count lines, small squares, triangles or line segments across consecutive figures and describe the rule.",Systematic counting and valid relation to sequence.,Do not confuse a visual counting slip with a confirmed misconception.,draft
+assessment,AS-PAT-07,transfer task,PAT-15/PAT-24,assesses,Find a relationship between a number sequence and a shape sequence and explain it.,Learner connects representations and justifies the relationship.,Accept multiple valid explanations when supported by evidence.,draft
+intervention,INT-PAT-01,PAT-02,PAT-02,supports_recovery,"Give a short sequence on paper. Ask the learner to circle the change between terms, write the rule in words, test every given term, then extend by three terms.",Rule fits all given terms and correctly generates new terms on a fresh example.,"Give a short sequence on paper. Ask the learner to circle the change between terms, write the rule in words, test every given term, then extend by three terms.",draft
+intervention,INT-PAT-02,PAT-07/PAT-08,PAT-07/PAT-08,supports_recovery,Use counters or drawn dots to build the first few triangular and square arrangements. Add one stage at a time and record the count beneath each figure.,Learner maps each arrangement to its number and explains what was added.,Use counters or drawn dots to build the first few triangular and square arrangements. Add one stage at a time and record the count beneath each figure.,draft
+intervention,INT-PAT-03,PAT-10,PAT-10,supports_recovery,"Write the two previous terms above a blank term and physically add them; repeat across several terms, then fade the scaffolding.",Learner explains and independently applies the previous-two-terms rule.,"Write the two previous terms above a blank term and physically add them; repeat across several terms, then fade the scaffolding.",draft
+intervention,INT-PAT-04,PAT-11/PAT-12,PAT-11/PAT-12,supports_recovery,Create repeated groups or multiplication arrows between terms; compare multiplying by a fixed factor with adding a fixed amount.,Learner distinguishes multiplicative pattern from constant-difference pattern.,Create repeated groups or multiplication arrows between terms; compare multiplying by a fixed factor with adding a fixed amount.,draft
+intervention,INT-PAT-05,PAT-16,PAT-16,supports_recovery,Build a square of counters. Add the next odd-number layer in a different mark or colour and count the new counters.,Learner explains how each next odd number completes the next square.,Build a square of counters. Add the next odd-number layer in a different mark or colour and count the new counters.,draft
+intervention,INT-PAT-06,PAT-19/PAT-24,PAT-19/PAT-24,supports_recovery,"Label sides and corners one by one on a sequence of polygons, then make a two-column shape/count table.",Accurately relates shape names to side/corner counts on new examples.,"Label sides and corners one by one on a sequence of polygons, then make a two-column shape/count table.",draft
+intervention,INT-PAT-07,PAT-20/PAT-21/PAT-22/PAT-23,PAT-20/PAT-21/PAT-22/PAT-23,supports_recovery,"Use a systematic count: number each line/component once, record the total for each stage, and compare stage-to-stage changes.",Learner counts consistently and states a defensible rule.,"Use a systematic count: number each line/component once, record the total for each stage, and compare stage-to-stage changes.",draft
+mastery_rule,MR-PAT-01,PAT-02,PAT-02,provisional_mastery,"Provisional mastery when learner extends at least two different sequences, states a rule fitting every supplied term, and verifies the rule on a new term.",,,Proposed; calibrate with teacher-labelled data.
+mastery_rule,MR-PAT-02,PAT-07/PAT-08/PAT-09,PAT-07/PAT-08/PAT-09,provisional_mastery,Provisional mastery when learner correctly maps number term to visual arrangement and explains the relationship on at least two examples.,,,Proposed; assess each pattern separately.
+mastery_rule,MR-PAT-03,PAT-10/PAT-11/PAT-12,PAT-10/PAT-11/PAT-12,provisional_mastery,Provisional mastery when learner identifies the generating rule and applies it to multiple unseen terms across the relevant sequence type.,,,Proposed; do not generalise across all sequences automatically.
+mastery_rule,MR-PAT-04,PAT-16,PAT-16,provisional_mastery,"Provisional mastery when learner explains the odd-number/square relationship with a diagram or coherent reasoning, not only recalled results.",,,Proposed; teacher review required.
+mastery_rule,MR-PAT-05,PAT-18/PAT-19/PAT-24,PAT-18/PAT-19/PAT-24,provisional_mastery,Provisional mastery when learner continues a shape sequence and correctly connects shape features to number counts with an explanation.,,,Proposed; calibrate item difficulty.
+mastery_rule,MR-PAT-06,PAT-20/PAT-21/PAT-22/PAT-23,PAT-20/PAT-21/PAT-22/PAT-23,provisional_mastery,Provisional mastery when learner systematically counts components across stages and explains the resulting sequence.,,,Proposed; evaluate each shape sequence separately.

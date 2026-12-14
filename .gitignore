@@ -1,0 +1,11 @@
+# Local-only files
+.env
+.env.local
+*.db
+*.db-journal
+backups/
+node_modules/
+.venv/
+dist/
+__pycache__/
+*.log

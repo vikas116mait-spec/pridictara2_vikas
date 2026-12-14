@@ -1,0 +1,193 @@
+import clsx from 'clsx'
+import {
+  BarChart3,
+  CalendarRange,
+  BookOpenCheck,
+  Brain,
+  ClipboardCheck,
+  GraduationCap,
+  LayoutDashboard,
+  LibraryBig,
+  KeyRound,
+  LogOut,
+  Menu,
+  Moon,
+  Network,
+  Sun,
+  Users,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
+import { Suspense, useState, type FormEvent } from 'react'
+import { NavLink, Outlet } from 'react-router-dom'
+import { useAuth } from '../lib/auth'
+import { useTheme } from '../lib/hooks'
+import type { Role } from '../lib/types'
+import { TutorProvider } from './Tutor'
+import { ApiError, post, tokenStore } from '../lib/api'
+import { Alert, Button, Input, Modal, Spinner } from './ui'
+
+const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
+  STUDENT: [
+    { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
+    { to: '/diagnostic/new', label: 'Take a diagnostic', icon: Brain },
+    { to: '/practice', label: 'Practice', icon: BookOpenCheck },
+  ],
+  PARENT: [{ to: '/parent', label: 'My children', icon: Users }],
+  TEACHER: [
+    { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
+    { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
+    { to: '/teacher/curriculum', label: 'Curriculum graph', icon: Network },
+  ],
+  ADMIN: [
+    { to: '/admin', label: 'Overview', icon: LayoutDashboard },
+    { to: '/admin/users', label: 'Users', icon: Users },
+    { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
+    { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
+    { to: '/teacher/curriculum', label: 'Curriculum graph', icon: LibraryBig },
+  ],
+}
+
+function Logo() {
+  return (
+    <div className="flex items-center gap-2.5">
+      <img src="/favicon.svg" alt="" className="size-8" />
+      <span className="text-lg font-bold tracking-tight">Predictara</span>
+    </div>
+  )
+}
+
+function ChangePasswordModal({ onClose }: { onClose: () => void }) {
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [again, setAgain] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (next !== again) return setError("The two new passwords don't match.")
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await post<{ token?: string }>('/auth/change-password', { current_password: current, new_password: next })
+      // Other devices are signed out; this one continues with the fresh token.
+      if (res.token) tokenStore.set(res.token)
+      setDone(true)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not change the password')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Change password">
+      {done ? (
+        <div className="space-y-4">
+          <Alert tone="success">Password changed. Any other device signed in to this account has been signed out.</Alert>
+          <div className="flex justify-end"><Button onClick={onClose}>Done</Button></div>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-3">
+          <Input label="Current password" type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} />
+          <Input label="New password" type="password" autoComplete="new-password" minLength={8} required value={next} onChange={(e) => setNext(e.target.value)} hint="At least 8 characters. A short phrase works well." />
+          <Input label="New password again" type="password" autoComplete="new-password" minLength={8} required value={again} onChange={(e) => setAgain(e.target.value)} />
+          {error && <Alert tone="error">{error}</Alert>}
+          <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Change password</Button></div>
+        </form>
+      )}
+    </Modal>
+  )
+}
+
+export default function Layout() {
+  const { user, logout } = useAuth()
+  const { dark, toggle } = useTheme()
+  const [mobileOpen, setMobileOpen] = useState(false)
+  const [changingPassword, setChangingPassword] = useState(false)
+  if (!user) return null
+  const items = NAV[user.role]
+  const initials = user.full_name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
+
+  const sidebar = (
+    <nav className="flex h-full flex-col gap-6 p-4" aria-label="Main">
+      <div className="px-2 pt-1"><Logo /></div>
+      <ul className="flex flex-col gap-1">
+        {items.map(({ to, label, icon: Icon }) => (
+          <li key={to}>
+            <NavLink
+              to={to}
+              end={to === '/teacher' || to === '/admin' || to === '/student'}
+              onClick={() => setMobileOpen(false)}
+              className={({ isActive }) =>
+                clsx(
+                  'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors',
+                  isActive
+                    ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30'
+                    : 'text-[var(--text-secondary)] hover:bg-black/[0.04] hover:text-[var(--text-primary)] dark:hover:bg-white/[0.06]',
+                )
+              }
+            >
+              <Icon className="size-4" /> {label}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-auto space-y-2">
+        <button onClick={toggle} className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-[var(--text-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]">
+          {dark ? <Sun className="size-4" /> : <Moon className="size-4" />} {dark ? 'Light mode' : 'Dark mode'}
+        </button>
+        <div className="flex items-center gap-3 rounded-xl border border-black/[0.06] p-3 dark:border-white/10">
+          <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-sm font-semibold text-white">{initials}</span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{user.full_name}</p>
+            <p className="flex items-center gap-1 text-xs text-[var(--text-secondary)]">
+              <GraduationCap className="size-3" /> {user.role.toLowerCase()}
+            </p>
+          </div>
+          <button onClick={() => { setMobileOpen(false); setChangingPassword(true) }} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10" aria-label="Change password" title="Change password">
+            <KeyRound className="size-4" />
+          </button>
+          <button onClick={logout} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10" aria-label="Sign out" title="Sign out">
+            <LogOut className="size-4" />
+          </button>
+        </div>
+      </div>
+    </nav>
+  )
+
+  return (
+    <TutorProvider showLauncher={user.role === 'STUDENT' || user.role === 'PARENT'}>
+      <div className="flex min-h-screen">
+        <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-black/[0.06] bg-[var(--surface-1)] lg:block dark:border-white/[0.08]">{sidebar}</aside>
+
+        {mobileOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
+            <aside className="absolute inset-y-0 left-0 w-72 bg-[var(--surface-1)]">
+              <button className="absolute right-3 top-3 p-2" onClick={() => setMobileOpen(false)} aria-label="Close menu"><X className="size-5" /></button>
+              {sidebar}
+            </aside>
+          </div>
+        )}
+
+        <div className="min-w-0 flex-1">
+          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/[0.06] bg-[var(--surface-1)]/80 px-4 py-3 backdrop-blur lg:hidden dark:border-white/[0.08]">
+            <Logo />
+            <button onClick={() => setMobileOpen(true)} className="p-2" aria-label="Open menu"><Menu className="size-5" /></button>
+          </header>
+          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+            <Suspense fallback={<Spinner />}>
+              <Outlet />
+            </Suspense>
+          </main>
+          {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+        </div>
+      </div>
+    </TutorProvider>
+  )
+}

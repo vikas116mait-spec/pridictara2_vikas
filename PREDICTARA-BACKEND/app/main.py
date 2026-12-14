@@ -1,0 +1,82 @@
+import logging
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from sqlalchemy.exc import DataError, IntegrityError
+
+from app.api.router import api_router
+from app.core.config import settings
+from app.core.database import engine
+from app.core.init_db import seed_database
+from app.core.migrate import run_migrations
+
+logging.basicConfig(
+    level=settings.LOG_LEVEL.upper(),
+    format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
+)
+logger = logging.getLogger("predictara")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    if settings.AUTO_MIGRATE:
+        run_migrations()
+    seed_database()
+    yield
+
+
+app = FastAPI(
+    title=settings.PROJECT_NAME,
+    description="Backend API for the Predictara AI Academic Intelligence Platform",
+    version="1.1.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+app.include_router(api_router, prefix=settings.API_V1_STR)
+# Deprecated alias kept for older frontend builds; hidden from the API docs.
+app.include_router(api_router, prefix="/api", include_in_schema=False, deprecated=True)
+
+
+@app.exception_handler(UnicodeEncodeError)
+async def _bad_text(_request, _exc):
+    return JSONResponse(status_code=422, content={"detail": "The request contains characters that cannot be stored."})
+
+
+@app.exception_handler(DataError)
+async def _bad_value(_request, exc):
+    logger.warning("Rejected value the database cannot store: %s", str(exc.orig)[:200])
+    return JSONResponse(status_code=422, content={"detail": "A value is too long or contains invalid characters."})
+
+
+@app.exception_handler(IntegrityError)
+async def _conflict(_request, exc):
+    logger.warning("Database constraint violation: %s", str(exc.orig)[:200])
+    return JSONResponse(status_code=409, content={"detail": "This change conflicts with existing data."})
+
+
+@app.get("/")
+def root():
+    return {"status": "online", "service": "Predictara AI Backend", "version": app.version, "docs": "/docs"}
+
+
+@app.get("/health")
+def health():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception:
+        logger.exception("Health check: database unreachable")
+        return JSONResponse(status_code=503, content={"status": "degraded", "database": "unreachable"})
+    return {"status": "ok", "database": "ok"}

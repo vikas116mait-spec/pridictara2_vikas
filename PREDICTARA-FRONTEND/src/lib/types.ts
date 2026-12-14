@@ -1,0 +1,314 @@
+export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN'
+
+export interface User {
+  id: string
+  email: string
+  full_name: string
+  role: Role
+  grade_level: number
+  section?: string | null
+  school_id?: string | null
+  target_goal?: string | null
+  token?: string | null
+}
+
+export interface UserSummary {
+  id: string
+  email: string
+  full_name: string
+  role: Role
+  grade_level: number
+  section?: string | null
+  school_id?: string | null
+  created_at?: string | null
+}
+
+export interface Option {
+  id: string
+  key: string
+  text: string
+}
+
+export interface PublicQuestion {
+  id: string
+  concept_id: string
+  concept_name: string
+  chapter_id?: string | null
+  title: string
+  prompt: string
+  text?: string | null
+  options: Option[]
+  difficulty: string
+  category: string
+  benchmark_seconds: number
+}
+
+export interface Chapter {
+  id: string
+  number: number
+  name: string
+  domain: string
+  class_level: number
+  subject: string
+  prefix?: string
+  concept_count?: number
+  question_count?: number
+}
+
+export interface Topic {
+  id: string
+  name: string
+  chapter_id?: string | null
+  domain?: string | null
+}
+
+export interface Diagnosis {
+  concept_id: string
+  concept_name: string
+  score: number
+  status: 'mastered' | 'developing' | 'weak' | 'insufficient_evidence'
+  mastery_label?: string
+  confidence: number
+  accuracy: number
+  avg_time_seconds: number
+  answer_changes: number
+  error_patterns: string[]
+  supporting_question_ids: string[]
+  downstream_impact: string[]
+  prerequisite_gap: boolean
+  priority_rank: number
+  reason: string
+  first_attempt_accuracy?: number | null
+  linked_prerequisites?: { concept_id: string; concept_name: string; status: string; source: string }[]
+  candidate_misconceptions?: { id: string; name: string; evidence: string; follow_up: string }[]
+  mastery_rule?: string | null
+  persistent_gap?: boolean
+}
+
+export interface Prescription {
+  step_number: number
+  concept_id: string
+  concept_name: string
+  priority: string
+  is_prerequisite_gap: boolean
+  pedagogical_focus: string
+  recommended_duration_mins: number
+  reason?: string | null
+  is_additional?: boolean
+}
+
+export interface Impact {
+  concept_id: string
+  concept_name: string
+  mastery_before: number
+  mastery_after: number
+  delta: number
+  status_progression: string
+  is_projected: boolean
+}
+
+export interface RiskPrediction {
+  overall_risk_level: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL'
+  risk_score: number
+  blocked_future_topics: string[]
+  longitudinal_trajectory_note: string
+}
+
+export interface GradedItem {
+  question_id: string
+  concept_id: string
+  selected_option_id: string
+  correct_option_id: string | null
+  is_correct: boolean
+  rationale?: string | null
+  prompt?: string | null
+  concept_name?: string | null
+  selected_text?: string | null
+  correct_text?: string | null
+  first_selected_option_id?: string | null
+  first_selected_text?: string | null
+  first_attempt_correct?: boolean | null
+  time_spent_seconds?: number | null
+  answer_changes?: number | null
+  difficulty?: string | null
+}
+
+export interface EvidenceSummary {
+  total_questions: number
+  correct_answers: number
+  accuracy: number
+  avg_time_per_question: number
+  total_answer_revisions: number
+  error_distribution: Record<string, number>
+  first_attempt_correct?: number
+  first_attempt_accuracy?: number
+  changed_to_correct?: number
+  changed_to_incorrect?: number
+}
+
+export interface PipelineResponse {
+  student_id: string
+  student_name: string
+  attempt_id: string
+  report_id: string
+  session_id?: string | null
+  graded_items: GradedItem[]
+  evidence_summary: EvidenceSummary
+  diagnoses: Diagnosis[]
+  weak_concepts: string[]
+  weak_concept_names: string[]
+  prerequisite_gaps: string[]
+  prerequisite_gap_names: string[]
+  risk_prediction: RiskPrediction
+  prescription: Prescription[]
+  learning_impact: Impact[]
+  moderator_status: string
+}
+
+export interface RetakeTarget {
+  mode: 'chapter' | 'concept'
+  chapter_id: string | null
+  concept_id: string | null
+}
+
+export interface Report {
+  graded_items?: GradedItem[]
+  retake?: RetakeTarget | null
+  is_reassessment?: boolean
+  assessment_id?: string | null
+  chapter_id?: string | null
+  learning_difficulty_note?: string | null
+  id: string
+  attempt_id: string
+  student_id: string
+  student_name: string
+  grade?: string | null
+  grade_level?: number | null
+  subject?: string | null
+  created_at: string | null
+  dispatched_at: string | null
+  moderator_status: string
+  awaiting_review: boolean
+  teacher_remarks?: string | null
+  evidence_summary: Partial<EvidenceSummary>
+  diagnoses_matrix: Diagnosis[]
+  weak_concepts: string[]
+  prerequisite_gaps: string[]
+  risk_prediction: Partial<RiskPrediction>
+  prescription: Prescription[]
+  learning_impact: Impact[]
+  student_report: string | null
+  parent_report: string | null
+  teacher_report: string | null
+  admin_summary: string | null
+}
+
+export interface Dashboard {
+  next_action?: { type: 'diagnostic' } | { type: 'practice'; concept_id: string } | ({ type: 'reassess' } & RetakeTarget)
+  user_id: string
+  student_name?: string | null
+  grade_level?: number | null
+  total_assessments: number
+  diagnostic_count: number
+  reassessment_count: number
+  concept_mastery: Diagnosis[]
+  weak_concepts: string[]
+  prerequisite_gaps: string[]
+  completed_modules: string[]
+  pending_modules: string[]
+  recommended_modules?: { module_id: string; concept_id: string; concept_name: string | null; is_prerequisite: boolean; is_additional: boolean; reason: string | null; status: 'pending' | 'in_progress' | 'completed'; progress_percent: number }[]
+  persistent_gaps?: string[]
+  practice_stats: {
+    total_practice_attempts: number
+    first_attempt_accuracy: number | null
+    subsequent_attempt_accuracy: number | null
+  }
+  next_recommended_activity: string
+  assessment_history: { id: string; mode: string; is_reassessment: boolean; completed_at: string | null; time_spent_seconds: number }[]
+}
+
+export interface Progress {
+  student_id: string
+  assessments: number
+  timeline: {
+    report_id: string
+    date: string
+    subject?: string | null
+    accuracy: number | null
+    questions?: number
+    risk_level?: string
+    is_reassessment: boolean
+  }[]
+  concepts: {
+    concept_id: string
+    concept_name: string
+    latest: number
+    change: number | null
+    points: { date: string; score: number; status: string }[]
+  }[]
+  summary: {
+    first_accuracy: number | null
+    latest_accuracy: number | null
+    accuracy_change: number | null
+    mastered_concepts: number
+    concepts_tracked: number
+  }
+}
+
+export interface Module {
+  module_id: string
+  concept_id: string
+  concept_name: string
+  order: number
+  is_prerequisite: boolean
+  is_additional?: boolean
+  additional_reason?: string | null
+  needs_teacher_support?: boolean
+  micro_explanation: string
+  guided_activities?: { activity: string; success_looks_like: string }[]
+  watch_out_for?: string[]
+  resources?: { id: string; title: string; url: string; kind: string; description: string }[]
+  worked_examples: { problem: string; step_by_step: string[]; solution: string; from_your_test?: boolean }[]
+  practice_questions: PublicQuestion[]
+  completion_status: 'pending' | 'in_progress' | 'completed'
+  progress_percent: number
+}
+
+export interface PracticeResult {
+  is_correct: boolean
+  is_first_attempt: boolean
+  correct_option_id: string | null
+  rationale?: string | null
+  solution_steps: string[]
+}
+
+export interface AdaptiveView {
+  session_id: string
+  status: string
+  report_id?: string | null
+  question: PublicQuestion | null
+  progress: {
+    answered: number
+    min_questions: number
+    max_questions: number
+    current_level: string
+    level_path: string[]
+    done: boolean
+  }
+}
+
+export interface QueueItem {
+  id: string
+  attempt_id: string
+  student_id: string | null
+  student_name: string
+  grade: string
+  subject: string
+  submitted_at: string
+  sla_remaining: string
+  status: 'PENDING' | 'APPROVED'
+  ai_summary: string
+  detected_gap: string
+  teacher_remarks: string
+  dispatched_at: string | null
+}

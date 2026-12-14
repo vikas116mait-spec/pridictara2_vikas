@@ -1,0 +1,125 @@
+import logging
+import os
+import secrets
+from typing import List
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ENV_PATH = os.path.join(BASE_DIR, ".env")
+
+logger = logging.getLogger("predictara.config")
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=(ENV_PATH, ".env"), extra="ignore")
+
+    PROJECT_NAME: str = "Predictara AI Academic Intelligence Platform"
+    API_V1_STR: str = "/api/v1"
+    # 'development' | 'production'. Production refuses to start without JWT_SECRET.
+    ENVIRONMENT: str = "development"
+    LOG_LEVEL: str = "INFO"
+
+    # Database: SQLite for local development, PostgreSQL (e.g. Supabase) in production.
+    DATABASE_URL: str = "sqlite:///./predictara.db"
+    # Run Alembic migrations automatically on startup.
+    AUTO_MIGRATE: bool = True
+
+    # Authentication
+    JWT_SECRET: str = ""
+    JWT_ALGORITHM: str = "HS256"
+    JWT_EXPIRE_MINUTES: int = 720
+
+    # Login brute-force protection: failed attempts allowed per email (and per IP) per window.
+    LOGIN_MAX_FAILURES: int = 5
+    LOGIN_MAX_FAILURES_PER_IP: int = 30
+    LOGIN_WINDOW_SECONDS: int = 900
+
+    # AI tutor: messages allowed per user per window.
+    TUTOR_MAX_MESSAGES: int = 20
+    TUTOR_WINDOW_SECONDS: int = 600
+
+    # Adaptive diagnostics
+    ADAPTIVE_MIN_QUESTIONS: int = 15
+    ADAPTIVE_MAX_QUESTIONS: int = 20
+    # A chapter diagnostic has at least this many questions (the blueprint's full length is 20).
+    MIN_DIAGNOSTIC_QUESTIONS: int = 15
+    # An unfinished test can be submitted for this long; afterwards it no longer counts as "in progress".
+    SESSION_TTL_HOURS: int = 12
+    # A full diagnostic must have at least this share of its questions answered to be submitted.
+    MIN_ANSWERED_FRACTION: float = 0.5
+
+    # Self-registration. Set REGISTRATION_REQUIRES_SCHOOL_CODE=true so only people who know the code can join.
+    ALLOW_SELF_REGISTRATION: bool = True
+    REGISTRATION_REQUIRES_SCHOOL_CODE: bool = False
+
+    # Set to true only when the app runs behind a reverse proxy you control (uses X-Forwarded-For for rate limits).
+    TRUST_FORWARDED_FOR: bool = False
+
+    # AI image reading: uploads allowed per user per window (each one spends a Gemini call).
+    # AI-written and sample questions wait as drafts until a teacher approves them in the curriculum editor.
+    # Set to false to use questions that passed the automatic answer double-check straight away.
+    AI_QUESTIONS_REQUIRE_REVIEW: bool = True
+    # A test is built only from real bank questions once this many exist for its concepts; below that the
+    # generic template questions fill the gaps.
+    MIN_REAL_QUESTIONS_PER_TEST: int = 8
+    IMAGE_AI_MAX_CALLS: int = 6
+    IMAGE_AI_WINDOW_SECONDS: int = 3600
+
+    # Seed demo users (student/teacher/admin/parent). Never enable in production.
+    SEED_DEMO_DATA: bool = True
+    DEMO_USER_PASSWORD: str = "Predictara@123"
+
+    # CORS: comma-separated list of exact origins, plus an optional regex.
+    CORS_ORIGINS: str = (
+        "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000,"
+        "https://predictara.vercel.app,https://predictara-frontend-only-poc.onrender.com"
+    )
+    CORS_ORIGIN_REGEX: str = ""
+
+    # Rough-work images (read by Gemini vision). Max size of one base64-encoded image, and images per call.
+    MAX_IMAGE_BASE64_CHARS: int = 4_000_000
+    GEMINI_MAX_IMAGES_PER_CALL: int = 10
+
+    # Google Gemini Flash & token safeguards
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-flash-latest"
+    GEMINI_MAX_CALLS_PER_MINUTE: int = 10
+    GEMINI_MAX_CALLS_PER_DAY: int = 150
+    GEMINI_MAX_OUTPUT_TOKENS: int = 2048
+    GEMINI_CACHE_ENABLED: bool = True
+    GEMINI_TIMEOUT_SECONDS: int = 30
+    # Hidden "thinking" tokens per call. 0 disables thinking: measured ~95% fewer output tokens and ~2x faster
+    # on Predictara's short structured tasks. Raise it only if output quality needs it.
+    GEMINI_THINKING_BUDGET: int = 0
+    # Shared, database-backed caches (days). Report cache keys contain no student names.
+    GEMINI_REPORT_CACHE_DAYS: int = 30
+    GEMINI_TUTOR_CACHE_DAYS: int = 7
+    # After this many consecutive failures, stop calling Gemini for GEMINI_COOLDOWN_SECONDS.
+    GEMINI_FAILURE_THRESHOLD: int = 3
+    GEMINI_COOLDOWN_SECONDS: int = 120
+
+    # Moderator defaults (PRD Section 5); the school-level DB setting takes precedence.
+    DEFAULT_MODERATOR_ENABLED: bool = True
+    MODERATOR_SLA_DAYS: int = 3
+
+    @property
+    def is_production(self) -> bool:
+        return self.ENVIRONMENT.lower() in ("production", "prod")
+
+    @property
+    def cors_origin_list(self) -> List[str]:
+        return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip() and o.strip() != "*"]
+
+
+settings = Settings()
+
+if not settings.JWT_SECRET:
+    if settings.is_production:
+        raise RuntimeError("JWT_SECRET must be set when ENVIRONMENT=production")
+    # Development only: tokens become invalid whenever the server restarts.
+    settings.JWT_SECRET = secrets.token_urlsafe(48)
+    logger.warning("JWT_SECRET not set; using a random per-process secret (development only).")
+
+if settings.is_production and settings.SEED_DEMO_DATA:
+    logger.warning("SEED_DEMO_DATA is enabled in production; demo accounts will be created.")

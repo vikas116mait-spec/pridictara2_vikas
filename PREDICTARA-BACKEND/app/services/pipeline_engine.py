@@ -1,0 +1,507 @@
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional
+
+from app.data.seed_data import LEARNING_MODULES_DB
+from app.models.schemas import (
+    ConceptMasteryScore,
+    ErrorCategory,
+    GradedItem,
+    ImpactEvaluation,
+    LearningDeliveryModule,
+    PipelineResponse,
+    PrescriptionItem,
+    Question,
+    QuestionOption,
+    RiskPrediction,
+    WorkedExample,
+)
+from app.services.gemini_service import gemini_service
+from app.services.graph import seed_alias_of
+
+
+@dataclass
+class GradedResponse:
+    """One answer, already graded on the server."""
+
+    question: Question
+    option: QuestionOption
+    is_correct: bool
+    time_spent_seconds: int
+    answer_changes: int = 0
+    ocr: Optional[Dict[str, Any]] = None
+    # What the student picked first, before any change of mind (None = same as the final answer).
+    first_option: Optional[QuestionOption] = None
+
+    @property
+    def first_correct(self) -> bool:
+        return self.first_option.is_correct if self.first_option else self.is_correct
+
+
+@dataclass
+class PipelineInput:
+    student_id: str
+    student_name: str
+    grade_level: int
+    subject: str
+    assessment_id: str
+    responses: List[GradedResponse]
+    # concept_id -> {"name", "mastery_threshold", "downstream"}
+    concept_meta: Dict[str, dict]
+    moderator_enabled: bool
+    moderator_sla_days: int
+    # concept_id -> mastery score from the student's previous diagnostic (reassessments only)
+    previous_scores: Dict[str, float] = field(default_factory=dict)
+    # concept_id -> the student's latest status from earlier reports (to explain gaps by weak prerequisites)
+    known_statuses: Dict[str, str] = field(default_factory=dict)
+    session_id: Optional[str] = None
+    # Rough-work images [{question_id, data}], read by Gemini in the same call as the reports.
+    images: List[Dict[str, str]] = field(default_factory=list)
+
+
+# Extra prerequisite modules added for gaps that survived a retake (beyond prerequisites already measured weak).
+MAX_ADDITIONAL_STEPS = 3
+
+
+def risk_level_for(score: float) -> str:
+    if score >= 0.7:
+        return "CRITICAL"
+    if score >= 0.4:
+        return "HIGH"
+    if score >= 0.2:
+        return "MODERATE"
+    return "LOW"
+
+
+class IntelligencePipelineEngine:
+    """
+    Executes the 10-stage cognitive intelligence lifecycle on server-graded evidence:
+    1. Learning evidence  2. Concept graph  3. Cognitive diagnosis  4. Risk prediction
+    5. Prescription  6. Recovery path  7. Delivery  8. Impact  9. Reports  10. Moderation
+    """
+
+    def process(self, inp: PipelineInput) -> PipelineResponse:
+        responses = inp.responses
+
+        # -----------------------------------------------------
+        # STAGE 1: Learning evidence
+        # -----------------------------------------------------
+        by_concept: Dict[str, List[GradedResponse]] = {}
+        error_distribution: Dict[str, int] = {}
+        for r in responses:
+            by_concept.setdefault(r.question.concept_id, []).append(r)
+            if not r.is_correct and r.option.error_category:
+                cat = r.option.error_category.value
+                error_distribution[cat] = error_distribution.get(cat, 0) + 1
+
+        total = len(responses)
+        correct = sum(1 for r in responses if r.is_correct)
+        evidence_summary = {
+            "total_questions": total,
+            "correct_answers": correct,
+            "accuracy": round(correct / max(total, 1), 2),
+            "avg_time_per_question": round(sum(r.time_spent_seconds for r in responses) / max(total, 1)),
+            "total_answer_revisions": sum(r.answer_changes for r in responses),
+            # First attempts are kept apart from final answers: a right answer reached after changing a wrong
+            # one is weaker evidence than a right first choice.
+            "first_attempt_correct": sum(1 for r in responses if r.first_correct),
+            "first_attempt_accuracy": round(sum(1 for r in responses if r.first_correct) / max(total, 1), 2),
+            "changed_to_correct": sum(1 for r in responses if r.is_correct and not r.first_correct),
+            "changed_to_incorrect": sum(1 for r in responses if not r.is_correct and r.first_correct),
+            "first_choices": {
+                r.question.id: r.first_option.id
+                for r in responses
+                if r.first_option is not None and r.first_option.id != r.option.id
+            },
+            "ocr_processed_steps": sum(1 for r in responses if r.ocr and r.ocr.get("status") == "success"),
+            "error_distribution": error_distribution,
+        }
+
+        # -----------------------------------------------------
+        # STAGES 2 & 3: Concept graph & cognitive diagnosis
+        # -----------------------------------------------------
+        diagnoses: List[ConceptMasteryScore] = []
+        for cid, items in by_concept.items():
+            meta = inp.concept_meta.get(cid) or {}
+            name = meta.get("name") or items[0].question.concept_name
+            threshold = meta.get("mastery_threshold", 0.75)
+            downstream = list(meta.get("downstream", []))
+
+            n = len(items)
+            n_correct = sum(1 for r in items if r.is_correct)
+            n_wrong = n - n_correct
+            accuracy = n_correct / max(n, 1)
+            avg_time = sum(r.time_spent_seconds for r in items) // max(n, 1)
+            changes = sum(r.answer_changes for r in items)
+            qids = [r.question.id for r in items]
+            patterns = sorted(
+                {
+                    (r.option.error_category.value if r.option.error_category else "CONCEPTUAL_MISCONCEPTION")
+                    for r in items
+                    if not r.is_correct
+                }
+            )
+
+            first_accuracy = sum(1 for r in items if r.first_correct) / max(n, 1)
+
+            # Heuristic mastery score: accuracy weighted by speed and answer stability.
+            time_factor = 0.15 if avg_time < 60 else (0.05 if avg_time > 100 else 0.10)
+            stability_factor = max(0.0, 0.15 - changes * 0.05)
+            score = round(accuracy * (0.70 + time_factor + stability_factor), 2)
+            score = max(0.10, min(score, 0.98))
+
+            if n < 2:
+                # One response proves nothing either way: a single slip is not a gap and a single
+                # correct answer (25% by guessing) is not mastery.
+                status, label, evidence_status, confidence = "insufficient_evidence", "Insufficient Evidence", "insufficient_evidence", 0.45
+                is_gap, err = False, None
+                reason = (
+                    f"Only {n} item assessed for {name}. More evidence is needed before declaring a learning gap."
+                    if n_wrong
+                    else f"Only {n} item assessed for {name} (answered correctly). "
+                    "More evidence is needed to confirm mastery."
+                )
+            else:
+                evidence_status = "sufficient"
+                confidence = min(0.96, round(0.65 + n * 0.08, 2))
+                if score >= threshold:
+                    status, label, is_gap, err = "mastered", "Mastered", False, None
+                    reason = f"Strong mastery across {n} items ({n_correct}/{n} correct)."
+                elif score >= 0.50:
+                    status, label, is_gap = "developing", "Partially Understood", False
+                    err = ErrorCategory.CALCULATION_ARITHMETIC if n_wrong else None
+                    reason = (
+                        f"Partially understood ({n_correct}/{n} correct, avg {avg_time}s). "
+                        f"Targeted practice will build fluency in {name}."
+                    )
+                else:
+                    status, label, err = "weak", "Not Mastered", ErrorCategory.PREREQUISITE_CONCEPT_GAP
+                    is_gap = bool(downstream)
+                    if is_gap:
+                        blocked_names = [inp.concept_meta.get(d, {}).get("name", d) for d in downstream]
+                        reason = (
+                            f"Confirmed prerequisite gap ({n_correct}/{n} correct): "
+                            f"blocks progress in {', '.join(blocked_names)}."
+                        )
+                    else:
+                        reason = (
+                            f"Confirmed learning gap ({n_correct}/{n} correct): "
+                            f"recurring error pattern in {name}."
+                        )
+
+            diagnoses.append(
+                ConceptMasteryScore(
+                    concept_id=cid,
+                    concept_name=name,
+                    score=score,
+                    status=status,
+                    mastery_label=label,
+                    evidence_status=evidence_status,
+                    confidence=confidence,
+                    accuracy=round(accuracy, 2),
+                    avg_time_seconds=avg_time,
+                    answer_changes=changes,
+                    detected_error_category=err,
+                    error_patterns=patterns,
+                    supporting_question_ids=qids,
+                    downstream_impact=downstream,
+                    prerequisite_gap=is_gap,
+                    reason=reason,
+                    first_attempt_accuracy=round(first_accuracy, 2),
+                    mastery_rule=meta.get("mastery_rule"),
+                    # The CIG's misconception library is consulted only after repeated errors on the concept:
+                    # one wrong answer is never labelled a misconception.
+                    candidate_misconceptions=list(meta.get("misconceptions") or [])[:3] if n_wrong >= 2 else [],
+                )
+            )
+
+        # Link each difficulty to the weak prerequisites behind it, using this test first and then what earlier
+        # reports already established about the student.
+        this_test = {d.concept_id: d.status for d in diagnoses}
+        for d in diagnoses:
+            if d.status not in ("weak", "developing"):
+                continue
+            for pid in (inp.concept_meta.get(d.concept_id) or {}).get("upstream", []):
+                status = this_test.get(pid)
+                source = "this diagnostic"
+                if status is None or status == "insufficient_evidence":
+                    earlier = inp.known_statuses.get(pid)
+                    if earlier:
+                        status, source = earlier, "an earlier diagnostic"
+                if status in ("weak", "developing"):
+                    d.linked_prerequisites.append({
+                        "concept_id": pid,
+                        "concept_name": (inp.concept_meta.get(pid) or {}).get("name", pid),
+                        "status": status,
+                        "source": source,
+                    })
+            if d.linked_prerequisites:
+                names = ", ".join(p["concept_name"] for p in d.linked_prerequisites)
+                d.reason += f" Likely linked to a prerequisite that is not secure yet: {names}."
+
+        # A retake after practice that shows no real improvement needs a teacher, not more of the same.
+        for d in diagnoses:
+            prev = inp.previous_scores.get(d.concept_id)
+            threshold = (inp.concept_meta.get(d.concept_id) or {}).get("mastery_threshold", 0.75)
+            if prev is not None and prev < threshold and d.status in ("weak", "developing") and d.score - prev < 0.10:
+                d.persistent_gap = True
+                d.reason += " This gap is still open after practice: teacher support is recommended."
+
+        # Prioritise: prerequisite gaps, then weak concepts, then wider downstream impact, then lowest score.
+        diagnoses.sort(key=lambda d: (not d.prerequisite_gap, d.status != "weak", -len(d.downstream_impact), d.score))
+        for rank, d in enumerate(diagnoses, start=1):
+            d.priority_rank = rank
+
+        weak = [d for d in diagnoses if d.status == "weak"]
+        gaps = [d for d in weak if d.prerequisite_gap]
+
+        # -----------------------------------------------------
+        # STAGE 4: Risk prediction
+        # -----------------------------------------------------
+        blocked = sorted({t for d in gaps for t in d.downstream_impact})
+        blocked_names = [inp.concept_meta.get(t, {}).get("name", t) for t in blocked]
+        risk_score = min(1.0, round(len(gaps) * 0.4 + len(weak) * 0.2, 2))
+        # Very low overall accuracy is a warning sign even when no single concept has enough evidence yet.
+        low_overall = total >= 5 and evidence_summary["accuracy"] < 0.5
+        if low_overall:
+            risk_score = max(risk_score, 0.2)
+        risk_level = risk_level_for(risk_score)
+        focus_names = [d.concept_name for d in (gaps or weak)]
+        risk_prediction = RiskPrediction(
+            overall_risk_level=risk_level,
+            risk_score=risk_score,
+            blocked_future_topics=blocked,
+            longitudinal_trajectory_note=(
+                f"If unaddressed, gaps in {', '.join(focus_names)} are likely to slow progress in "
+                f"{', '.join(blocked_names) or 'upcoming units'}."
+                if focus_names
+                else (
+                    "Overall accuracy was low, but no single concept has enough evidence yet: "
+                    "a full diagnostic will pinpoint the gaps."
+                    if low_overall
+                    else "No foundational gaps detected: ready to move on to the next topics."
+                )
+            ),
+        )
+
+        # -----------------------------------------------------
+        # STAGES 5 & 6: Prescription & recovery path (diagnoses are already in priority order)
+        # -----------------------------------------------------
+        prescription: List[PrescriptionItem] = []
+        on_path = set()
+
+        def add_prerequisite_steps(d: ConceptMasteryScore) -> None:
+            """Prerequisite modules go before the concept that depends on them."""
+            wanted = [(p["concept_id"], p["concept_name"], False) for p in d.linked_prerequisites]
+            if d.persistent_gap:
+                # Still struggling after practice: step back to every prerequisite, measured weak or not.
+                meta = inp.concept_meta.get(d.concept_id) or {}
+                known = {pid for pid, _, _ in wanted}
+                wanted += [
+                    (pid, (inp.concept_meta.get(pid) or {}).get("name", pid), True)
+                    for pid in meta.get("upstream", []) if pid not in known
+                ]
+            for pid, pname, extra in wanted:
+                if pid in on_path or this_test.get(pid) == "mastered":
+                    continue
+                if extra and sum(1 for p in prescription if p.is_additional) >= MAX_ADDITIONAL_STEPS:
+                    continue  # keep the path short enough to finish
+                on_path.add(pid)
+                prescription.append(
+                    PrescriptionItem(
+                        step_number=len(prescription) + 1,
+                        concept_id=pid,
+                        concept_name=pname,
+                        priority="HIGH",
+                        is_prerequisite_gap=True,
+                        pedagogical_focus=f"Rebuild {pname} first: {d.concept_name} depends on it.",
+                        recommended_duration_mins=10,
+                        reason=(
+                            f"Added because {d.concept_name} is still a gap after practice."
+                            if extra or d.persistent_gap
+                            else f"A prerequisite of {d.concept_name} that is not secure yet."
+                        ),
+                        is_additional=bool(extra),
+                    )
+                )
+
+        for d in diagnoses:
+            if d.status == "mastered":
+                continue
+            if d.status == "insufficient_evidence" and d.accuracy >= 1.0:
+                # A lone correct answer is not a reason to prescribe remediation.
+                continue
+            if d.status in ("weak", "developing"):
+                add_prerequisite_steps(d)
+            if d.concept_id in on_path:
+                continue
+            on_path.add(d.concept_id)
+            prescription.append(
+                PrescriptionItem(
+                    step_number=len(prescription) + 1,
+                    concept_id=d.concept_id,
+                    concept_name=d.concept_name,
+                    priority="HIGH" if (d.prerequisite_gap or d.status == "weak") else "MEDIUM",
+                    is_prerequisite_gap=d.prerequisite_gap,
+                    pedagogical_focus=(
+                        f"Teacher-led support for {d.concept_name}: practice alone has not closed this gap."
+                        if d.persistent_gap
+                        else f"Targeted review of {d.concept_name} with worked examples and micro-practice."
+                    ),
+                    recommended_duration_mins=10 if d.prerequisite_gap else 5,
+                    reason="Still a gap after practice: ask your teacher for help with this one." if d.persistent_gap else None,
+                )
+            )
+        recovery_path = [
+            {
+                "order": p.step_number,
+                "concept_id": p.concept_id,
+                "concept_name": p.concept_name,
+                "stage": "Prerequisite Foundation" if p.is_prerequisite_gap else "Core Practice",
+                "estimated_minutes": p.recommended_duration_mins,
+            }
+            for p in prescription
+        ]
+
+        # -----------------------------------------------------
+        # STAGE 7: Learning delivery
+        # -----------------------------------------------------
+        learning_delivery: List[LearningDeliveryModule] = []
+        for p in prescription:
+            module = LEARNING_MODULES_DB.get(seed_alias_of(p.concept_id) or p.concept_id)
+            if module:
+                learning_delivery.append(module)
+                continue
+            learning_delivery.append(
+                LearningDeliveryModule(
+                    concept_id=p.concept_id,
+                    concept_name=p.concept_name,
+                    micro_explanation=(
+                        f"{p.concept_name} is a building block in {inp.subject}. Review the core rule step by step "
+                        "before attempting multi-step problems."
+                    ),
+                    worked_examples=[
+                        WorkedExample(
+                            problem=f"Guided Example on {p.concept_name}",
+                            step_by_step=[
+                                "Step 1: Identify the given quantities and units.",
+                                f"Step 2: Apply the core principle of {p.concept_name}.",
+                                "Step 3: Verify that no prerequisite assumptions were skipped.",
+                            ],
+                            solution="Verified step-by-step solution.",
+                        )
+                    ],
+                    practice_questions=[],
+                )
+            )
+
+        # -----------------------------------------------------
+        # STAGE 8: Learning impact
+        # Measured against the previous diagnostic when available; otherwise a labelled projection.
+        # -----------------------------------------------------
+        learning_impact: List[ImpactEvaluation] = []
+        for d in diagnoses:
+            threshold = (inp.concept_meta.get(d.concept_id) or {}).get("mastery_threshold", 0.75)
+            prev = inp.previous_scores.get(d.concept_id)
+            if prev is not None:
+                before, after, projected = prev, d.score, False
+                status_after = d.status
+                prev_status = "mastered" if prev >= threshold else ("developing" if prev >= 0.5 else "weak")
+                progression = f"{prev_status} -> {status_after}"
+            else:
+                boost = {"weak": 0.35, "developing": 0.18, "insufficient_evidence": 0.18}.get(d.status, 0.0)
+                if d.status == "insufficient_evidence" and d.accuracy >= 1.0:
+                    boost = 0.0
+                after = max(d.score, min(0.92, round(d.score + boost, 2)))
+                before, projected = d.score, True
+                if boost == 0.0:
+                    progression = f"{d.status} -> {d.status}"
+                else:
+                    progression = f"{d.status} -> {'mastered' if after >= threshold else 'developing'} (projected)"
+            learning_impact.append(
+                ImpactEvaluation(
+                    concept_id=d.concept_id,
+                    concept_name=d.concept_name,
+                    mastery_before=before,
+                    mastery_after=after,
+                    delta=round(after - before, 2),
+                    status_progression=progression,
+                    is_projected=projected,
+                )
+            )
+
+        # -----------------------------------------------------
+        # STAGE 9: Reports
+        # -----------------------------------------------------
+        reports = gemini_service.generate_three_tier_reports(
+            student_name=inp.student_name,
+            grade=inp.grade_level,
+            subject=inp.subject,
+            weak_concepts=[d.concept_name for d in weak],
+            prerequisite_gaps=[d.concept_name for d in gaps],
+            risk_level=risk_level,
+            evidence_summary=evidence_summary,
+            images=inp.images,
+        )
+        # Attach what Gemini read from the rough work to the matching responses and the evidence summary.
+        by_qid = {str(r.get("question_id")): r for r in reports.rough_work}
+        for r in responses:
+            if r.question.id in by_qid:
+                r.ocr = {"status": "success", **by_qid[r.question.id]}
+        evidence_summary["ocr_processed_steps"] = len(by_qid)
+        if by_qid:
+            evidence_summary["rough_work"] = list(by_qid.values())
+
+        # -----------------------------------------------------
+        # STAGE 10: Moderation (PRD Section 5)
+        # -----------------------------------------------------
+        mod_status = "PENDING_REVIEW" if inp.moderator_enabled else "AUTO_DISPATCHED"
+
+        graded_items = []
+        for r in responses:
+            correct_opt = next((o for o in r.question.options if o.is_correct), None)
+            graded_items.append(
+                GradedItem(
+                    question_id=r.question.id,
+                    concept_id=r.question.concept_id,
+                    selected_option_id=r.option.id,
+                    correct_option_id=correct_opt.id if correct_opt else None,
+                    is_correct=r.is_correct,
+                    rationale=r.option.rationale,
+                    prompt=r.question.prompt,
+                    concept_name=r.question.concept_name,
+                    selected_text=r.option.text,
+                    correct_text=correct_opt.text if correct_opt else None,
+                    first_selected_option_id=r.first_option.id if r.first_option and r.first_option.id != r.option.id else None,
+                    first_selected_text=r.first_option.text if r.first_option and r.first_option.id != r.option.id else None,
+                    first_attempt_correct=r.first_correct,
+                    time_spent_seconds=r.time_spent_seconds,
+                    answer_changes=r.answer_changes,
+                )
+            )
+
+        return PipelineResponse(
+            student_id=inp.student_id,
+            student_name=inp.student_name,
+            assessment_id=inp.assessment_id,
+            session_id=inp.session_id,
+            graded_items=graded_items,
+            evidence_summary=evidence_summary,
+            # Names only: the graph's relationships are for teachers and are not sent with a student's result.
+            concept_graph={"nodes": [{"id": d.concept_id, "name": d.concept_name} for d in diagnoses]},
+            diagnoses=diagnoses,
+            weak_concepts=[d.concept_id for d in weak],
+            weak_concept_names=[d.concept_name for d in weak],
+            prerequisite_gaps=[d.concept_id for d in gaps],
+            prerequisite_gap_names=[d.concept_name for d in gaps],
+            risk_prediction=risk_prediction,
+            prescription=prescription,
+            recovery_path=recovery_path,
+            learning_delivery=learning_delivery,
+            learning_impact=learning_impact,
+            reports=reports,
+            moderator_status=mod_status,
+            moderator_sla_days=inp.moderator_sla_days,
+        )
+
+
+pipeline_engine = IntelligencePipelineEngine()

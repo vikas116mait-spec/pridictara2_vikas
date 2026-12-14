@@ -1,0 +1,109 @@
+import clsx from 'clsx'
+import { CheckCircle2, Clock, Lightbulb, XCircle } from 'lucide-react'
+import { useEffect } from 'react'
+import { duration } from '../lib/format'
+import type { PublicQuestion } from '../lib/types'
+import { useTutor } from './Tutor'
+import { Pill } from './ui'
+
+const CATEGORY_LABEL: Record<string, string> = {
+  basic_understanding: 'Basic understanding',
+  concept_application: 'Application',
+  conceptual_reasoning: 'Reasoning',
+  prerequisite_understanding: 'Prerequisite',
+  higher_order_thinking: 'Higher-order thinking',
+}
+
+/** Strips the generator's "[Category • Lens]" prefix for a cleaner prompt. */
+const cleanPrompt = (p: string) => p.replace(/^\[[^\]]+\]\s*/, '')
+
+export default function QuestionCard({
+  question,
+  selected,
+  onSelect,
+  seconds,
+  feedback,
+  disabled,
+  showHint = true,
+}: {
+  question: PublicQuestion
+  selected: string | null
+  onSelect: (optionId: string) => void
+  seconds?: number
+  feedback?: { correct_option_id: string | null; is_correct: boolean } | null
+  disabled?: boolean
+  showHint?: boolean
+}) {
+  const tutor = useTutor()
+
+  // Keyboard: A-D or 1-4 picks an option.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Ctrl/Cmd/Alt combinations (copy, select all, bookmarks…) are never answers.
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      if (disabled || feedback || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) return
+      const k = e.key.toUpperCase()
+      const idx = 'ABCD'.indexOf(k) >= 0 ? 'ABCD'.indexOf(k) : '1234'.indexOf(k)
+      if (idx >= 0 && question.options[idx]) onSelect(question.options[idx].id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [question, onSelect, disabled, feedback])
+
+  return (
+    <div className="animate-fade-up" key={question.id}>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <Pill>{question.concept_name}</Pill>
+        <Pill>{CATEGORY_LABEL[question.category] ?? question.category}</Pill>
+        <Pill className="capitalize">{question.difficulty}</Pill>
+        {seconds !== undefined && (
+          <span className="tabular ml-auto flex items-center gap-1 text-sm text-[var(--text-secondary)]"><Clock className="size-4" /> {duration(seconds)}</span>
+        )}
+      </div>
+      <h2 className="text-xl font-semibold leading-relaxed">{cleanPrompt(question.prompt)}</h2>
+
+      <div className="mt-6 grid gap-3" role="radiogroup" aria-label="Answer options">
+        {question.options.map((o) => {
+          const isSel = selected === o.id
+          const isRight = feedback?.correct_option_id === o.id
+          const isWrongSel = feedback && isSel && !feedback.is_correct
+          return (
+            <button
+              key={o.id}
+              role="radio"
+              aria-checked={isSel}
+              disabled={disabled || Boolean(feedback)}
+              onClick={() => onSelect(o.id)}
+              className={clsx(
+                'group flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition',
+                !feedback && isSel && 'border-brand-500 bg-brand-50 dark:bg-brand-900/25',
+                !feedback && !isSel && 'border-black/[0.07] hover:border-brand-300 hover:bg-black/[0.02] dark:border-white/10 dark:hover:bg-white/[0.03]',
+                isRight && 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10',
+                isWrongSel && 'border-red-400 bg-red-50 dark:bg-red-500/10',
+                feedback && !isRight && !isWrongSel && 'border-black/[0.05] opacity-60 dark:border-white/5',
+              )}
+            >
+              <span className={clsx(
+                'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold',
+                isSel && !feedback ? 'bg-brand-600 text-white' : 'bg-black/[0.05] dark:bg-white/10',
+              )}>{o.key}</span>
+              <span className="flex-1">{o.text}</span>
+              {isRight && <CheckCircle2 className="size-5 text-[var(--status-good)]" aria-label="Correct answer" />}
+              {isWrongSel && <XCircle className="size-5 text-[var(--status-critical)]" aria-label="Your answer" />}
+            </button>
+          )
+        })}
+      </div>
+
+      {showHint && (
+        <button
+          onClick={() => tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? 'Why is this the answer?' : 'Can I have a hint?' })}
+          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300"
+        >
+          <Lightbulb className="size-4" /> {feedback ? 'Explain this to me' : 'Get a hint'}
+        </button>
+      )}
+      <p className="mt-2 hidden text-xs text-[var(--text-secondary)] sm:block">Tip: press A–D or 1–4 to answer.</p>
+    </div>
+  )
+}
