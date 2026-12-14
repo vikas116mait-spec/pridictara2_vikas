@@ -1,0 +1,423 @@
+# Predictara
+
+**Find the gap. Fix the gap. Prove the progress.**
+
+Predictara is an academic diagnostic platform for schools. A student takes a short, no-marks diagnostic;
+Predictara works out *which concepts* are weak and *which earlier concepts are causing it*, builds a
+personal recovery path of short learning modules, and then measures whether the gap actually closed.
+Teachers see the same picture for the whole class and review what is sent to students and parents.
+
+This repository contains the whole product: a FastAPI backend, a React web app, the curriculum data and
+the requirement documents it was built from.
+
+![Starting a diagnostic](docs/screenshots/onboarding.png)
+
+---
+
+## Contents
+
+- [What it does](#what-it-does)
+- [How it works](#how-it-works)
+- [Tech stack](#tech-stack)
+- [Quick start](#quick-start)
+- [Demo accounts](#demo-accounts)
+- [Repository layout](#repository-layout)
+- [Configuration](#configuration)
+- [The learning pipeline](#the-learning-pipeline)
+- [Curriculum and question content](#curriculum-and-question-content)
+- [API overview](#api-overview)
+- [Security model](#security-model)
+- [Testing and code quality](#testing-and-code-quality)
+- [Deployment](#deployment)
+- [Current status and known limits](#current-status-and-known-limits)
+- [Troubleshooting](#troubleshooting)
+- [Further documentation](#further-documentation)
+
+---
+
+## What it does
+
+| Role | What they get |
+|---|---|
+| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), then take either a full 20-question diagnostic or an adaptive one of 15–20 questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. |
+| **Teacher** | A review queue for reports before they reach students and parents. Class analytics with a mastery heatmap, weekly trends, recurring mistake patterns, likely misconceptions, module effectiveness (mastery before and after), and a list of students who need support. An intervention log whose outcome is measured automatically from the student's next diagnostic. A printable weekly progress report. A curriculum browser with a graph view, an editor, and a place to attach videos and activities to any concept. |
+| **Parent** | An overview of linked children, and their reports once a teacher has approved them. |
+| **Admin** | School overview, user management, parent–student links, moderation settings, AI usage and quota. |
+
+Also: dark mode, a mobile layout, a chart/table toggle on every chart, and status always shown with an
+icon and a label, never colour alone.
+
+| Weekly progress report | Curriculum graph |
+|---|---|
+| ![Weekly report](docs/screenshots/weekly.png) | ![Curriculum graph](docs/screenshots/curriculum.png) |
+
+*Screenshots use the built-in demo accounts and demo data.*
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    S[Student / Parent / Teacher / Admin] --> F[React web app<br/>Vite · Tailwind · Recharts]
+    F -- "REST /api/v1 · JWT" --> B[FastAPI backend]
+    B --> P[Pipeline engine<br/>grading · diagnosis · prescription]
+    B --> G[Curriculum graph<br/>concepts · prerequisites · misconceptions]
+    B --> D[(SQLite locally<br/>PostgreSQL / Supabase in production)]
+    B -. "optional" .-> L[Google Gemini<br/>written reports · tutor · rough-work reading]
+```
+
+The important design decisions:
+
+- **Answers are graded on the server.** The browser never receives the correct option before the test is
+  submitted, and anything a client claims about correctness is ignored.
+- **Diagnosis is plain, deterministic Python.** Grading, mastery scoring, prerequisite tracing, risk and the
+  recovery path need no AI and no API key. Gemini is used only for the written reports, the tutor and
+  reading photos of handwritten rough work; without a key the app falls back to templates and offline hints.
+- **The curriculum is a graph, not a list.** Every concept knows what it depends on, which misconceptions
+  are typical, and what intervention helps. The diagnosis and the recovery path are both read off that graph.
+- **A teacher stays in the loop.** New question content and written reports can be held until a teacher
+  approves them.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 7, Recharts 3 |
+| Backend | Python 3.12, FastAPI, SQLAlchemy 2, Pydantic 2, Alembic |
+| Database | SQLite for local development, PostgreSQL (Supabase) for production |
+| Auth | bcrypt password hashes, JWT bearer tokens, role-based access |
+| AI (optional) | Google Gemini through a single rate-limited, cached gateway |
+| Quality | pytest (141 tests), ruff, oxlint, TypeScript project build, GitHub Actions CI |
+
+---
+
+## Quick start
+
+**You need:** Python 3.12+, Node.js 20+, and a Unix-like shell (Linux, macOS or WSL).
+
+```bash
+git clone https://github.com/vikas116mait-spec/pridictara2_vikas.git
+cd pridictara2_vikas
+./dev.sh local
+```
+
+Then open **http://localhost:3000**. The first run creates the Python environment, installs both apps and
+takes a few minutes.
+
+`./dev.sh local` uses a local SQLite file with demo accounts, so it needs no configuration, no database
+and no API key.
+
+| Command | What it does |
+|---|---|
+| `./dev.sh local` | Runs both apps against a local demo database. Safe for trying things out. |
+| `./dev.sh` | Runs both apps against the database in `PREDICTARA-BACKEND/.env` (your real one). |
+| `./dev.sh stop` | Stops a running Predictara. |
+
+- Web app: http://localhost:3000
+- Interactive API docs: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+**Optional, recommended for a realistic demo:** load the 952 sample questions into the local database and
+let tests use them without teacher approval.
+
+```bash
+cd PREDICTARA-BACKEND
+DATABASE_URL="sqlite:///./predictara.db" .venv/bin/python -m scripts.load_sample_questions
+cd ..
+./dev.sh stop
+AI_QUESTIONS_REQUIRE_REVIEW=false ./dev.sh local
+```
+
+Without this step, chapters that have no approved questions yet use generated placeholder questions.
+
+---
+
+## Demo accounts
+
+Available only when `SEED_DEMO_DATA=true` (the default for `./dev.sh local`). The password for all of them
+is `Predictara@123`, and the login page has a button for each role.
+
+| Role | Email |
+|---|---|
+| Student | `alex.johnson@predictara.edu` |
+| Teacher | `sarah.davis@predictara.edu` |
+| Parent (linked to Alex) | `parent@predictara.edu` |
+| Admin | `admin@predictara.edu` |
+
+A good first tour: sign in as the student, take the Grade 6 Mathematics *Fractions* diagnostic, read the
+report, open a module from the recovery path, then sign in as the teacher and open Class analytics,
+Weekly report and Curriculum graph.
+
+> Never enable demo accounts in production. Set `SEED_DEMO_DATA=false`.
+
+---
+
+## Repository layout
+
+```
+.
+├── dev.sh                    one command to run both apps
+├── HOW-TO-RUN.md             short run guide for non-developers
+├── docs/                     requirement documents and curriculum source files
+├── PREDICTARA-BACKEND/
+│   ├── app/
+│   │   ├── main.py           app setup, CORS, health check
+│   │   ├── api/              routes: auth, assessment, adaptive, reports, learning,
+│   │   │                     teacher, analytics, curriculum, moderator, tutor, ai
+│   │   ├── core/             settings, database, security, migrations, seeding, rate limits
+│   │   ├── models/           SQLAlchemy tables and Pydantic schemas
+│   │   ├── services/         pipeline engine, diagnostic generator, question bank,
+│   │   │                     adaptive engine, curriculum graph, Gemini gateway, AI content
+│   │   └── data/             seed data, Class 6 curriculum graph, sample questions
+│   ├── alembic/              database migrations
+│   ├── scripts/              load_sample_questions
+│   └── tests/                pytest suite
+└── PREDICTARA-FRONTEND/
+    └── src/
+        ├── lib/              API client, auth context, hooks, types
+        ├── components/       UI kit, layout, charts, question card, AI tutor
+        └── pages/            auth, student, parent, teacher/, admin/
+```
+
+---
+
+## Configuration
+
+The backend reads `PREDICTARA-BACKEND/.env`. Copy
+[`.env.example`](PREDICTARA-BACKEND/.env.example), which documents every setting. The ones that matter:
+
+| Variable | Needed | Purpose |
+|---|---|---|
+| `ENVIRONMENT` | Production | `development` or `production`. Production refuses to start without `JWT_SECRET`. |
+| `JWT_SECRET` | Production | Signs login tokens. Generate with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. |
+| `DATABASE_URL` | Production | Defaults to local SQLite. Use your PostgreSQL / Supabase connection string in production. |
+| `CORS_ORIGINS` | Production | Comma-separated list of frontend origins allowed to call the API. |
+| `SEED_DEMO_DATA` | — | `true` creates the demo accounts. Set to `false` in production. |
+| `AUTO_MIGRATE` | — | Applies database migrations on startup. |
+| `GEMINI_API_KEY` | Optional | Enables AI-written reports, the AI tutor and rough-work reading. |
+| `GEMINI_MAX_CALLS_PER_DAY` | Optional | Daily cap on Gemini calls (default 150). |
+| `AI_QUESTIONS_REQUIRE_REVIEW` | — | `true` (default): draft questions are used only after a teacher approves them. |
+| `MIN_DIAGNOSTIC_QUESTIONS` | — | A chapter diagnostic uses only real questions once this many exist (default 15). |
+
+The frontend has one setting, `VITE_API_URL`: the backend's address for production builds. Leave it empty
+in development, where Vite forwards `/api` to `http://localhost:8000`.
+
+Secrets live only in `.env`, which is git-ignored. Never commit it.
+
+---
+
+## The learning pipeline
+
+Every submitted diagnostic runs through the same stages:
+
+```mermaid
+flowchart LR
+    A[1 Learning evidence] --> B[2 Concept graph]
+    B --> C[3 Cognitive diagnosis]
+    C --> D[4 Risk prediction]
+    D --> E[5 Prescription]
+    E --> F[6 Recovery path]
+    F --> G[7 Delivery]
+    G --> H[8 Impact]
+    H --> I[9 Reports]
+    I --> J[10 Teacher moderation]
+```
+
+1. **Learning evidence.** For each question: the answer, the *first* choice before any change of mind, the
+   time taken and the number of answer changes. A student can also write what they find tricky, and attach
+   a photo of rough work.
+2. **Concept graph.** Each question is tied to a concept, and each concept to its prerequisites.
+3. **Cognitive diagnosis.** Each concept is classed as mastered, developing, weak or "more evidence
+   needed". A weak concept is linked to the prerequisite that is not yet secure, and likely misconceptions
+   are raised only after repeated errors.
+4. **Risk prediction.** An overall risk level and the later topics the current gaps will block.
+5. **Prescription.** Which modules to do, with a reason for each.
+6. **Recovery path.** Ordered so foundations come before the topics that depend on them.
+7. **Delivery.** Learning modules: explanation, worked examples, practice at four difficulty levels,
+   common slips, teacher-attached videos and activities, and a printable worksheet.
+8. **Impact.** A retake re-tests the same concepts. Predictara reports the mastery change, flags gaps that
+   are *still open after practice*, adds a small number of step-back modules, and tells the teacher.
+9. **Reports.** Separate written reports for the student, parent and teacher.
+10. **Teacher moderation.** Reports can wait in a review queue, with a deadline, before release.
+
+**The diagnostic itself.** A full chapter diagnostic has 20 questions in a fixed blueprint:
+
+| Kind of thinking | Questions |
+|---|---|
+| Basic understanding | 5 |
+| Concept application | 5 |
+| Conceptual reasoning | 4 |
+| Prerequisite understanding | 4 |
+| Higher-order thinking | 2 |
+
+One test covers up to 8 concepts of the chapter plus 2 prerequisite concepts, and rotates through the rest
+of the chapter on later attempts. The adaptive mode asks 15–20 questions one at a time, moving difficulty
+up after a correct answer and down after a wrong one. Options are shuffled every time a question is
+delivered.
+
+---
+
+## Curriculum and question content
+
+- **Curriculum graph.** Grade 6 Mathematics (NCERT *Ganita Prakash*) is modelled in full: concepts,
+  prerequisite links, misconceptions, interventions and mastery rules. The source files are in
+  [`docs/`](docs) and the loaded graph is in
+  [`app/data/class6_knowledge_graph.json`](PREDICTARA-BACKEND/app/data/class6_knowledge_graph.json).
+  Other grades (5, 7–10) and Science currently have a chapter list with one concept per chapter.
+- **Sample questions.** 952 multiple-choice questions across 76 chapters ship in
+  [`app/data/sample_questions/`](PREDICTARA-BACKEND/app/data/sample_questions). They load as **drafts** and
+  are used in tests only after a teacher approves them (Curriculum → *Approve all drafts*), unless
+  `AI_QUESTIONS_REQUIRE_REVIEW=false`.
+- **Editing.** Teachers can add and edit concepts, links and questions in the curriculum editor, draft new
+  content with AI (a second, independent AI pass checks each answer key), and attach video or activity
+  links to a concept.
+- **Placeholders.** Until a chapter has enough approved questions, its diagnostic is filled with generated
+  placeholder questions. These exercise the flow but are not real assessment content.
+
+---
+
+## API overview
+
+All routes are under `/api/v1`. The full, interactive reference is generated at
+**http://localhost:8000/docs**. Log in with `POST /auth/login`, then send `Authorization: Bearer <token>`.
+
+| Area | Main routes |
+|---|---|
+| Auth | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`, user and parent-link management for admins |
+| Diagnostics | `GET /onboarding/options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
+| Adaptive | `POST /diagnostic/adaptive/start`, `POST /diagnostic/adaptive/{session_id}/answer`, `POST .../finish` |
+| Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt` |
+| Teacher | `GET /teacher/analytics`, `GET /teacher/weekly-report`, `POST /teacher/interventions` |
+| Analytics | `GET /analytics/student/{id}/progress`, `GET /analytics/class/heatmap`, `GET /analytics/class/trends`, `GET /analytics/overview` |
+| Curriculum | `GET /knowledge-graph/...` (staff only), `POST /knowledge-graph/concept/{concept_id}/resource` |
+| AI | `POST /tutor/ask`, `GET /ai/usage` |
+
+A diagnostic, end to end:
+
+```bash
+API=http://localhost:8000/api/v1
+TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"alex.johnson@predictara.edu","password":"Predictara@123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+
+# 1. Get a session and the questions (no answers are included)
+curl -s "$API/diagnostic/generate?chapter_id=CH07_FRC" -H "Authorization: Bearer $TOKEN"
+
+# 2. Submit the answers; the response holds the grading, diagnosis and recovery path
+curl -s $API/pipeline/evaluate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"session_id":"<session_id>","evidence_list":[{"question_id":"<id>","selected_option_id":"<id>","time_spent_seconds":42,"answer_changes":0}]}'
+```
+
+More detail on each area is in the [backend README](PREDICTARA-BACKEND/README.md).
+
+---
+
+## Security model
+
+- **Roles:** `STUDENT`, `PARENT`, `TEACHER`, `ADMIN`. Self-registration always creates a student; admins
+  create every other kind of account.
+- **Data scope:** students see only their own data; parents see only linked children; staff see only
+  students in their own school.
+- **Server-side grading:** answers are checked only against a session the server issued, and a session can
+  be submitted once.
+- **Curriculum graph is staff-only.** Students cannot read the graph, the misconception library or answer
+  keys through the API.
+- **Tutor cannot leak answers.** While a question belongs to an unfinished test, the AI is never given the
+  correct answer, so it can only hint.
+- **Login throttling** per email and per IP address, with a `429` response and `Retry-After`.
+- **Passwords** are stored only as bcrypt hashes and cannot be read back; a forgotten password is reset by
+  an admin.
+
+---
+
+## Testing and code quality
+
+```bash
+# Backend
+cd PREDICTARA-BACKEND
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+pytest            # 141 tests; uses a temporary SQLite database, needs no API keys
+ruff check .
+
+# Frontend
+cd PREDICTARA-FRONTEND
+npm run build     # TypeScript check + production build
+npm run lint
+```
+
+Each app folder also contains a GitHub Actions workflow file (`.github/workflows/ci.yml`). In this combined
+repository those files sit inside the app folders, so GitHub does not run them automatically; move them to
+a top-level `.github/workflows/` folder, with the working directory set, to enable CI here.
+
+---
+
+## Deployment
+
+The two apps deploy separately.
+
+**Backend** — any host that runs a Python web process (Render, Railway, Fly.io, a VM):
+
+```
+uvicorn app.main:app --host 0.0.0.0 --port $PORT
+```
+
+Set `ENVIRONMENT=production`, `JWT_SECRET`, `DATABASE_URL`, `CORS_ORIGINS` and `SEED_DEMO_DATA=false`.
+
+**Frontend** — any static host (Vercel, Netlify, Cloudflare Pages). Build with `npm run build`, set
+`VITE_API_URL` to the backend's address at build time, and serve `dist/` with a fallback to `index.html`
+so that deep links such as `/teacher/weekly` load.
+
+**Database** — PostgreSQL. With Supabase, use the *pooler* connection string rather than the direct one:
+the direct address is IPv6-only and is unreachable from many networks and hosts.
+
+**Serverless hosts (for example the backend on Vercel)** need three adjustments that are not in the code
+yet: a serverless entry point, a pooled database connection without long-lived connections, and
+`AUTO_MIGRATE=false` with migrations run by hand, because startup work would otherwise repeat on every
+cold start.
+
+---
+
+## Current status and known limits
+
+This is a working product build, not a finished commercial release. What to know:
+
+- **Content depth varies.** Grade 6 Mathematics has the full concept graph. Other grades and Science have
+  one concept per chapter, and their diagnostics are correspondingly coarse.
+- **Sample questions need review.** The 952 sample questions were spot-checked, not fully verified, which
+  is why they wait for teacher approval by default.
+- **No built-in videos.** Modules show a video or activity only when a teacher has attached a link.
+- **Module explanations are short** outside the hand-written fraction modules: they are assembled from the
+  graph's learning objective, intervention and misconception text.
+- **One mastery threshold (75%)** applies to every concept. The graph's per-concept mastery rules are shown
+  to teachers but not enforced.
+- **Rate limits are kept in memory**, per server process. Running several processes loosens them.
+- **One curriculum per grade and subject** (NCERT) is available in the curriculum selector.
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `Port 8000/3000 is already in use` | Predictara is already running | Open http://localhost:3000, or run `./dev.sh stop` and start again |
+| Login page says it cannot reach the server | The backend is not running | Start with `./dev.sh`, not `npm run dev` on its own |
+| Backend exits with `Network is unreachable` and an IPv6 address | The database address is IPv6-only and your network has no IPv6 | Use the Supabase pooler connection string in `DATABASE_URL`, or run `./dev.sh local` |
+| "Invalid email or password" for a demo account | The app is running against the real database, or the browser autofilled an old password | Run `./dev.sh local`; type the password by hand |
+| A diagnostic shows odd, generic questions | The chapter has no approved questions yet | Approve the draft questions as a teacher, or see the optional step in [Quick start](#quick-start) |
+| Login fails for an old account | The account predates secure password storage | An admin sets a new password under Admin → Users |
+
+---
+
+## Further documentation
+
+- [HOW-TO-RUN.md](HOW-TO-RUN.md) — the short run guide.
+- [Backend README](PREDICTARA-BACKEND/README.md) — authentication, assessment flow, analytics, AI usage, migrations.
+- [Frontend README](PREDICTARA-FRONTEND/README.md) — features by role, build and layout.
+- [docs/Final.docx](docs/Final.docx) — the product requirements this build follows.
+- [docs/Predictara_Concept_Overview-1.pdf](docs/Predictara_Concept_Overview-1.pdf) — the concept overview.
+- [docs/class6_math_cig.json](docs/class6_math_cig.json) — the Grade 6 Mathematics concept graph source.
+
+No licence file is included yet. Until one is added, the code is not licensed for reuse.

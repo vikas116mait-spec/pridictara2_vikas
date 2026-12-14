@@ -3,7 +3,7 @@
 Everything is started from the project folder:
 
 ```bash
-cd "/home/vikashkumarsingh/project 1"
+cd path/to/this/project
 ```
 
 ## Start

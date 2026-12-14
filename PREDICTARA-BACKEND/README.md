@@ -72,7 +72,7 @@ Any `is_correct` sent by a client is ignored.
 
 `POST /api/v1/diagnostic/adaptive/start` returns the first question; each `POST .../{session_id}/answer`
 returns the next. Difficulty climbs after a correct answer and drops after a wrong one, the test collects two
-answers per concept before moving on, and it stops after 8–12 questions once the estimate is stable.
+answers per concept before moving on, and it stops after 15–20 questions once the estimate is stable.
 `POST .../{session_id}/finish` runs the full diagnosis. `GET .../{session_id}` resumes after a reload.
 
 Options are shuffled and relabelled A–D every time a question is delivered, so the correct answer's position
@@ -149,7 +149,7 @@ app/
   api/deps.py          authentication and role checks
   core/                config, database, security (bcrypt/JWT), migrations, seeding
   models/              SQLAlchemy tables and Pydantic schemas
-  services/            pipeline engine, question bank and grading, Gemini, Mathpix, curriculum graph
+  services/            pipeline engine, question bank and grading, adaptive tests, Gemini, AI content drafting, curriculum graph
   data/                seed concepts, questions and the Class 6 curriculum graph
 alembic/               database migrations
 tests/                 test suite
