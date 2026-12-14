@@ -373,10 +373,25 @@ so that deep links such as `/teacher/weekly` load.
 **Database** — PostgreSQL. With Supabase, use the *pooler* connection string rather than the direct one:
 the direct address is IPv6-only and is unreachable from many networks and hosts.
 
-**Serverless hosts (for example the backend on Vercel)** need three adjustments that are not in the code
-yet: a serverless entry point, a pooled database connection without long-lived connections, and
-`AUTO_MIGRATE=false` with migrations run by hand, because startup work would otherwise repeat on every
-cold start.
+### Hosting on Vercel + Supabase
+
+The repository is ready for this setup: two Vercel projects from the same GitHub repo, plus a Supabase database.
+
+1. **Supabase.** Copy the *Transaction pooler* connection string (port 6543) from the dashboard's Connect page.
+2. **Database schema.** From your computer, with `DATABASE_URL` set to that string, run `alembic upgrade head`
+   inside `PREDICTARA-BACKEND`. On Vercel the app does not migrate or seed at startup, because startup
+   repeats on every cold start.
+3. **Backend project.** Import the repo in Vercel with *Root Directory* `PREDICTARA-BACKEND`. Set the
+   environment variables `DATABASE_URL`, `JWT_SECRET`, `ENVIRONMENT=production`, `SEED_DEMO_DATA=false`,
+   `CORS_ORIGINS` (the frontend's address) and, optionally, the `GEMINI_*` values.
+   [`vercel.json`](PREDICTARA-BACKEND/vercel.json) and [`api/index.py`](PREDICTARA-BACKEND/api/index.py)
+   serve the whole API as one function.
+4. **Frontend project.** Import the same repo again with *Root Directory* `PREDICTARA-FRONTEND`, and set
+   `VITE_API_URL` to the backend project's address.
+5. **Check.** Open `<backend address>/health`, then sign in on the frontend.
+
+Limits on Vercel: requests are capped at about 4.5 MB, so large rough-work photo uploads can be rejected;
+a function may run for at most 60 seconds; and the in-memory rate limits apply per function instance.
 
 ---
 

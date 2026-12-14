@@ -2,6 +2,7 @@ from datetime import UTC, datetime
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy.pool import NullPool
 
 from app.core.config import settings
 
@@ -18,12 +19,17 @@ def normalize_db_url(url: str) -> str:
 db_url = normalize_db_url(settings.DATABASE_URL)
 is_sqlite = db_url.startswith("sqlite")
 
-engine = create_engine(
-    db_url,
-    connect_args={"check_same_thread": False} if is_sqlite else {},
-    pool_pre_ping=not is_sqlite,
-    echo=False,
-)
+if is_sqlite:
+    _engine_options = {"connect_args": {"check_same_thread": False}}
+else:
+    # prepare_threshold=None: no server-side prepared statements, which connection poolers in transaction
+    # mode (Supabase's port 6543) do not support.
+    _engine_options = {"connect_args": {"prepare_threshold": None}, "pool_pre_ping": True}
+    if settings.SERVERLESS:
+        # Each function instance is short-lived: let the database's own pooler do the pooling.
+        _engine_options = {"connect_args": {"prepare_threshold": None}, "poolclass": NullPool}
+
+engine = create_engine(db_url, echo=False, **_engine_options)
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 

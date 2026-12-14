@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./predictara.db"
     # Run Alembic migrations automatically on startup.
     AUTO_MIGRATE: bool = True
+    # True on serverless hosts (Vercel sets VERCEL=1): no connection pool is kept, and migrations and seeding
+    # are not run at startup, because startup repeats on every cold start. Run them by hand instead.
+    SERVERLESS: bool = bool(os.environ.get("VERCEL"))
 
     # Authentication
     JWT_SECRET: str = ""

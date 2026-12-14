@@ -22,9 +22,12 @@ logger = logging.getLogger("predictara")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.AUTO_MIGRATE:
-        run_migrations()
-    seed_database()
+    if settings.SERVERLESS:
+        logger.info("Serverless host: skipping startup migrations and seeding")
+    else:
+        if settings.AUTO_MIGRATE:
+            run_migrations()
+        seed_database()
     yield
 
 
