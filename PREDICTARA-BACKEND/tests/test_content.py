@@ -261,3 +261,18 @@ def test_sample_questions_load_as_drafts_and_wait_for_approval(client, headers, 
 
     assert run("--remove") == 0
     assert client.get(f"{API}/knowledge-graph/questions", params={"concept_id": cid}, headers=headers["teacher"]).json() == []
+
+
+@pytest.mark.parametrize("texts, valid", [
+    (["-3", "3", "-5", "5"], True),
+    (["\u22123", "+3", "0", "1"], True),
+    (["3.5", "35", "0.35", "350"], True),
+    (["x + 1", "x - 1", "x", "1"], True),
+    (["1 1/2", "11/2", "1/2", "2"], True),
+    (["\u22123", "-3", "0", "1"], False),
+    (["Zero", "zero.", "One", "Two"], False),
+])
+def test_options_differing_only_by_sign_or_point_are_not_duplicates(texts, valid):
+    item = {"prompt": "Which value is the correct answer?", "solution_steps": ["Solve."],
+            "options": [{"text": x, "is_correct": i == 0, "why": "w"} for i, x in enumerate(texts)]}
+    assert (ai_content._valid_item(item) is not None) is valid

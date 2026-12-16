@@ -109,6 +109,15 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
+def _same_key(text: str) -> str:
+    """
+    Comparison key for questions and options. Signs, points and operators are kept: -3 and 3, 3.5 and 35,
+    x + 1 and x - 1 are different answers.
+    """
+    text = re.sub(r"[\u2212\u2013\u2014]", "-", str(text or "").lower())
+    return re.sub(r"\s+", " ", text).strip().rstrip(".?! ")
+
+
 def _call(purpose: str, prompt: str, schema: dict, *, max_tokens: int, temperature: float, thinking: int,
           timeout: int = 90) -> Any:
     raw = gemini_service._generate(
@@ -170,7 +179,7 @@ def _valid_item(item: Any) -> Optional[Dict[str, Any]]:
         return None
     if sum(1 for o in options if o.get("is_correct") is True) != 1:
         return None
-    if len({_norm(_clean(o.get("text"), 300)) for o in options}) != 4:
+    if len({_same_key(_clean(o.get("text"), 300)) for o in options}) != 4:
         return None
     difficulty = item.get("difficulty") if item.get("difficulty") in DIFFICULTIES else "medium"
     use = "practice" if item.get("use") == "practice" else "test"
@@ -263,14 +272,14 @@ def write_questions(
     )
     parsed = _call("content_questions", prompt, QUESTIONS_SCHEMA, max_tokens=9000, temperature=0.6, thinking=0)
 
-    seen = {_norm(p) for p in existing_prompts}
+    seen = {_same_key(p) for p in existing_prompts}
     items: List[Dict[str, Any]] = []
     returned = 0
     for raw in parsed.get("questions") or []:
         returned += 1
         item = _valid_item(raw)
-        if item and _norm(item["prompt"]) not in seen:
-            seen.add(_norm(item["prompt"]))
+        if item and _same_key(item["prompt"]) not in seen:
+            seen.add(_same_key(item["prompt"]))
             random.shuffle(item["options"])  # the model tends to put the answer first
             items.append(item)
     stats = {"returned": returned, "malformed": returned - len(items), "rejected_by_check": 0, "unchecked": 0}
@@ -358,14 +367,14 @@ def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: s
     )
     parsed = _call("test_questions", prompt, FRESH_SCHEMA, max_tokens=9000, temperature=1.0, thinking=0,
                    timeout=FRESH_WRITE_TIMEOUT)
-    seen = {_norm(p) for p in avoid}
+    seen = {_same_key(p) for p in avoid}
     items: Dict[int, Dict[str, Any]] = {}
     for raw in parsed.get("questions") or []:
         item = _valid_item(raw)
         n = raw.get("slot") if isinstance(raw, dict) else None
-        if not item or n not in wanted or n in items or _norm(item["prompt"]) in seen:
+        if not item or n not in wanted or n in items or _same_key(item["prompt"]) in seen:
             continue
-        seen.add(_norm(item["prompt"]))
+        seen.add(_same_key(item["prompt"]))
         random.shuffle(item["options"])
         items[n] = {**item, "use": "test", "category": wanted[n]["category"], "difficulty": wanted[n]["difficulty"]}
     if not items:
@@ -411,7 +420,7 @@ def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: Lis
     with ThreadPoolExecutor(max_workers=FRESH_BATCHES) as pool:
         for part in pool.map(run, batches):
             for n, q in part.items():
-                if _norm(q.prompt) not in seen:  # both batches may have had the same idea
-                    seen.add(_norm(q.prompt))
+                if _same_key(q.prompt) not in seen:  # both batches may have had the same idea
+                    seen.add(_same_key(q.prompt))
                     out[n] = q
     return out
