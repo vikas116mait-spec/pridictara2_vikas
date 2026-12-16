@@ -64,7 +64,7 @@ flowchart LR
     B --> P[Pipeline engine<br/>grading · diagnosis · prescription]
     B --> G[Curriculum graph<br/>concepts · prerequisites · misconceptions]
     B --> D[(SQLite locally<br/>PostgreSQL / Supabase in production)]
-    B -. "optional" .-> L[Google Gemini<br/>written reports · tutor · rough-work reading]
+    B -. "optional" .-> L[Google Gemini<br/>test questions · written reports · tutor · rough-work reading]
 ```
 
 The important design decisions:
@@ -72,12 +72,13 @@ The important design decisions:
 - **Answers are graded on the server.** The browser never receives the correct option before the test is
   submitted, and anything a client claims about correctness is ignored.
 - **Diagnosis is plain, deterministic Python.** Grading, mastery scoring, prerequisite tracing, risk and the
-  recovery path need no AI and no API key. Gemini is used only for the written reports, the tutor and
-  reading photos of handwritten rough work; without a key the app falls back to templates and offline hints.
+  recovery path need no AI and no API key. Gemini writes new questions for each test, the
+  written reports and the tutor's replies, and reads photos of handwritten rough work; without a key the app
+  falls back to saved questions, templates and offline hints.
 - **The curriculum is a graph, not a list.** Every concept knows what it depends on, which misconceptions
   are typical, and what intervention helps. The diagnosis and the recovery path are both read off that graph.
-- **A teacher stays in the loop.** New question content and written reports can be held until a teacher
-  approves them.
+- **A teacher stays in the loop.** Saved question content and written reports can be held until a teacher
+  approves them. Questions written for a single test (`AI_FRESH_QUESTIONS`) are checked automatically instead.
 
 ---
 

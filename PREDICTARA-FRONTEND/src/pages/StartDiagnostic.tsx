@@ -128,7 +128,7 @@ export default function StartDiagnostic() {
 
         {error && <Alert tone="error">{error}</Alert>}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-black/5 pt-5 dark:border-white/10">
-          <p className="text-sm text-[var(--text-secondary)]">No timer and no marks. You can stop and come back.</p>
+          <p className="text-sm text-[var(--text-secondary)]" aria-live="polite">{busy ? 'Writing new questions just for you. This can take up to a minute.' : 'No timer and no marks. You can stop and come back.'}</p>
           <Button size="lg" icon={Zap} onClick={start} loading={busy} disabled={!optionsReady || (scope === 'chapter' ? !chapterId : !topicId)}>Start My Diagnostic</Button>
         </div>
       </Card>
