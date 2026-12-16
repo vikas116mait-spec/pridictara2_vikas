@@ -6,13 +6,17 @@ key. A question is kept as usable only when that pass lands on the same option; 
 saved as 'needs_revision' so a teacher has to approve it before a student ever sees it.
 """
 
+import logging
 import random
 import re
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.models.schemas import ErrorCategory, Question, QuestionOption
 from app.services.gemini_service import gemini_service
+
+logger = logging.getLogger("predictara.ai_content")
 
 AI_AUTHOR = "AI draft (Gemini)"
 TEST_CATEGORIES = (
@@ -105,10 +109,11 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "", text.lower())
 
 
-def _call(purpose: str, prompt: str, schema: dict, *, max_tokens: int, temperature: float, thinking: int) -> Any:
+def _call(purpose: str, prompt: str, schema: dict, *, max_tokens: int, temperature: float, thinking: int,
+          timeout: int = 90) -> Any:
     raw = gemini_service._generate(
         purpose, [{"text": prompt}], max_tokens=max_tokens, temperature=temperature, schema=schema,
-        timeout=90, uncapped=True, thinking_budget=thinking,
+        timeout=timeout, uncapped=True, thinking_budget=thinking,
     )
     parsed = gemini_service._parse_json(raw) if raw else None
     if not isinstance(parsed, dict):
@@ -175,7 +180,8 @@ def _valid_item(item: Any) -> Optional[Dict[str, Any]]:
             "solution_steps": steps}
 
 
-def _double_check(items: List[Dict[str, Any]], grade: int, subject: str) -> Optional[Dict[int, str]]:
+def _double_check(items: List[Dict[str, Any]], grade: int, subject: str, purpose: str = "content_check",
+                  timeout: int = 90) -> Optional[Dict[int, str]]:
     """Asks a fresh pass to solve each question blind. Returns {index: letter} or None if the check could not run."""
     lines = []
     for n, it in enumerate(items):
@@ -188,7 +194,7 @@ def _double_check(items: List[Dict[str, Any]], grade: int, subject: str) -> Opti
         "question is ambiguous, missing information or factually wrong.\n\n" + "\n".join(lines)
     )
     try:
-        parsed = _call("content_check", prompt, CHECK_SCHEMA, max_tokens=6000, temperature=0.0, thinking=2048)
+        parsed = _call(purpose, prompt, CHECK_SCHEMA, max_tokens=6000, temperature=0.0, thinking=2048, timeout=timeout)
     except AIUnavailable:
         return None
     result: Dict[int, str] = {}
@@ -284,3 +290,128 @@ def write_questions(
         else:
             stats["rejected_by_check"] += 1
     return out, stats
+
+
+# -------------------------------------------------------------
+# A new set of questions for one student's test
+# -------------------------------------------------------------
+FRESH_PREFIX = "q_new_"
+# Batches are written side by side, which roughly halves the wait. Each one costs two calls (write + check).
+FRESH_BATCHES = 2
+# Measured: 25-31 s to write, 3-4 s to check. Together they must fit a 60-second request on serverless hosts.
+FRESH_WRITE_TIMEOUT = 44
+FRESH_CHECK_TIMEOUT = 13
+
+_QUESTION_PROPS = QUESTIONS_SCHEMA["properties"]["questions"]["items"]["properties"]
+FRESH_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "questions": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "slot": {"type": "INTEGER"},
+                    **{k: _QUESTION_PROPS[k] for k in ("prompt", "options", "solution_steps")},
+                },
+                "required": ["slot", "prompt", "options", "solution_steps"],
+            },
+        }
+    },
+    "required": ["questions"],
+}
+
+_SETTINGS = (
+    "a village market", "a school sports day", "a train journey", "a kitchen", "a farm", "a cricket match",
+    "a library", "a festival", "a craft workshop", "a water tank", "a garden", "a bus depot", "a science fair",
+    "a tailoring shop", "a picnic", "a building site",
+)
+
+
+def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
+    """Writes and checks one batch. Only questions the blind check agrees with are returned."""
+    wanted = dict(slots)
+    plan = "\n".join(
+        f"Slot {n}: concept \"{_clean(s['concept']['name'], 120)}\" ({_clean(s['concept'].get('description'), 250)}); "
+        f"kind {s['category']}; difficulty {s['difficulty']}"
+        for n, s in slots
+    )
+    used = "\n".join(f"- {_clean(p, 140)}" for p in avoid[:40]) or "- (none)"
+    prompt = (
+        f"You write assessment questions for Class {grade} {subject} students following the Indian NCERT syllabus.\n"
+        "Write exactly one new multiple-choice question for each slot below and return its slot number.\n"
+        f"{plan}\n\n"
+        "Rules for every question:\n"
+        "- It tests the slot's concept with concrete numbers, objects or situations - never ask about study habits "
+        "or how to approach learning.\n"
+        "- Exactly 4 options and exactly one is correct. Re-work the answer yourself before writing the options.\n"
+        "- Each wrong option is the result of a specific, realistic student mistake; say which in 'why' and set "
+        "mistake_type. For the correct option 'why' explains briefly why it is right.\n"
+        "- All four options have similar length and form, so the answer cannot be guessed from its look.\n"
+        "- Plain text only: write fractions as 3/4, powers as x^2, no LaTeX, no images or diagrams, no "
+        "'all of the above' or 'none of the above'.\n"
+        "- Language a student of this class can read easily.\n"
+        "- solution_steps: 2-4 short steps that reach the answer.\n"
+        "This set is for one student and must differ from every other student's: choose unusual numbers, and where a "
+        f"story helps use settings such as {', '.join(random.sample(_SETTINGS, 4))}.\n"
+        "Do not repeat or lightly reword these questions, which were already used:\n" + used
+    )
+    parsed = _call("test_questions", prompt, FRESH_SCHEMA, max_tokens=9000, temperature=1.0, thinking=0,
+                   timeout=FRESH_WRITE_TIMEOUT)
+    seen = {_norm(p) for p in avoid}
+    items: Dict[int, Dict[str, Any]] = {}
+    for raw in parsed.get("questions") or []:
+        item = _valid_item(raw)
+        n = raw.get("slot") if isinstance(raw, dict) else None
+        if not item or n not in wanted or n in items or _norm(item["prompt"]) in seen:
+            continue
+        seen.add(_norm(item["prompt"]))
+        random.shuffle(item["options"])
+        items[n] = {**item, "use": "test", "category": wanted[n]["category"], "difficulty": wanted[n]["difficulty"]}
+    if not items:
+        return {}
+
+    order = list(items)
+    verdicts = _double_check([items[n] for n in order], grade, subject, "test_check", FRESH_CHECK_TIMEOUT)
+    if verdicts is None:
+        return {}  # nobody reviews these before the student sees them, so unchecked ones are never used
+    out: Dict[int, Question] = {}
+    for i, n in enumerate(order):
+        right = "ABCD"[next(k for k, o in enumerate(items[n]["options"]) if o.get("is_correct") is True)]
+        if verdicts.get(i) != right:
+            continue
+        q = _to_question(items[n], wanted[n]["concept"])
+        new_id = FRESH_PREFIX + uuid.uuid4().hex[:12]
+        out[n] = q.model_copy(update={
+            "id": new_id,
+            "options": [o.model_copy(update={"id": f"{new_id}_{o.key.lower()}"}) for o in q.options],
+        })
+    return out
+
+
+def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
+    """
+    Writes one new question per slot ({concept, category, difficulty}). Returns {slot index: question}; slots that
+    could not be filled are missing and the caller uses saved questions for them. Never raises.
+    """
+    def run(batch: List[Tuple[int, Dict[str, Any]]]) -> Dict[int, Question]:
+        try:
+            return _fresh_batch(batch, grade, subject, avoid)
+        except AIUnavailable as e:
+            logger.warning("New test questions not written: %s", e)
+        except Exception:
+            logger.exception("New test questions failed")
+        return {}
+
+    numbered = list(enumerate(slots))
+    size = -(-len(numbered) // FRESH_BATCHES) or 1
+    batches = [numbered[i:i + size] for i in range(0, len(numbered), size)]
+    out: Dict[int, Question] = {}
+    seen: set = set()
+    with ThreadPoolExecutor(max_workers=FRESH_BATCHES) as pool:
+        for part in pool.map(run, batches):
+            for n, q in part.items():
+                if _norm(q.prompt) not in seen:  # both batches may have had the same idea
+                    seen.add(_norm(q.prompt))
+                    out[n] = q
+    return out

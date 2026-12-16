@@ -113,7 +113,8 @@ All Gemini traffic goes through one gateway (`app/services/gemini_service.py`). 
 | Diagnostic with handwritten rough-work photos | 1: reports + reading every photo in the same request |
 | Diagnostic with a pattern seen before (any student) | 0: shared report cache, name filled in afterwards |
 | AI tutor message | 1; the same first question from anyone: 0 (cached); follow-ups in a conversation: 1 |
-| Grading, diagnosis, adaptive tests, practice, recommendations, analytics | 0: plain Python |
+| Starting a test with new questions (`AI_FRESH_QUESTIONS=true`) | 4: two batches, each written and then checked |
+| Grading, diagnosis, choosing the next adaptive question, practice, recommendations, analytics | 0: plain Python |
 
 Built-in savings: thinking disabled (`GEMINI_THINKING_BUDGET=0`), JSON schema on structured output, shared
 database cache (no student names stored), daily quota counted in the database across all workers, cooldown

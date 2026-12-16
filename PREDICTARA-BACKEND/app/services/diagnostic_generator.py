@@ -5,9 +5,12 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.rate_limit import SlidingWindowLimiter
 from app.data.seed_data import QUESTIONS_DB
-from app.models.db_models import CurriculumRecordDB, DiagnosticReportDB
+from app.models.db_models import AssessmentSessionDB, CurriculumRecordDB, DiagnosticReportDB
 from app.models.schemas import ErrorCategory, Question, QuestionOption
+from app.services.ai_content import write_test
+from app.services.gemini_service import gemini_service
 from app.services.graph import DEPENDENCY_RELATIONS, canonical_id, chapter_concepts, parse_edge, record_prefix
 from app.services.question_bank import bank_questions, canonical
 
@@ -31,6 +34,9 @@ CATEGORY_LABELS = {
 MAX_FOCUS_CONCEPTS = 8
 # The 4 prerequisite questions cover at most this many prerequisite concepts (two answers each).
 MAX_PREREQ_CONCEPTS = 2
+
+# Each test with new questions spends several Gemini calls from the shared quota, so cap it per user.
+fresh_test_limiter = SlidingWindowLimiter(settings.AI_FRESH_TESTS_PER_HOUR, 3600)
 
 
 def _concept_dict(rec: CurriculumRecordDB, chapter_id: Optional[str], subject: str, grade: int) -> Dict[str, Any]:
@@ -343,6 +349,42 @@ def _build_generated_question(
     )
 
 
+def _used_prompts(db: Session, user_id: Optional[str], chapter_id: Optional[str], concept_id: Optional[str]) -> List[str]:
+    """Questions this student, or anyone recently on the same chapter or topic, has already been given."""
+    base = db.query(AssessmentSessionDB.questions).order_by(AssessmentSessionDB.created_at.desc())
+    same = base.filter(AssessmentSessionDB.chapter_id == chapter_id, AssessmentSessionDB.concept_id == concept_id)
+    rows = same.filter(AssessmentSessionDB.user_id == user_id).limit(5).all() + same.limit(25).all()
+    prompts: Dict[str, None] = {}
+    for (questions,) in rows:
+        for q in questions or []:
+            if q.get("prompt") and not str(q.get("id", "")).startswith("diag_gen_"):
+                prompts[q["prompt"]] = None
+    return list(prompts)
+
+
+def _fresh_questions(
+    db: Session, targets: List[Dict[str, Any]], prereqs: List[Dict[str, Any]], pick_concept, grade: int, subject: str,
+    user_id: Optional[str], chapter_id: Optional[str], concept_id: Optional[str],
+) -> tuple:
+    """New Gemini-written questions for this one test: ({slot: question}, {slot: planned concept id})."""
+    if not (settings.AI_FRESH_QUESTIONS and gemini_service.api_key and user_id):
+        return {}, {}
+    if not fresh_test_limiter.check_and_hit(user_id):
+        return {}, {}
+    plan: List[Dict[str, Any]] = []
+    given: Dict[str, int] = {}
+    for category, count, default_diff in BLUEPRINT_COUNTS:
+        pool = prereqs if category == "prerequisite_understanding" else targets
+        for i in range(count):
+            c = pick_concept(pool, given)
+            given[c["id"]] = given.get(c["id"], 0) + 1
+            last_hot = category == "higher_order_thinking" and i == count - 1
+            plan.append({"concept": c, "category": category, "difficulty": "advanced" if last_hot else default_diff})
+    avoid = _used_prompts(db, user_id, chapter_id, concept_id)
+    db.commit()  # nothing is pending: this hands the connection back while Gemini writes
+    return write_test(plan, grade, subject, avoid), {n: s["concept"]["id"] for n, s in enumerate(plan)}
+
+
 def generate_diagnostic_questions(
     db: Session,
     mode: str = "chapter",
@@ -355,7 +397,8 @@ def generate_diagnostic_questions(
 ) -> Dict[str, Any]:
     """
     Builds a diagnostic mapped to CIG concepts & prerequisites following the 5/5/4/4/2 category blueprint.
-    Real bank questions fill the blueprint first; generic template questions only fill the slots that real
+    New questions written by Gemini for this one test come first (AI_FRESH_QUESTIONS). Where there are none,
+    real bank questions fill the blueprint; generic template questions only fill the slots that real
     questions cannot. A chapter diagnostic never has fewer than MIN_DIAGNOSTIC_QUESTIONS questions.
     """
     concept_id = canonical_id(concept_id)
@@ -387,7 +430,7 @@ def generate_diagnostic_questions(
 
     used: set = set()
 
-    def take(category: str) -> Optional[Question]:
+    def take(category: str, planned: Optional[str] = None) -> Optional[Question]:
         """Best unused real question for a slot: right kind of concept, same category when possible."""
         wants_prereq = category == "prerequisite_understanding"
         fits = [q for q in real if q.id not in used and (q.concept_id in prereq_only) == wants_prereq]
@@ -395,6 +438,7 @@ def generate_diagnostic_questions(
             fits = [q for q in real if q.id not in used]
         if not fits:
             return None
+        fits = [q for q in fits if q.concept_id == planned] or fits
         if category == "basic_understanding":
             pick = next((q for q in fits if q.category == category), None) or next(
                 (q for q in fits if q.difficulty == "easy"), fits[0])
@@ -406,20 +450,24 @@ def generate_diagnostic_questions(
     slots: List[tuple] = []  # (question, is_real)
     given: Dict[str, int] = {}
 
-    def filler_concept(pool: List[Dict[str, Any]]) -> Dict[str, Any]:
+    def filler_concept(pool: List[Dict[str, Any]], given: Dict[str, int]) -> Dict[str, Any]:
         """A concept that already has one question gets its second first: a single answer proves nothing."""
         return min(pool, key=lambda c: (0 if given.get(c["id"], 0) == 1 else 1, given.get(c["id"], 0)))
+
+    fresh, planned = _fresh_questions(
+        db, target_concepts, prereq_concepts, filler_concept, grade, subject, user_id, chapter_id, concept_id)
 
     q_counter = 1
     for category, count, default_diff in BLUEPRINT_COUNTS:
         pool_for_cat = prereq_concepts if category == "prerequisite_understanding" else target_concepts
         for i in range(count):
-            picked = take(category)
+            slot = q_counter - 1
+            picked = fresh.get(slot) or take(category, planned.get(slot))
             if picked:
                 given[picked.concept_id] = given.get(picked.concept_id, 0) + 1
                 slots.append((picked.model_copy(update={"category": category}), True))
             else:
-                c_obj = filler_concept(pool_for_cat)
+                c_obj = filler_concept(pool_for_cat, given)
                 given[c_obj["id"]] = given.get(c_obj["id"], 0) + 1
                 diff = "advanced" if (category == "higher_order_thinking" and i == count - 1) else default_diff
                 slots.append((_build_generated_question(
@@ -454,6 +502,7 @@ def generate_diagnostic_questions(
         "concept_id": concept_id,
         "total_questions": len(questions),
         "real_questions": real_count,
+        "new_questions": len(fresh),
         "placeholder_questions": len(questions) - real_count if real_count < len(questions) else 0,
         "blueprint": blueprint_summary,
         "resolved_concepts": [c["id"] for c in target_concepts],

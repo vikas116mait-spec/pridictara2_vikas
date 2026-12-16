@@ -63,6 +63,11 @@ class Settings(BaseSettings):
     # AI-written and sample questions wait as drafts until a teacher approves them in the curriculum editor.
     # Set to false to use questions that passed the automatic answer double-check straight away.
     AI_QUESTIONS_REQUIRE_REVIEW: bool = True
+    # Every test gets its own new questions, written by Gemini when the student starts it. Each one must pass the
+    # automatic answer double-check, but no teacher sees it first. Saved questions fill in when Gemini cannot.
+    AI_FRESH_QUESTIONS: bool = True
+    # New-question tests per user per hour (about 4 Gemini calls each); after that, saved questions are used.
+    AI_FRESH_TESTS_PER_HOUR: int = 4
     # A test is built only from real bank questions once this many exist for its concepts; below that the
     # generic template questions fill the gaps.
     MIN_REAL_QUESTIONS_PER_TEST: int = 8

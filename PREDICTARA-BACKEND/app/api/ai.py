@@ -80,8 +80,9 @@ def get_llm_usage(days: int = 1, _: UserDB = Depends(require_admin), db: Session
         e["cache_hit_rate"] = round(e["cache_hits"] / served, 2) if served else None
 
     assessments = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.created_at >= since).count()
-    report = by_purpose.get("report", {})
-    calls_per_assessment = round(report.get("api_calls", 0) / assessments, 2) if assessments else None
+    # One assessment costs its report plus, when AI_FRESH_QUESTIONS is on, writing and checking its questions.
+    spent = sum(by_purpose.get(p, {}).get("api_calls", 0) for p in ("report", "test_questions", "test_check"))
+    calls_per_assessment = round(spent / assessments, 2) if assessments else None
     stats = gemini_service.get_stats()
     remaining = stats["remaining_calls_today"]
     return {
