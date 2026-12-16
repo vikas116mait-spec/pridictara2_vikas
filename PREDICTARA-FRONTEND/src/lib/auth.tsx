@@ -6,6 +6,7 @@ interface AuthState {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<User>
+  demoLogin: (role: string) => Promise<User>
   register: (data: { email: string; password: string; full_name: string; grade_level: number; school_code?: string }) => Promise<User>
   logout: () => void
   refresh: () => Promise<void>
@@ -59,6 +60,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }, [])
 
+  const demoLogin = useCallback(async (role: string) => {
+    const u = await post<User>('/auth/demo-login', { role })
+    if (u.token) tokenStore.set(u.token)
+    setUser(u)
+    return u
+  }, [])
+
   const register = useCallback(async (data: Parameters<AuthState['register']>[0]) => {
     const u = await post<User>('/auth/register', data)
     if (u.token) tokenStore.set(u.token)
@@ -66,7 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return u
   }, [])
 
-  const value = useMemo(() => ({ user, loading, login, register, logout, refresh }), [user, loading, login, register, logout, refresh])
+  const value = useMemo(() => ({ user, loading, login, demoLogin, register, logout, refresh }), [user, loading, login, demoLogin, register, logout, refresh])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

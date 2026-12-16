@@ -5,15 +5,14 @@ import { Alert, Button, Input, Select } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { useApi } from '../lib/hooks'
 
-interface AuthConfig { demo_logins: boolean; self_registration: boolean; school_code_required: boolean }
+interface AuthConfig { demo_roles?: string[]; self_registration: boolean; school_code_required: boolean }
 import { HOME_BY_ROLE, useAuth } from '../lib/auth'
 
-const DEMO_PASSWORD = 'Predictara@123'
 const DEMOS = [
-  { role: 'Student', email: 'alex.johnson@predictara.edu', icon: GraduationCap },
-  { role: 'Teacher', email: 'sarah.davis@predictara.edu', icon: UserRound },
-  { role: 'Parent', email: 'parent@predictara.edu', icon: Users },
-  { role: 'Admin', email: 'admin@predictara.edu', icon: ShieldCheck },
+  { role: 'Student', icon: GraduationCap },
+  { role: 'Teacher', icon: UserRound },
+  { role: 'Parent', icon: Users },
+  { role: 'Admin', icon: ShieldCheck },
 ]
 
 function Shell({ children }: { children: ReactNode }) {
@@ -54,20 +53,21 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export function LoginPage() {
-  const { login } = useAuth()
+  const { login, demoLogin } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // Demo buttons only exist where the server has demo accounts (never on a live school database).
+  // The server decides which demo accounts are offered (DEMO_LOGIN_ROLES).
   const config = useApi<AuthConfig>('/auth/config').data
+  const demos = DEMOS.filter((d) => config?.demo_roles?.includes(d.role.toUpperCase()))
 
-  async function doLogin(e: string, p: string) {
+  async function signIn(attempt: () => ReturnType<typeof login>) {
     setBusy(true)
     setError(null)
     try {
-      const u = await login(e, p)
+      const u = await attempt()
       navigate(HOME_BY_ROLE[u.role] ?? '/')
     } catch (err) {
       if (err instanceof ApiError && err.status === 429) {
@@ -81,7 +81,7 @@ export function LoginPage() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault()
-    doLogin(email, password)
+    signIn(() => login(email, password))
   }
 
   return (
@@ -98,13 +98,13 @@ export function LoginPage() {
         New here? <Link to="/register" className="font-medium text-brand-600 hover:underline dark:text-brand-300">Create a student account</Link>
       </p>}
 
-      {config?.demo_logins && <div className="mt-8">
+      {demos.length > 0 && <div className="mt-8">
         <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Try a demo account</p>
         <div className="grid grid-cols-2 gap-2">
-          {DEMOS.map(({ role, email: e, icon: Icon }) => (
+          {demos.map(({ role, icon: Icon }) => (
             <button
               key={role}
-              onClick={() => doLogin(e, DEMO_PASSWORD)}
+              onClick={() => signIn(() => demoLogin(role))}
               disabled={busy}
               className="flex items-center gap-2 rounded-xl border border-black/10 px-3 py-2 text-sm transition hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50 dark:border-white/15 dark:hover:bg-brand-900/20"
             >

@@ -72,6 +72,9 @@ class Settings(BaseSettings):
     # Seed demo users (student/teacher/admin/parent). Never enable in production.
     SEED_DEMO_DATA: bool = True
     DEMO_USER_PASSWORD: str = "Predictara@123"
+    # Roles offered as one-click demo sign-in on the login page, e.g. "STUDENT,TEACHER,PARENT". Anyone who can
+    # open the site can use them. Empty: every role in development, none in production.
+    DEMO_LOGIN_ROLES: str = ""
 
     # CORS: comma-separated list of exact origins, plus an optional regex.
     CORS_ORIGINS: str = (
@@ -109,6 +112,14 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.ENVIRONMENT.lower() in ("production", "prod")
+
+    @property
+    def demo_login_roles(self) -> List[str]:
+        known = ["STUDENT", "TEACHER", "PARENT", "ADMIN"]
+        if self.DEMO_LOGIN_ROLES.strip():
+            wanted = {r.strip().upper() for r in self.DEMO_LOGIN_ROLES.split(",")}
+            return [r for r in known if r in wanted]
+        return known if self.SEED_DEMO_DATA and not self.is_production else []
 
     @property
     def cors_origin_list(self) -> List[str]:
