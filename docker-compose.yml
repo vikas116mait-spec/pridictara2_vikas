@@ -1,0 +1,21 @@
+# Runs the whole of Predictara:  docker compose up -d --build   then open http://localhost:8080
+#
+# Settings come from docker.env (copy docker.env.example and fill it in).
+services:
+  backend:
+    build: ./PREDICTARA-BACKEND
+    env_file: docker.env
+    volumes:
+      - predictara-data:/data
+    restart: unless-stopped
+
+  web:
+    build: ./PREDICTARA-FRONTEND
+    ports:
+      - "${PORT:-8080}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  predictara-data:

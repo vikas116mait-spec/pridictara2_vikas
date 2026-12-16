@@ -373,6 +373,21 @@ so that deep links such as `/teacher/weekly` load.
 **Database** — PostgreSQL. With Supabase, use the *pooler* connection string rather than the direct one:
 the direct address is IPv6-only and is unreachable from many networks and hosts.
 
+### Running with Docker
+
+The repository includes a Dockerfile for each app and a `docker-compose.yml` that runs both. A small web
+server serves the frontend and forwards `/api` to the backend, so the whole product lives at one address.
+
+```bash
+cp docker.env.example docker.env      # then fill in JWT_SECRET, DATABASE_URL and GEMINI_API_KEY
+docker compose up -d --build
+```
+
+Open **http://localhost:8080** (set `PORT` to change it). The same two images run on any container host
+(Render, Railway, Google Cloud Run, a VPS). Put HTTPS in front with your host's proxy or a tool such as
+Caddy. Unlike the serverless setup below, this has no request-time or upload-size limits, and migrations
+run automatically at startup.
+
 ### Hosting on Vercel + Supabase
 
 The repository is ready for this setup: two Vercel projects from the same GitHub repo, plus a Supabase database.
