@@ -1,7 +1,7 @@
 from datetime import timedelta
-from typing import List
+from typing import List, Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
 from app.api.deps import in_scope, require_admin, require_staff, student_ids_in_scope
@@ -60,12 +60,15 @@ def _sla_text(created_at, sla_days: int, pending: bool) -> str:
 
 
 @router.get("/moderator/queue", response_model=List[ModeratorQueueItem])
-def get_moderator_queue(user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def get_moderator_queue(
+    class_id: Optional[str] = Query(None, max_length=36), user: UserDB = Depends(require_staff),
+    db: Session = Depends(get_db),
+):
     """Diagnostic reports awaiting (or past) teacher review."""
     school = _school(db, user)
     sla_days = school.moderator_sla_days if school else settings.MODERATOR_SLA_DAYS
     q = db.query(DiagnosticReportDB)
-    scope = student_ids_in_scope(db, user)
+    scope = student_ids_in_scope(db, user, class_id)
     if scope is not None:
         q = q.filter(DiagnosticReportDB.student_id.in_(scope))
     reports = q.order_by(DiagnosticReportDB.created_at.desc()).all()

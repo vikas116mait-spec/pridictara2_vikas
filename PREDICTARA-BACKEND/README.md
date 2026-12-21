@@ -38,6 +38,7 @@ See [.env.example](.env.example). The values that matter:
 | `GEMINI_API_KEY` | No | Reports, AI tutor and rough-work reading. Without it, templates and offline hints are used. |
 | `CORS_ORIGINS` | No | Comma-separated frontend origins. |
 | `SEED_DEMO_DATA` | No | Set to `false` in production. |
+| `WHATSAPP_ENABLED` | No | `false`. On hold; see *Classes, set work and parent messages*. |
 
 ## Authentication
 
@@ -86,6 +87,28 @@ carries no information.
 | `GET /analytics/class/heatmap` | staff | latest mastery per student × concept |
 | `GET /analytics/class/trends?weeks=8` | staff | weekly diagnostics, accuracy, practice and module completions |
 | `GET /analytics/overview` | admin | users, reviews pending/overdue, AI engine status |
+
+## Classes, set work and parent messages
+
+**Classes.** Staff create classes (`POST /classes`); a teacher owns theirs, an admin can give a class to any teacher in
+the school. Students join with a 6-character code (`POST /classes/join`, same school only) or are added by staff
+(`GET /classes/{id}/candidates` lists who can be added). A class is only a filter: results stay with the student.
+Analytics, the weekly report and the review queue take an optional `class_id`.
+
+**Set work.** `POST /classes/{id}/assignments` with `kind` `skill_check` (a chapter or one topic) or `lesson` (one topic),
+an optional due date and note. Nothing is ticked by hand: a skill check is done once the student finishes one on that
+chapter or topic after it was set; a lesson is done once the module is completed. `GET /student/assignments` is the
+student's list; `GET /classes/{id}` gives staff a roster and who has finished what.
+
+**Messages.** One conversation per student, shared by the student's linked parents and the school's staff (students
+don't see it). Staff write to one student's parents, a whole class (`POST /messages/class/{id}`), or send a progress
+update (`POST /messages/progress`) written from the last 7 days: practice, lessons, the latest *reviewed* report and
+set work still to do. Unreviewed reports are never quoted. Parents reply in the same conversation.
+
+**WhatsApp (on hold).** `app/services/notify.py` sends a teacher's message to parents who added a number and said yes
+(`PUT /messages/contact`), using the WhatsApp Cloud API with an approved template that has one text parameter. It
+runs only when `WHATSAPP_ENABLED=true` and `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and
+`WHATSAPP_TEMPLATE_NAME` are set. Until then each message records `{"whatsapp": "off"}` and nothing leaves the server.
 
 ## AI tutor
 
@@ -139,6 +162,7 @@ all 38 questions came through with correct answer keys.
 
 Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
 A database created by older versions of this app is detected and adopted automatically.
+Migration `0006` only adds new tables (classes, members, assignments, messages, read markers, contact numbers).
 
 ```bash
 alembic upgrade head                                   # apply manually

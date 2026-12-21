@@ -5,6 +5,7 @@ import { Button, Card, EmptyState, ErrorState, PageHeader, RiskBadge, Select, Sp
 import { qs } from '../../lib/api'
 import { dateShort, pct } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
+import { ClassPicker } from '../../components/ClassPicker'
 import type { Chapter } from '../../lib/types'
 
 interface ConceptCount { concept_id: string; concept_name: string; student_count: number }
@@ -56,9 +57,10 @@ export default function WeeklyReport() {
   const [subject, setSubject] = useState('all')
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
+  const [classId, setClassId] = useState('')
   const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null)
   const chapter = chapters.data?.chapters.some((c) => c.id === chapterId) ? chapterId : 'all'
-  const report = useApi<Weekly>(`/teacher/weekly-report${qs({ week_offset: offset, subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter })}`)
+  const report = useApi<Weekly>(`/teacher/weekly-report${qs({ week_offset: offset, subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter, class_id: classId || undefined })}`)
   const r = report.data
 
   return (
@@ -72,6 +74,7 @@ export default function WeeklyReport() {
           <option value={0}>This week</option><option value={1}>Last week</option>
           {[2, 3, 4, 5, 6, 7].map((w) => <option key={w} value={w}>{w} weeks ago</option>)}
         </Select></div>
+        <ClassPicker value={classId} onChange={setClassId} />
         <div className="w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
         <div className="w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>

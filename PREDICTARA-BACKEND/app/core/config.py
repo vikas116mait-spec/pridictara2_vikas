@@ -74,6 +74,16 @@ class Settings(BaseSettings):
     IMAGE_AI_MAX_CALLS: int = 6
     IMAGE_AI_WINDOW_SECONDS: int = 3600
 
+    # WhatsApp updates to parents (WhatsApp Business Cloud API). Coded but ON HOLD: nothing is sent until
+    # WHATSAPP_ENABLED=true and the other values are set. Business-initiated messages must use a template that
+    # Meta has approved; it gets the message text as its one body parameter ({{1}}).
+    WHATSAPP_ENABLED: bool = False
+    WHATSAPP_ACCESS_TOKEN: str = ""
+    WHATSAPP_PHONE_NUMBER_ID: str = ""
+    WHATSAPP_TEMPLATE_NAME: str = "progress_update"
+    WHATSAPP_TEMPLATE_LANGUAGE: str = "en"
+    WHATSAPP_API_VERSION: str = "v21.0"
+
     # Seed demo users (student/teacher/admin/parent). Never enable in production.
     SEED_DEMO_DATA: bool = True
     DEMO_USER_PASSWORD: str = "Predictara@123"

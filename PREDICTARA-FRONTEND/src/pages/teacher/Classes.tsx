@@ -1,0 +1,511 @@
+import clsx from 'clsx'
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpenCheck,
+  Brain,
+  CalendarClock,
+  Copy,
+  Eye,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Send,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  Users,
+  School,
+} from 'lucide-react'
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, Input, Modal, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
+import { ApiError, del, post, put, qs } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
+import { dateShort, pct, timeAgo } from '../../lib/format'
+import { useApi } from '../../lib/hooks'
+import type { AssignmentKind, AssignmentStatus, Chapter, ClassAssignment, ClassDetail, ClassInfo, Topic, UserSummary } from '../../lib/types'
+
+const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback)
+
+// -------------------------------------------------------------
+// List of classes
+// -------------------------------------------------------------
+export function ClassesPage() {
+  const { data, error, loading, reload } = useApi<{ classes: ClassInfo[] }>('/classes')
+  const [creating, setCreating] = useState(false)
+  const navigate = useNavigate()
+
+  if (loading && !data) return <Spinner />
+  if (error) return <ErrorState error={error} onRetry={reload} />
+  const classes = data?.classes ?? []
+
+  return (
+    <div>
+      <PageHeader eyebrow="Teacher" title="Classes" subtitle="Group your students, set them work, and keep their parents up to date."
+        action={<Button icon={Plus} onClick={() => setCreating(true)}>New class</Button>} />
+      {classes.length === 0 ? (
+        <Card><EmptyState icon={School} title="No classes yet" action={<Button icon={Plus} onClick={() => setCreating(true)}>Create your first class</Button>}>
+          Make a class, then give students its join code or add them yourself.
+        </EmptyState></Card>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {classes.map((c) => (
+            <Link key={c.id} to={`/teacher/classes/${c.id}`}>
+              <Card className="group h-full p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 font-semibold text-white">{c.name.slice(0, 2).toUpperCase()}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{c.name}</p>
+                    <p className="text-sm text-[var(--text-secondary)]">Grade {c.grade_level} · {c.subject}</p>
+                  </div>
+                  <ArrowRight className="size-5 text-[var(--text-secondary)] transition group-hover:translate-x-1" />
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <Pill><Users className="mr-1 size-3" />{c.student_count} student{c.student_count === 1 ? '' : 's'}</Pill>
+                  {c.teacher_name && <Pill>{c.mine ? 'Your class' : c.teacher_name}</Pill>}
+                  {c.join_code && <Pill className="font-mono">Code {c.join_code}</Pill>}
+                </div>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      )}
+      {creating && <ClassForm onClose={() => setCreating(false)} onSaved={(k) => navigate(`/teacher/classes/${k.id}`)} />}
+    </div>
+  )
+}
+
+function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClose: () => void; onSaved: (k: ClassInfo) => void }) {
+  const { user } = useAuth()
+  const isAdmin = user?.role === 'ADMIN'
+  const [name, setName] = useState(existing?.name ?? '')
+  const [grade, setGrade] = useState(existing?.grade_level ?? 6)
+  const [subject, setSubject] = useState(existing?.subject ?? 'Mathematics')
+  const [teacherId, setTeacherId] = useState(existing?.teacher_id ?? '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const staff = useApi<UserSummary[]>(isAdmin ? '/auth/users' : null)
+  const teachers = (staff.data ?? []).filter((u) => u.role === 'TEACHER' || u.role === 'ADMIN')
+  const subjects = useApi<{ classes: { class_level: number; subjects: string[] }[] }>('/curriculum/classes-and-subjects')
+  const grades = subjects.data?.classes.map((c) => c.class_level) ?? [6]
+  const subjectList = subjects.data?.classes.find((c) => c.class_level === grade)?.subjects ?? [subject]
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const body = { name, grade_level: grade, subject, ...(isAdmin && teacherId ? { teacher_id: teacherId } : {}) }
+    try {
+      const res = existing
+        ? await put<{ class: ClassInfo }>(`/classes/${existing.id}`, body)
+        : await post<{ class: ClassInfo }>('/classes', body)
+      onSaved(res.class)
+      onClose()
+    } catch (err) {
+      setError(errText(err, 'Could not save the class'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={existing ? 'Edit class' : 'New class'}>
+      <form onSubmit={submit} className="space-y-3">
+        <Input label="Class name" placeholder="For example: 6A Maths" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        <div className="grid grid-cols-2 gap-3">
+          <Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
+            {(grades.includes(grade) ? grades : [grade, ...grades]).map((g) => <option key={g} value={g}>Grade {g}</option>)}
+          </Select>
+          <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
+            {(subjectList.includes(subject) ? subjectList : [subject, ...subjectList]).map((s) => <option key={s}>{s}</option>)}
+          </Select>
+        </div>
+        {isAdmin && (
+          <Select label="Class teacher" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
+            <option value="">Me</option>
+            {teachers.filter((t) => t.id !== user?.id).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+          </Select>
+        )}
+        {error && <Alert tone="error">{error}</Alert>}
+        <div className="flex justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" loading={busy}>{existing ? 'Save' : 'Create class'}</Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+// -------------------------------------------------------------
+// One class
+// -------------------------------------------------------------
+type Dialog = null | 'edit' | 'delete' | 'add' | 'assign' | 'message' | 'progress'
+
+export function ClassDetailPage() {
+  const { classId } = useParams()
+  const navigate = useNavigate()
+  const { data, error, loading, reload } = useApi<ClassDetail>(`/classes/${classId}`)
+  const [dialog, setDialog] = useState<Dialog>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [codeBusy, setCodeBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+
+  if (loading && !data) return <Spinner />
+  if (error) return <ErrorState error={error} onRetry={reload} />
+  if (!data) return null
+  const k = data.class
+  const close = () => setDialog(null)
+  const done = (msg?: string) => { close(); if (msg) setNotice(msg); reload() }
+
+  async function newCode() {
+    setCodeBusy(true)
+    try { await post(`/classes/${k.id}/code`); reload() } finally { setCodeBusy(false) }
+  }
+  async function copyCode() {
+    if (!k.join_code) return
+    await navigator.clipboard?.writeText(k.join_code).catch(() => undefined)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+  async function removeStudent(id: string, name: string) {
+    if (!confirm(`Remove ${name} from ${k.name}? Their account and results stay.`)) return
+    try { await del(`/classes/${k.id}/students/${id}`); reload() } catch (e) { setNotice(errText(e, 'Could not remove the student')) }
+  }
+
+  return (
+    <div>
+      <Link to="/teacher/classes" className="mb-3 inline-flex items-center gap-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><ArrowLeft className="size-4" /> All classes</Link>
+      <PageHeader eyebrow={`Grade ${k.grade_level} · ${k.subject}`} title={k.name}
+        subtitle={k.teacher_name ? `Class teacher: ${k.mine ? 'you' : k.teacher_name}` : 'No class teacher set'}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" icon={MessageSquare} onClick={() => setDialog('message')} disabled={data.students.length === 0}>Message parents</Button>
+            <Button variant="secondary" icon={Send} onClick={() => setDialog('progress')} disabled={data.students.length === 0}>Send progress update</Button>
+            {k.can_manage && <Button variant="ghost" onClick={() => setDialog('edit')}>Edit</Button>}
+          </div>
+        } />
+      {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+        <div className="space-y-6">
+          {/* Roster */}
+          <Card>
+            <CardHeader icon={Users} title={`Students (${data.students.length})`} subtitle="Latest skill-check score and how much of the set work is done."
+              action={k.can_manage ? <Button size="sm" icon={UserPlus} onClick={() => setDialog('add')}>Add students</Button> : undefined} />
+            {data.students.length === 0 ? (
+              <EmptyState icon={UserPlus} title="No students yet">Share the join code, or add students from your school.</EmptyState>
+            ) : (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-secondary)]">
+                    <tr className="border-b border-black/5 dark:border-white/10">
+                      <th className="px-5 py-2 font-medium">Student</th>
+                      <th className="px-3 py-2 font-medium">Latest score</th>
+                      <th className="px-3 py-2 font-medium">Topics to work on</th>
+                      <th className="px-3 py-2 font-medium">Set work done</th>
+                      <th className="px-3 py-2 font-medium">Last check</th>
+                      <th className="px-5 py-2" />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.students.map((s) => (
+                      <tr key={s.id} className="border-b border-black/5 last:border-0 dark:border-white/5">
+                        <td className="px-5 py-3"><Link to={`/students/${s.id}`} className="font-medium hover:underline">{s.full_name}</Link><p className="text-xs text-[var(--text-secondary)]">{s.skill_checks} skill check{s.skill_checks === 1 ? '' : 's'}</p></td>
+                        <td className="px-3 py-3 tabular">{s.latest_report_id ? <Link to={`/report/${s.latest_report_id}`} className="hover:underline">{pct(s.latest_accuracy)}</Link> : '—'}</td>
+                        <td className="px-3 py-3">{s.latest_report_id ? (s.weak_topics === 0 ? <StatusBadge status="good" label="None" /> : <StatusBadge status={s.weak_topics > 2 ? 'serious' : 'warning'} label={String(s.weak_topics)} />) : '—'}</td>
+                        <td className="px-3 py-3 tabular">{data.assignments.length ? `${s.assignments_done} of ${data.assignments.length}` : '—'}</td>
+                        <td className="px-3 py-3 text-[var(--text-secondary)]">{s.last_active ? timeAgo(s.last_active) : 'Not yet'}</td>
+                        <td className="px-5 py-3">
+                          <div className="flex justify-end gap-1">
+                            <Link to={`/messages?student=${s.id}`} title="Message parents" aria-label={`Message ${s.full_name}'s parents`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><MessageSquare className="size-4" /></Link>
+                            {k.can_manage && <button onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><UserMinus className="size-4" /></button>}
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
+
+          {/* Assignments */}
+          <Card className="pb-5">
+            <CardHeader icon={CalendarClock} title="Set work" subtitle="Ticks itself off when a student finishes the skill check or lesson."
+              action={k.can_manage ? <Button size="sm" icon={Plus} onClick={() => setDialog('assign')}>Set work</Button> : undefined} />
+            {data.assignments.length === 0 ? (
+              <EmptyState icon={CalendarClock} title="Nothing set yet">Set a skill check on a chapter, or a lesson on one topic.</EmptyState>
+            ) : (
+              <ul className="mt-4 space-y-3 px-5">
+                {data.assignments.map((a) => <AssignmentRow key={a.id} a={a} students={data.students} canManage={k.can_manage} onChanged={reload} />)}
+              </ul>
+            )}
+          </Card>
+        </div>
+
+        {/* Join code */}
+        <div className="space-y-6">
+          {k.join_code && (
+            <Card className="p-5">
+              <p className="text-sm font-medium">Join code</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Students in your school type this on their Home page to join.</p>
+              <div className="mt-4 flex items-center gap-2">
+                <span className="flex-1 rounded-xl bg-black/[0.04] py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] dark:bg-white/[0.06]">{k.join_code}</span>
+                <Button variant="secondary" size="sm" icon={Copy} onClick={copyCode}>{copied ? 'Copied' : 'Copy'}</Button>
+              </div>
+              {k.can_manage && <Button variant="ghost" size="sm" className="mt-2" icon={RefreshCw} loading={codeBusy} onClick={newCode}>Make a new code</Button>}
+            </Card>
+          )}
+          {k.can_manage && (
+            <Card className="p-5">
+              <p className="text-sm font-medium">Delete class</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">Students keep their accounts and results. The set work for this class is removed.</p>
+              <Button variant="secondary" size="sm" className="mt-3" icon={Trash2} onClick={() => setDialog('delete')}>Delete this class</Button>
+            </Card>
+          )}
+        </div>
+      </div>
+
+      {dialog === 'edit' && <ClassForm existing={k} onClose={close} onSaved={() => done('Class updated.')} />}
+      {dialog === 'delete' && <DeleteClass k={k} onClose={close} onDeleted={() => navigate('/teacher/classes')} />}
+      {dialog === 'add' && <AddStudents classId={k.id} onClose={close} onDone={done} />}
+      {dialog === 'assign' && <AssignForm k={k} onClose={close} onDone={done} />}
+      {dialog === 'message' && <ClassMessage k={k} count={data.students.length} onClose={close} onDone={done} />}
+      {dialog === 'progress' && <ProgressUpdate k={k} count={data.students.length} onClose={close} onDone={done} />}
+    </div>
+  )
+}
+
+const STATUS_LABEL: Record<AssignmentStatus, { status: 'good' | 'warning' | 'neutral'; label: string }> = {
+  done: { status: 'good', label: 'Done' },
+  started: { status: 'warning', label: 'Started' },
+  not_started: { status: 'neutral', label: 'Not started' },
+}
+
+function AssignmentRow({ a, students, canManage, onChanged }: { a: ClassAssignment; students: ClassDetail['students']; canManage: boolean; onChanged: () => void }) {
+  const [open, setOpen] = useState(false)
+  const Icon = a.kind === 'lesson' ? BookOpenCheck : Brain
+  const notDone = students.filter((s) => a.by_student[s.id] !== 'done')
+
+  async function remove() {
+    if (!confirm(`Remove "${a.title}"? Students will no longer see it.`)) return
+    await del(`/assignments/${a.id}`).catch(() => undefined)
+    onChanged()
+  }
+
+  return (
+    <li className="rounded-xl border border-black/[0.06] p-4 dark:border-white/10">
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300"><Icon className="size-4" /></span>
+        <div className="min-w-0 flex-1">
+          <p className="font-medium">{a.title}</p>
+          <div className="mt-1 flex flex-wrap gap-2">
+            <Pill>{a.kind === 'lesson' ? 'Lesson' : 'Skill check'}</Pill>
+            {a.due_at && <Pill className={a.overdue && a.done < a.students ? 'text-[var(--status-critical)]' : ''}>Due {dateShort(a.due_at)}{a.overdue ? ' (past)' : ''}</Pill>}
+          </div>
+          {a.note && <p className="mt-2 text-sm text-[var(--text-secondary)]">“{a.note}”</p>}
+        </div>
+        <div className="w-40 shrink-0 text-right">
+          <p className="text-sm tabular"><strong>{a.done}</strong> of {a.students} done</p>
+          <ProgressBar value={a.students ? a.done / a.students : 0} className="mt-1.5" color="var(--status-good)" label={`${a.title} done`} />
+        </div>
+      </div>
+      <div className="mt-3 flex items-center justify-between">
+        <button onClick={() => setOpen((o) => !o)} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300" aria-expanded={open}>
+          {open ? 'Hide students' : notDone.length ? `Who hasn't finished (${notDone.length})` : 'See students'}
+        </button>
+        {canManage && <button onClick={remove} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10" aria-label={`Remove ${a.title}`} title="Remove"><Trash2 className="size-4" /></button>}
+      </div>
+      {open && (
+        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+          {students.map((s) => {
+            const st = STATUS_LABEL[a.by_student[s.id] ?? 'not_started']
+            return <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-sm dark:bg-white/[0.04]"><span className="truncate">{s.full_name}</span><StatusBadge status={st.status} label={st.label} /></li>
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+function DeleteClass({ k, onClose, onDeleted }: { k: ClassInfo; onClose: () => void; onDeleted: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function go() {
+    setBusy(true)
+    try { await del(`/classes/${k.id}`); onDeleted() } catch (e) { setError(errText(e, 'Could not delete the class')); setBusy(false) }
+  }
+  return (
+    <Modal open onClose={onClose} title={`Delete ${k.name}?`}>
+      <p className="text-sm text-[var(--text-secondary)]">The {k.student_count} student{k.student_count === 1 ? '' : 's'} keep their accounts, results and messages. Only the class and its set work go.</p>
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="danger" icon={Trash2} loading={busy} onClick={go}>Delete class</Button></div>
+    </Modal>
+  )
+}
+
+function AddStudents({ classId, onClose, onDone }: { classId: string; onClose: () => void; onDone: (msg: string) => void }) {
+  const { data, error, loading } = useApi<{ students: UserSummary[] }>(`/classes/${classId}/candidates`)
+  const [picked, setPicked] = useState<Set<string>>(new Set())
+  const [filter, setFilter] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const all = data?.students ?? []
+  const shown = all.filter((s) => `${s.full_name} ${s.email} ${s.section ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
+  const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
+
+  async function save() {
+    setBusy(true)
+    try {
+      const res = await post<{ message: string }>(`/classes/${classId}/students`, { student_ids: [...picked] })
+      onDone(res.message)
+    } catch (e) { setSaveError(errText(e, 'Could not add the students')); setBusy(false) }
+  }
+
+  return (
+    <Modal open onClose={onClose} title="Add students">
+      {loading && !data ? <Spinner /> : error ? <Alert tone="error">{error.message}</Alert> : all.length === 0 ? (
+        <p className="text-sm text-[var(--text-secondary)]">Every student in your school is already in this class.</p>
+      ) : (
+        <>
+          <Input placeholder="Search by name or section" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search students" />
+          <div className="mt-2 flex justify-between text-xs text-[var(--text-secondary)]">
+            <span>{picked.size} chosen</span>
+            <button className="font-medium text-brand-600 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set(shown.map((s) => s.id)))}>Choose all shown</button>
+          </div>
+          <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
+            {shown.map((s) => (
+              <li key={s.id}>
+                <label className={clsx('flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm', picked.has(s.id) ? 'bg-brand-50 dark:bg-brand-900/30' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}>
+                  <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="size-4 accent-[var(--color-brand-600)]" />
+                  <span className="flex-1 truncate">{s.full_name}</span>
+                  <span className="text-xs text-[var(--text-secondary)]">Grade {s.grade_level}{s.section ? ` · ${s.section}` : ''}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {saveError && <div className="mt-3"><Alert tone="error">{saveError}</Alert></div>}
+      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={UserPlus} loading={busy} disabled={picked.size === 0} onClick={save}>Add {picked.size || ''}</Button></div>
+    </Modal>
+  )
+}
+
+interface Options { chapters: Chapter[]; topics: Topic[] }
+
+function AssignForm({ k, onClose, onDone }: { k: ClassInfo; onClose: () => void; onDone: (msg: string) => void }) {
+  const options = useApi<Options>(`/onboarding/options${qs({ grade: k.grade_level, subject: k.subject })}`)
+  const [kind, setKind] = useState<AssignmentKind>('skill_check')
+  const [chapter, setChapter] = useState('')
+  const [topic, setTopic] = useState('')
+  const [title, setTitle] = useState('')
+  const [note, setNote] = useState('')
+  const [due, setDue] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const chapters = options.data?.chapters ?? []
+  const chapterId = chapters.some((c) => c.id === chapter) ? chapter : chapters[0]?.id ?? ''
+  const topics = (options.data?.topics ?? []).filter((t) => t.chapter_id === chapterId)
+  // A skill check may cover the whole chapter (empty topic); a lesson is always one topic.
+  const topicId = topics.some((t) => t.id === topic) ? topic : kind === 'lesson' ? topics[0]?.id ?? '' : ''
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    try {
+      await post(`/classes/${k.id}/assignments`, {
+        kind,
+        chapter_id: chapterId || undefined,
+        concept_id: topicId || undefined,
+        title: title.trim() || undefined,
+        note: note.trim() || undefined,
+        // The end of the chosen day, in the teacher's own time zone.
+        due_at: due ? new Date(`${due}T23:59:00`).toISOString() : undefined,
+      })
+      onDone('Work set. Students will see it on their Home page.')
+    } catch (err) {
+      setError(errText(err, 'Could not set the work'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={`Set work for ${k.name}`}>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="grid grid-cols-2 gap-2">
+          {([['skill_check', Brain, 'Skill check', 'Find out what they know'], ['lesson', BookOpenCheck, 'Lesson', 'Learn and practise one topic']] as const).map(([v, Icon, label, desc]) => (
+            <button type="button" key={v} onClick={() => setKind(v)} aria-pressed={kind === v}
+              className={clsx('rounded-xl border-2 p-3 text-left transition', kind === v ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-900/20' : 'border-black/[0.06] hover:border-black/15 dark:border-white/10')}>
+              <Icon className="size-5 text-brand-600 dark:text-brand-300" />
+              <p className="mt-1.5 text-sm font-semibold">{label}</p>
+              <p className="text-xs text-[var(--text-secondary)]">{desc}</p>
+            </button>
+          ))}
+        </div>
+        <Select label="Chapter" value={chapterId} onChange={(e) => { setChapter(e.target.value); setTopic('') }} disabled={!options.data}>
+          {chapters.length === 0 && <option value="">{options.loading ? 'Loading…' : 'No chapters for this grade yet'}</option>}
+          {chapters.map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.name}</option>)}
+        </Select>
+        <Select label="Topic" value={topicId} onChange={(e) => setTopic(e.target.value)} disabled={!options.data || topics.length === 0}>
+          {kind === 'skill_check' && <option value="">The whole chapter</option>}
+          {kind === 'lesson' && topics.length === 0 && <option value="">No topics in this chapter yet</option>}
+          {topics.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+        </Select>
+        <div className="grid grid-cols-2 gap-3">
+          <Input label="Due (optional)" type="date" min={today} value={due} onChange={(e) => setDue(e.target.value)} />
+          <Input label="Title (optional)" placeholder="Made for you" maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <Textarea label="Note for students (optional)" rows={2} maxLength={2000} placeholder="For example: Do this before Friday's class." value={note} onChange={(e) => setNote(e.target.value)} />
+        {error && <Alert tone="error">{error}</Alert>}
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" icon={CalendarClock} loading={busy} disabled={!chapterId || (kind === 'lesson' && !topicId)}>Set work</Button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function ClassMessage({ k, count, onClose, onDone }: { k: ClassInfo; count: number; onClose: () => void; onDone: (msg: string) => void }) {
+  const [body, setBody] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function send() {
+    setBusy(true)
+    try {
+      const res = await post<{ message: string }>(`/messages/class/${k.id}`, { body })
+      onDone(res.message)
+    } catch (e) { setError(errText(e, 'Could not send the message')); setBusy(false) }
+  }
+  return (
+    <Modal open onClose={onClose} title={`Message the parents of ${k.name}`}>
+      <p className="mb-3 text-sm text-[var(--text-secondary)]">Each of the {count} student{count === 1 ? '' : 's'}' parents gets this in their Messages. They can reply to you.</p>
+      <Textarea label="Message" rows={4} maxLength={2000} placeholder="For example: We start fractions next week. A few minutes of practice at home each day really helps." value={body} onChange={(e) => setBody(e.target.value)} autoFocus />
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} disabled={!body.trim()} onClick={send}>Send to parents</Button></div>
+    </Modal>
+  )
+}
+
+function ProgressUpdate({ k, count, onClose, onDone }: { k: ClassInfo; count: number; onClose: () => void; onDone: (msg: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function send() {
+    setBusy(true)
+    try {
+      const res = await post<{ message: string }>('/messages/progress', { class_id: k.id })
+      onDone(res.message)
+    } catch (e) { setError(errText(e, 'Could not send the updates')); setBusy(false) }
+  }
+  return (
+    <Modal open onClose={onClose} title="Send a progress update">
+      <p className="text-sm text-[var(--text-secondary)]">Predictara writes a short update for each of the {count} student{count === 1 ? '' : 's'} from their last 7 days: practice done, lessons finished, strong and weak topics from their latest <em>reviewed</em> report, and any set work still to do. It goes to their parents' Messages.</p>
+      <p className="mt-3 rounded-xl bg-black/[0.03] p-3 text-sm italic dark:bg-white/[0.04]"><Eye className="mr-1 inline size-4" />Example: “This week Aarav answered 12 practice questions and finished 1 lesson. Latest skill check (18 Dec): 70% correct. Doing well in: Like Fractions. Needs practice in: Equivalent Fractions. Still to do: Skill check: Fractions, due 26 Dec.”</p>
+      {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} onClick={send}>Send {count} update{count === 1 ? '' : 's'}</Button></div>
+    </Modal>
+  )
+}

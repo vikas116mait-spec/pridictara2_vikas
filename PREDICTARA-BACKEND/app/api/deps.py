@@ -1,4 +1,4 @@
-from typing import Callable
+from typing import Callable, Optional
 
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token, password_version
-from app.models.db_models import ParentStudentLinkDB, UserDB
+from app.models.db_models import ClassDB, ClassMemberDB, ParentStudentLinkDB, UserDB
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -64,17 +64,34 @@ def school_user_ids(db: Session, user: UserDB):
     return db.query(UserDB.id).filter(UserDB.school_id == user.school_id)
 
 
-def student_ids_in_scope(db: Session, user: UserDB):
+def student_ids_in_scope(db: Session, user: UserDB, class_id: Optional[str] = None):
     """
     Subquery of the STUDENT accounts a staff member's class views cover. Staff who try a diagnostic
     themselves are not students, so their trial runs never show up in class analytics or the review queue.
+    With class_id, only that class's students (404 if the class is not in the staff member's school).
     """
     q = db.query(UserDB.id).filter(UserDB.role == "STUDENT")
+    if class_id:
+        class_in_scope(db, user, class_id)
+        q = q.filter(UserDB.id.in_(db.query(ClassMemberDB.student_id).filter(ClassMemberDB.class_id == class_id)))
     if _is_platform_admin(user):
         return q
     if user.school_id:
         return q.filter(UserDB.school_id == user.school_id)
     return q.filter(UserDB.school_id.is_(None))
+
+
+def class_in_scope(db: Session, user: UserDB, class_id: str) -> ClassDB:
+    """The class, if it belongs to the staff member's school (a platform admin sees every class); else 404."""
+    klass = db.query(ClassDB).filter_by(id=class_id).first()
+    if klass is None or not (_is_platform_admin(user) or klass.school_id == user.school_id):
+        raise HTTPException(status_code=404, detail="Class not found")
+    return klass
+
+
+def can_manage_class(user: UserDB, klass: ClassDB) -> bool:
+    """Admins manage every class in their school; a teacher manages the classes they teach."""
+    return user.role == "ADMIN" or klass.teacher_id == user.id
 
 
 def in_scope(db: Session, viewer: UserDB, target_user_id: str) -> bool:

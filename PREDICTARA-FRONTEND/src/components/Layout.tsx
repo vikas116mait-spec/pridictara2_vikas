@@ -12,6 +12,8 @@ import {
   KeyRound,
   LogOut,
   Menu,
+  MessageSquare,
+  School,
   Moon,
   Network,
   UserRound,
@@ -20,13 +22,13 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react'
-import { Suspense, useState, type FormEvent } from 'react'
+import { Suspense, useEffect, useState, type FormEvent } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
-import { useTheme } from '../lib/hooks'
+import { MESSAGES_CHANGED, useTheme } from '../lib/hooks'
 import type { Role } from '../lib/types'
 import { TutorProvider } from './Tutor'
-import { ApiError, post, tokenStore } from '../lib/api'
+import { ApiError, get, post, tokenStore } from '../lib/api'
 import { Alert, Button, Input, Modal, Spinner } from './ui'
 
 const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
@@ -35,9 +37,14 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: '/diagnostic/new', label: 'Skill check', icon: Brain },
     { to: '/practice', label: 'Practice', icon: BookOpenCheck },
   ],
-  PARENT: [{ to: '/parent', label: 'My children', icon: Users }],
+  PARENT: [
+    { to: '/parent', label: 'My children', icon: Users },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
+  ],
   TEACHER: [
     { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/classes', label: 'Classes', icon: School },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
     { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
     { to: '/teacher/curriculum', label: 'Curriculum graph', icon: Network },
@@ -46,10 +53,28 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: '/admin', label: 'Overview', icon: LayoutDashboard },
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/classes', label: 'Classes', icon: School },
+    { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
     { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
     { to: '/teacher/curriculum', label: 'Curriculum graph', icon: LibraryBig },
   ],
+}
+
+/** Unread messages for parents and staff: checked on each page change, every 2 minutes, and when a message is read. */
+function useUnread(role: Role | undefined, pathname: string) {
+  const [count, setCount] = useState(0)
+  const watch = role === 'PARENT' || role === 'TEACHER' || role === 'ADMIN'
+  useEffect(() => {
+    if (!watch) return
+    let live = true
+    const check = () => get<{ unread: number }>('/messages/unread').then((r) => { if (live) setCount(r.unread) }, () => undefined)
+    check()
+    const timer = setInterval(check, 120_000)
+    window.addEventListener(MESSAGES_CHANGED, check)
+    return () => { live = false; clearInterval(timer); window.removeEventListener(MESSAGES_CHANGED, check) }
+  }, [watch, pathname])
+  return watch ? count : 0
 }
 
 function Logo() {
@@ -112,6 +137,7 @@ export default function Layout() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
   const { pathname } = useLocation()
+  const unread = useUnread(user?.role, pathname)
   if (!user) return null
   const items = NAV[user.role]
   // Students get a bottom bar on phones (hidden during a test, so nothing distracts).
@@ -138,6 +164,7 @@ export default function Layout() {
               }
             >
               <Icon className="size-4" /> {label}
+              {to === '/messages' && unread > 0 && <span className="ml-auto grid h-5 min-w-5 place-items-center rounded-full bg-brand-600 px-1.5 text-[11px] font-semibold text-white ring-2 ring-[var(--surface-1)]" aria-label={`${unread} unread`}>{unread}</span>}
             </NavLink>
           </li>
         ))}
@@ -183,7 +210,7 @@ export default function Layout() {
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/[0.06] bg-[var(--surface-1)]/80 px-4 py-3 backdrop-blur lg:hidden dark:border-white/[0.08]">
             <Logo />
-            {!bottomBar && <button onClick={() => setMobileOpen(true)} className="p-2" aria-label="Open menu"><Menu className="size-5" /></button>}
+            {!bottomBar && <button onClick={() => setMobileOpen(true)} className="relative p-2" aria-label={unread ? `Open menu (${unread} unread messages)` : 'Open menu'}><Menu className="size-5" />{unread > 0 && <span className="absolute right-1 top-1 size-2.5 rounded-full bg-brand-600" />}</button>}
           </header>
           <main className={clsx('mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10', bottomBar && 'pb-28')}>
             <Suspense fallback={<Spinner />}>

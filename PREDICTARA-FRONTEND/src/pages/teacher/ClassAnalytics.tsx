@@ -6,6 +6,7 @@ import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, Input, Modal, 
 import { ApiError, post, qs } from '../../lib/api'
 import { ERROR_LABELS, humanize, pct, timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
+import { ClassPicker } from '../../components/ClassPicker'
 import type { Chapter } from '../../lib/types'
 
 interface Analytics {
@@ -30,13 +31,14 @@ export default function ClassAnalytics() {
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
   const [weeks, setWeeks] = useState(8)
+  const [classId, setClassId] = useState('')
   // Chapter-wise reports need a grade and subject to list chapters from.
   const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null)
   const chapter = chapters.data?.chapters.some((c) => c.id === chapterId) ? chapterId : 'all'
-  const filters = { subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter }
+  const filters = { subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter, class_id: classId || undefined }
   const a = useApi<Analytics>(`/teacher/analytics${qs(filters)}`)
   const hm = useApi<HeatmapData>(`/analytics/class/heatmap${qs(filters)}`)
-  const tr = useApi<Trends>(`/analytics/class/trends${qs({ weeks })}`)
+  const tr = useApi<Trends>(`/analytics/class/trends${qs({ weeks, class_id: classId || undefined })}`)
   const [logFor, setLogFor] = useState<{ student_id: string; student_name: string; report_id: string; concept: string } | null>(null)
 
   if (a.loading && !a.data) return <Spinner />
@@ -53,6 +55,7 @@ export default function ClassAnalytics() {
 
       {/* Filters: one row above everything they scope */}
       <div className="mb-6 flex flex-wrap items-end gap-3">
+        <ClassPicker value={classId} onChange={setClassId} />
         <div className="w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
         <div className="w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
@@ -70,7 +73,7 @@ export default function ClassAnalytics() {
       </div>
 
       {d.total_reports === 0 ? (
-        <Card><EmptyState icon={BarChart3} title="No data yet">{chapter !== 'all' || grade || subject !== 'all' ? 'No diagnostics match these filters yet.' : 'Analytics fill in as students complete diagnostics.'}</EmptyState></Card>
+        <Card><EmptyState icon={BarChart3} title="No data yet">{chapter !== 'all' || grade || subject !== 'all' || classId ? 'No diagnostics match these filters yet.' : 'Analytics fill in as students complete diagnostics.'}</EmptyState></Card>
       ) : (
         <div className="space-y-6">
           <Card>

@@ -99,6 +99,7 @@ def class_heatmap(
     subject: Optional[str] = Query(None),
     grade: Optional[int] = Query(None, ge=1, le=12),
     chapter_id: Optional[str] = Query(None, description="Only this chapter's concepts"),
+    class_id: Optional[str] = Query(None, max_length=36, description="Only this class's students"),
     staff: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
@@ -107,7 +108,7 @@ def class_heatmap(
     if chapter_id and chapter_id.lower() != "all":
         only = {c.id for c in chapter_concepts(db, chapter_id)}
     q = db.query(DiagnosticReportDB)
-    scope = student_ids_in_scope(db, staff)
+    scope = student_ids_in_scope(db, staff, class_id)
     if scope is not None:
         q = q.filter(DiagnosticReportDB.student_id.in_(scope))
     if subject and subject.lower() != "all":
@@ -150,6 +151,7 @@ def class_heatmap(
 @router.get("/analytics/class/trends")
 def class_trends(
     weeks: int = Query(8, ge=1, le=52),
+    class_id: Optional[str] = Query(None, max_length=36),
     staff: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
@@ -158,7 +160,7 @@ def class_trends(
     # Buckets end at tomorrow 00:00 so the most recent week includes today.
     tomorrow = (now + timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
     start = tomorrow - timedelta(weeks=weeks)
-    scope = student_ids_in_scope(db, staff)
+    scope = student_ids_in_scope(db, staff, class_id)
 
     rq = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.created_at >= start)
     pq = db.query(PracticeAttemptDB).filter(PracticeAttemptDB.created_at >= start)

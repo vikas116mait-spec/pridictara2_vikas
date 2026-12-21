@@ -7,6 +7,7 @@ import { AccuracyTrend, MasteryBars } from '../components/charts'
 import { BadgeGrid, LevelBar } from '../components/fun'
 import { badgesFor, type Activity } from '../lib/fun'
 import { useTutor } from '../components/Tutor'
+import { MyClassWork } from '../components/Assignments'
 import { Button, Card, CardHeader, EmptyState, ErrorState, PageHeader, Pill, ProgressBar, RiskBadge, Spinner, StatTile } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { dateShort, greeting, humanize, pct } from '../lib/format'
@@ -213,6 +214,7 @@ export default function StudentDashboard() {
         </>
       ) : (
         <>
+          <MyClassWork />
           {hasData && modulesCard}
           {hasData && modules.length === 0 && gaps.length > 0 && gapsCard}
           <Card className="animate-fade-up">

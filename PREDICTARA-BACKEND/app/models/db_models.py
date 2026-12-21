@@ -318,3 +318,92 @@ class LLMCacheDB(Base):
     hits = Column(Integer, default=0)
     created_at = Column(DateTime, default=utcnow)
     expires_at = Column(DateTime, nullable=False, index=True)
+
+
+# =============================================================
+# CLASSES, ASSIGNMENTS & PARENT MESSAGES
+# =============================================================
+class ClassDB(Base):
+    """A class or section (for example 6-A Mathematics) with its teacher and students."""
+
+    __tablename__ = "classes"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    school_id = Column(String(36), ForeignKey("schools.id", ondelete="CASCADE"), nullable=True, index=True)
+    name = Column(String(100), nullable=False)
+    grade_level = Column(Integer, default=6)
+    subject = Column(String(100), default="Mathematics")
+    teacher_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    # Students type this to join the class themselves.
+    join_code = Column(String(12), unique=True, nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class ClassMemberDB(Base):
+    __tablename__ = "class_members"
+    __table_args__ = (UniqueConstraint("class_id", "student_id", name="uq_class_student"),)
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    class_id = Column(String(36), ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class AssignmentDB(Base):
+    """Work a teacher sets for a class: a skill check on a chapter or topic, or a lesson on one topic."""
+
+    __tablename__ = "assignments"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    class_id = Column(String(36), ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    title = Column(String(200), nullable=False)
+    kind = Column(String(20), nullable=False)  # 'skill_check' | 'lesson'
+    chapter_id = Column(String(100), nullable=True)
+    concept_id = Column(String(100), nullable=True)
+    note = Column(Text, nullable=True)
+    due_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+
+
+class MessageDB(Base):
+    """
+    One message in the conversation about a student between the student's parents and school staff.
+    kind: 'note' (staff to parents), 'progress' (progress update), 'reply' (parent to school).
+    """
+
+    __tablename__ = "messages"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    sender_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    sender_name = Column(String(255), nullable=False)
+    sender_role = Column(String(50), nullable=False)
+    kind = Column(String(20), default="note")
+    body = Column(Text, nullable=False)
+    # Outside delivery per channel, e.g. {"whatsapp": "off"} or {"whatsapp": {"<parent id>": "sent"}}.
+    delivery = Column(JSON, default=dict)
+    created_at = Column(DateTime, default=utcnow, index=True)
+
+
+class MessageReadDB(Base):
+    """When a reader last opened the conversation about a student (for unread counts)."""
+
+    __tablename__ = "message_reads"
+    __table_args__ = (UniqueConstraint("user_id", "student_id", name="uq_message_read"),)
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    last_read_at = Column(DateTime, default=utcnow)
+
+
+class ContactChannelDB(Base):
+    """A parent's choice of outside updates. WhatsApp delivery is coded but off until the school enables it."""
+
+    __tablename__ = "contact_channels"
+
+    user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    whatsapp_number = Column(String(20), nullable=True)
+    whatsapp_opt_in = Column(Boolean, default=False)
+    updated_at = Column(DateTime, default=utcnow)

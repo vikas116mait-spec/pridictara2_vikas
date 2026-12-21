@@ -62,9 +62,10 @@ def _diagnoses(rep: DiagnosticReportDB, only: Optional[Set[str]] = None) -> List
     return out
 
 
-def _scoped_reports(db: Session, staff: UserDB, subject: Optional[str], grade: Optional[int]) -> List[DiagnosticReportDB]:
-    """Reports of the students this staff member covers, newest first."""
-    query = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, staff)))
+def _scoped_reports(db: Session, staff: UserDB, subject: Optional[str], grade: Optional[int],
+                    class_id: Optional[str] = None) -> List[DiagnosticReportDB]:
+    """Reports of the students this staff member covers (optionally one class), newest first."""
+    query = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, staff, class_id)))
     if subject and subject.lower() != "all":
         query = query.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     if grade is not None:
@@ -179,6 +180,7 @@ def get_teacher_learning_analytics(
     subject: Optional[str] = Query(None),
     grade: Optional[int] = Query(None, ge=1, le=12),
     chapter_id: Optional[str] = Query(None, description="Limit every figure to one chapter's concepts"),
+    class_id: Optional[str] = Query(None, max_length=36, description="Only this class's students"),
     staff: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
@@ -186,9 +188,9 @@ def get_teacher_learning_analytics(
     Class-wide gaps, students needing intervention, recurring misconceptions, module effectiveness and
     diagnostic-versus-retake improvement, by subject, grade and chapter.
     """
-    scope = student_ids_in_scope(db, staff)
+    scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
-    reports = _scoped_reports(db, staff, subject, grade)
+    reports = _scoped_reports(db, staff, subject, grade, class_id)
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
 
@@ -309,6 +311,7 @@ def get_weekly_progress_report(
     subject: Optional[str] = Query(None),
     grade: Optional[int] = Query(None, ge=1, le=12),
     chapter_id: Optional[str] = Query(None),
+    class_id: Optional[str] = Query(None, max_length=36),
     staff: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
@@ -316,9 +319,9 @@ def get_weekly_progress_report(
     start = _monday(utcnow()) - timedelta(weeks=week_offset)
     end = start + timedelta(days=7)
     prev_start = start - timedelta(days=7)
-    scope = student_ids_in_scope(db, staff)
+    scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
-    reports = _scoped_reports(db, staff, subject, grade)  # newest first
+    reports = _scoped_reports(db, staff, subject, grade, class_id)  # newest first
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
 

@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Gauge, HeartHandshake, ListChecks, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Button, Card, PageHeader, Select, Textarea } from '../components/ui'
 import { ApiError, get, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -14,11 +14,15 @@ interface Classes { classes: { class_level: number; label: string; subjects: str
 export default function StartDiagnostic() {
   const { user } = useAuth()
   const navigate = useNavigate()
-  const [grade, setGrade] = useState(user?.grade_level ?? 6)
+  // Opened from work a teacher set: the chapter (or one topic) comes already picked.
+  const [params] = useSearchParams()
+  const wantChapter = params.get('chapter')
+  const wantConcept = params.get('concept')
+  const [grade, setGrade] = useState(Number(params.get('grade')) || user?.grade_level || 6)
   const [subject, setSubject] = useState('Mathematics')
-  const [scope, setScope] = useState<'chapter' | 'concept'>('chapter')
+  const [scope, setScope] = useState<'chapter' | 'concept'>(wantConcept ? 'concept' : 'chapter')
   const [chapterId, setChapterId] = useState('')
-  const [conceptId, setConceptId] = useState('')
+  const [conceptId, setConceptId] = useState(wantConcept ?? '')
   const [format, setFormat] = useState<'adaptive' | 'full'>('full')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -36,8 +40,10 @@ export default function StartDiagnostic() {
   const optionsReady = Boolean(options.data) && !options.loading && subjectValid
 
   useEffect(() => {
-    setChapterId(options.data?.chapters[0]?.id ?? '')
-  }, [options.data])
+    const chapters = options.data?.chapters ?? []
+    const wanted = wantConcept ? options.data?.topics.find((t) => t.id === wantConcept)?.chapter_id : wantChapter
+    setChapterId(chapters.find((c) => c.id === wanted)?.id ?? chapters[0]?.id ?? '')
+  }, [options.data, wantChapter, wantConcept])
   // Topics are picked inside the chosen chapter, so the list stays short and every topic can be reached.
   const topics = (options.data?.topics ?? []).filter((t) => t.chapter_id === chapterId)
   const topicId = topics.some((t) => t.id === conceptId) ? conceptId : topics[0]?.id ?? ''

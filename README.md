@@ -39,9 +39,9 @@ the requirement documents it was built from.
 
 | Role | What they get |
 |---|---|
-| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), then take either a full diagnostic (up to 20 questions) or an adaptive one that asks one question at a time. Every question is a real, checked question: there are no filler questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. |
-| **Teacher** | A review queue for reports before they reach students and parents. Class analytics with a mastery heatmap, weekly trends, recurring mistake patterns, likely misconceptions, module effectiveness (mastery before and after), and a list of students who need support. An intervention log whose outcome is measured automatically from the student's next diagnostic. A printable weekly progress report. A curriculum browser with a graph view, an editor, and a place to attach videos and activities to any concept. |
-| **Parent** | An overview of linked children, and their reports once a teacher has approved them. |
+| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), or start work their teacher set, then take either a full diagnostic (up to 20 questions) or an adaptive one that asks one question at a time. Every question is a real, checked question: there are no filler questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. A class join code and a "From your teacher" list of set work with due dates, ticked off automatically. |
+| **Teacher** | Classes: a roster with each student's latest score, a join code, and set work (a skill check on a chapter or topic, or a lesson) that ticks itself off and shows who hasn't finished. Messages to parents, one by one or to a whole class, and one-click progress updates written from each student's last week. A review queue for reports before they reach students and parents. Class analytics with a mastery heatmap, weekly trends, recurring mistake patterns, likely misconceptions, module effectiveness (mastery before and after), and a list of students who need support. An intervention log whose outcome is measured automatically from the student's next diagnostic. A printable weekly progress report. A curriculum browser with a graph view, an editor, and a place to attach videos and activities to any concept. |
+| **Parent** | An overview of linked children, their reports once a teacher has approved them, and a Messages page with teachers' notes and progress updates that they can reply to. WhatsApp delivery is built but switched off for now. |
 | **Admin** | School overview, user management, parent–student links, moderation settings, AI usage and quota. |
 
 Also: dark mode, a mobile layout, a chart/table toggle on every chart, and status always shown with an
@@ -203,6 +203,7 @@ The backend reads `PREDICTARA-BACKEND/.env`. Copy
 | `AI_QUESTIONS_REQUIRE_REVIEW` | — | `true` (default): draft questions are used only after a teacher approves them. |
 | `MIN_REAL_QUESTIONS_PER_TEST` | — | Fewest real questions a chapter test may have (default 8); with fewer, the student is told the chapter isn't ready. |
 | `MIN_TOPIC_TEST_QUESTIONS` | — | The same for a one-topic test (default 5). |
+| `WHATSAPP_ENABLED` | — | `false` (default). On hold: when `true` with the `WHATSAPP_*` settings, parent messages also go out on WhatsApp. |
 
 The frontend has one setting, `VITE_API_URL`: the backend's address for production builds. Leave it empty
 in development, where Vite forwards `/api` to `http://localhost:8000`.
@@ -294,7 +295,9 @@ All routes are under `/api/v1`. The full, interactive reference is generated at
 | Diagnostics | `GET /onboarding/options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
 | Adaptive | `POST /diagnostic/adaptive/start`, `POST /diagnostic/adaptive/{session_id}/answer`, `POST .../finish` |
 | Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt` |
-| Teacher | `GET /teacher/analytics`, `GET /teacher/weekly-report`, `POST /teacher/interventions` |
+| Teacher | `GET /teacher/analytics`, `GET /teacher/weekly-report`, `POST /teacher/interventions` (all take an optional `class_id`) |
+| Classes | `GET/POST /classes`, `GET /classes/{id}`, `POST /classes/{id}/students`, `POST /classes/join`, `POST /classes/{id}/assignments`, `GET /student/assignments` |
+| Messages | `GET /messages/threads`, `GET/POST /messages/thread/{student_id}`, `POST /messages/class/{class_id}`, `POST /messages/progress`, `GET/PUT /messages/contact` |
 | Analytics | `GET /analytics/student/{id}/progress`, `GET /analytics/class/heatmap`, `GET /analytics/class/trends`, `GET /analytics/overview` |
 | Curriculum | `GET /knowledge-graph/...` (staff only), `POST /knowledge-graph/concept/{concept_id}/resource` |
 | AI | `POST /tutor/ask`, `GET /ai/usage` |
@@ -439,6 +442,9 @@ This is a working product build, not a finished commercial release. What to know
   to teachers but not enforced.
 - **Rate limits are kept in memory**, per server process. Running several processes loosens them.
 - **One curriculum per grade and subject** (NCERT) is available in the curriculum selector.
+- **WhatsApp is on hold.** Parent messages are delivered in the app only. The WhatsApp code is in
+  `app/services/notify.py` and starts working once `WHATSAPP_ENABLED=true` and the Meta account settings are added.
+- **Messages are checked when a page opens** (and every 2 minutes for the unread count), not pushed live.
 
 ---
 

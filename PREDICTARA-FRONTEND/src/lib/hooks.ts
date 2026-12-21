@@ -66,3 +66,6 @@ export function useStopwatch(running: boolean, resetKey: unknown) {
   }, [running])
   return seconds
 }
+
+/** Fired after a message is read or sent, so the nav's unread count refreshes. */
+export const MESSAGES_CHANGED = 'predictara:messages-changed'

@@ -3,13 +3,15 @@ import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye, Hourglass } from 'luc
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, Spinner, StatTile, Textarea } from '../../components/ui'
-import { ApiError, post } from '../../lib/api'
+import { ApiError, post, qs } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
+import { ClassPicker } from '../../components/ClassPicker'
 import type { QueueItem } from '../../lib/types'
 
 export default function ReviewQueue() {
-  const { data, error, loading, reload } = useApi<QueueItem[]>('/moderator/queue')
+  const [classId, setClassId] = useState('')
+  const { data, error, loading, reload } = useApi<QueueItem[]>(`/moderator/queue${qs({ class_id: classId || undefined })}`)
   const [filter, setFilter] = useState<'PENDING' | 'APPROVED'>('PENDING')
   const [target, setTarget] = useState<QueueItem | null>(null)
   const [remarks, setRemarks] = useState('')
@@ -48,12 +50,15 @@ export default function ReviewQueue() {
         <StatTile icon={CheckCircle2} tone="aqua" label="Released" value={items.length - pending.length} />
       </div>
 
-      <div className="mb-4 inline-flex rounded-xl border border-black/10 p-1 dark:border-white/15" role="tablist">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+      <div className="inline-flex rounded-xl border border-black/10 p-1 dark:border-white/15" role="tablist">
         {(['PENDING', 'APPROVED'] as const).map((f) => (
           <button key={f} role="tab" aria-selected={filter === f} onClick={() => setFilter(f)} className={clsx('rounded-lg px-4 py-1.5 text-sm', filter === f ? 'bg-brand-600 text-white' : 'text-[var(--text-secondary)]')}>
             {f === 'PENDING' ? `Pending (${pending.length})` : 'Released'}
           </button>
         ))}
+      </div>
+      <ClassPicker value={classId} onChange={setClassId} />
       </div>
 
       {shown.length === 0 ? (

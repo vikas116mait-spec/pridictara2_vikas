@@ -312,3 +312,100 @@ export interface QueueItem {
   teacher_remarks: string
   dispatched_at: string | null
 }
+
+// -------------------------------------------------------------
+// Classes, assignments and parent messages
+// -------------------------------------------------------------
+export interface ClassInfo {
+  id: string
+  name: string
+  grade_level: number
+  subject: string
+  teacher_id: string | null
+  teacher_name: string | null
+  student_count: number
+  join_code: string | null
+  can_manage: boolean
+  mine: boolean
+}
+
+export type AssignmentKind = 'skill_check' | 'lesson'
+export type AssignmentStatus = 'done' | 'started' | 'not_started'
+
+export interface Assignment {
+  id: string
+  class_id: string
+  title: string
+  kind: AssignmentKind
+  chapter_id: string | null
+  concept_id: string | null
+  target_name: string
+  note: string | null
+  due_at: string | null
+  created_at: string | null
+  overdue: boolean
+}
+
+export interface ClassAssignment extends Assignment {
+  done: number
+  started: number
+  students: number
+  by_student: Record<string, AssignmentStatus>
+}
+
+export interface MyAssignment extends Assignment {
+  class_name: string
+  grade_level: number
+  status: AssignmentStatus
+  done_at: string | null
+}
+
+export interface RosterRow {
+  id: string
+  full_name: string
+  email: string
+  latest_accuracy: number | null
+  latest_report_id: string | null
+  last_active: string | null
+  skill_checks: number
+  weak_topics: number
+  assignments_done: number
+}
+
+export interface ClassDetail {
+  class: ClassInfo
+  students: RosterRow[]
+  assignments: ClassAssignment[]
+}
+
+export interface Message {
+  id: string
+  student_id: string
+  sender_name: string
+  sender_role: Role
+  kind: 'note' | 'progress' | 'reply'
+  body: string
+  created_at: string
+  mine: boolean
+  delivery: Record<string, unknown>
+}
+
+export interface Thread {
+  student_id: string
+  student_name: string
+  unread: number
+  last: Message | null
+}
+
+export interface ThreadDetail {
+  student_id: string
+  student_name: string
+  has_parent: boolean
+  messages: Message[]
+}
+
+export interface ContactSettings {
+  whatsapp_number: string | null
+  whatsapp_opt_in: boolean
+  whatsapp_live: boolean
+}

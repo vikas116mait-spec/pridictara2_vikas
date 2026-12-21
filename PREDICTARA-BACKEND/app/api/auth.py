@@ -12,8 +12,14 @@ from app.core.security import burn_password_check, create_access_token, hash_pas
 from app.models.db_models import (
     AssessmentAttemptDB,
     AssessmentSessionDB,
+    AssignmentDB,
     AttemptEvidenceDB,
+    ClassDB,
+    ClassMemberDB,
+    ContactChannelDB,
     DiagnosticReportDB,
+    MessageDB,
+    MessageReadDB,
     ModuleCompletionDB,
     ParentStudentLinkDB,
     PracticeAttemptDB,
@@ -277,6 +283,14 @@ def delete_user(user_id: str, admin: UserDB = Depends(require_admin), db: Sessio
     for model in (AssessmentSessionDB, ModuleCompletionDB, PracticeAttemptDB):
         db.query(model).filter(model.user_id == user_id).delete(synchronize_session=False)
     db.query(TeacherInterventionDB).filter(TeacherInterventionDB.student_id == user_id).delete(synchronize_session=False)
+    # Classes, assignments and messages: the user's own rows go, rows that only mention them keep their content.
+    db.query(ClassMemberDB).filter(ClassMemberDB.student_id == user_id).delete(synchronize_session=False)
+    db.query(MessageDB).filter(MessageDB.student_id == user_id).delete(synchronize_session=False)
+    db.query(MessageReadDB).filter((MessageReadDB.user_id == user_id) | (MessageReadDB.student_id == user_id)).delete(synchronize_session=False)
+    db.query(ContactChannelDB).filter(ContactChannelDB.user_id == user_id).delete(synchronize_session=False)
+    db.query(MessageDB).filter(MessageDB.sender_id == user_id).update({MessageDB.sender_id: None}, synchronize_session=False)
+    db.query(ClassDB).filter(ClassDB.teacher_id == user_id).update({ClassDB.teacher_id: None}, synchronize_session=False)
+    db.query(AssignmentDB).filter(AssignmentDB.created_by == user_id).update({AssignmentDB.created_by: None}, synchronize_session=False)
     db.delete(user)
     db.commit()
     return {"message": f"User {user_id} deleted."}
