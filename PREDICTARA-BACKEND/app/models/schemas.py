@@ -258,6 +258,9 @@ class ThreeTierReports(BaseModel):
     source: str = "fallback"  # 'gemini' | 'fallback'
     # Gemini's reading of attached rough-work images: [{question_id, transcription, first_mistake}]
     rough_work: List[Dict[str, Any]] = []
+    # Patterns across the answers (a misconception that shows up in several topics, a habit, a strength):
+    # [{finding, kind, questions: [question numbers]}]
+    key_findings: List[Dict[str, Any]] = []
 
 
 class PipelineResponse(BaseModel):

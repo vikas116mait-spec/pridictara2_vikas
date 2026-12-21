@@ -52,7 +52,7 @@ export function ChartFrame({ chart, table, height = 260 }: { chart: ReactNode; t
   const [view, setView] = useState<'chart' | 'table'>('chart')
   return (
     <div>
-      <div className="mb-2 flex justify-end">
+      <div className="no-print mb-2 flex justify-end">
         <div className="inline-flex rounded-lg border border-black/10 p-0.5 text-xs dark:border-white/15" role="tablist">
           {(['chart', 'table'] as const).map((v) => (
             <button

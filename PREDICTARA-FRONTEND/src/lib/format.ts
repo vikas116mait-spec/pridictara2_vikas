@@ -46,6 +46,6 @@ export const ERROR_LABELS: Record<string, string> = {
   FORMULA_CONFUSION: 'Formula confusion',
   PREREQUISITE_CONCEPT_GAP: 'Prerequisite gap',
   MISCONCEPTION_REPRESENTATION: 'Misconception',
-  IMPULSIVE_GUESS: 'Impulsive guess',
+  IMPULSIVE_GUESS: 'Possible guess',
   CONCEPTUAL_MISCONCEPTION: 'Misconception',
 }

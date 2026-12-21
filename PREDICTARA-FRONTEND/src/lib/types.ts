@@ -150,6 +150,7 @@ export interface CognitiveProfile {
   focus: { first_half: number | null; second_half: number | null; first_half_seconds: number | null; second_half_seconds: number | null } | null
   mistakes: Record<string, number>
   help: { on_own: number; with_hint: number; hints: number; unsure: number }
+  session_quality?: { very_fast: number; timed: number; doubtful: boolean; expected_from: 'question' | 'difficulty' }
   foundations: { right: number; total: number } | null
   on_level: { right: number; total: number } | null
   history: { report_id: string; date: string | null; accuracy: number | null; is_current: boolean }[]
@@ -166,7 +167,13 @@ export interface EvidenceSummary {
   first_attempt_accuracy?: number
   changed_to_correct?: number
   changed_to_incorrect?: number
+  /** Patterns across topics, from the report writer; or the most common kind of mistake when it recurs. */
+  key_findings?: KeyFinding[]
 }
+
+export interface KeyFinding { finding: string; kind: 'misconception' | 'habit' | 'strength' | 'mistake_type'; questions: number[]; error_category?: string }
+
+export interface Coverage { chapter_topics: number; tested: number; untested: { concept_id: string; concept_name: string }[] }
 
 export interface PipelineResponse {
   student_id: string
@@ -208,6 +215,7 @@ export interface FocusPlan {
 export interface Report {
   graded_items?: GradedItem[]
   class_comparison?: ClassComparison | null
+  coverage?: Coverage | null
   cognitive_profile?: Partial<CognitiveProfile>
   retake?: RetakeTarget | null
   is_reassessment?: boolean

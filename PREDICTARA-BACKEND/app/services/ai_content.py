@@ -369,10 +369,12 @@ _SETTINGS = (
 
 
 def _number_seeds(rng: random.Random) -> str:
-    """A few random numbers the questions are built around, so no two students get the same numbers."""
-    a, b, c = rng.randint(12, 98), rng.randint(105, 990), rng.randint(1005, 9800)
-    den = rng.choice([5, 6, 7, 8, 9, 11, 12, 15])
-    return f"{a}, {b}, {c} and {rng.randint(1, den - 1)}/{den}"
+    """
+    A spread of random starting numbers, so no two students get the same set. Many small ones and one larger:
+    a single seed per size made the model reuse it in every question (14 cm, 14 m, 14 cm...).
+    """
+    small = sorted(rng.sample(range(3, 60), 6))
+    return f"{', '.join(map(str, small))} and {rng.randint(105, 990)}"
 
 
 HINDI_RULES = (
@@ -430,8 +432,12 @@ def build_test_prompt(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subje
         "- Plain text only: fractions as 3/4, powers as 2^3, no LaTeX, and nothing that needs a picture, diagram or "
         "table to answer.\n"
         "- Use Indian names, rupees and metric units where a story helps.\n"
-        f"- Make this set unique to this student: where numbers fit the topic, build them around {_number_seeds(rng)}; "
-        f"where a story helps, use settings such as {', '.join(rng.sample(_SETTINGS, 4))}.\n"
+        f"- Make this set unique to this student: where numbers fit the topic, you may start from numbers such as "
+        f"{_number_seeds(rng)}, but use different numbers in different questions: no number in more than two "
+        "questions of the set. Sizes must be believable for the situation and the class (a room is a few metres, "
+        "not thousands; answers a student can work out on paper). Use fractions or decimals only where the topic "
+        f"is about them. Where a story helps, use settings such as {', '.join(rng.sample(_SETTINGS, 4))}, each "
+        "at most twice.\n"
         "- Do not reuse or lightly reword any of these recent questions:\n" + used
     )
 

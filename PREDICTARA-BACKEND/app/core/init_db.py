@@ -16,6 +16,7 @@ from app.core.config import settings
 from app.core.database import SessionLocal
 from app.core.security import hash_password
 from app.data.additional_chapters import ADDITIONAL_CHAPTERS
+from app.data.graph_fixes import EDGE_FIXES, edge_id
 from app.data.seed_data import CONCEPTS_DB, QUESTIONS_DB
 from app.models.db_models import (
     ChapterDB,
@@ -156,6 +157,7 @@ def _seed_curriculum(db: Session) -> None:
 
     _seed_curriculum_files(db, existing_chapters, existing_records)
     _rename_old_book_chapters(db)
+    _repair_graph_links(db)
 
 
 def load_curriculum_files(directory: Path = CURRICULUM_DIR) -> list:
@@ -206,6 +208,28 @@ def _seed_curriculum_files(db: Session, existing_chapters: set, existing_records
                 class_level=ch.get("class_level", 7), subject=ch.get("subject", "Mathematics"), **values,
             ))
             existing_records.add(rid)
+
+
+def _repair_graph_links(db: Session) -> None:
+    """
+    Replaces Class 6 cross-chapter links that named the wrong topics (see app/data/graph_fixes.py) in databases
+    seeded before the fix. A link a teacher has edited since (its source or target changed) is left alone.
+    """
+    db.flush()
+    for old, new, relation in EDGE_FIXES:
+        row = db.get(CurriculumRecordDB, edge_id(old))
+        if row is None or row.record_type != "edge" or (row.source_or_target or "").strip() != old:
+            continue
+        if db.get(CurriculumRecordDB, edge_id(new)) is None:
+            db.add(CurriculumRecordDB(
+                id=edge_id(new), record_type="edge", chapter_id=row.chapter_id, prefix=row.prefix, name=row.name,
+                description=row.description, source_or_target=new, relation=relation or row.relation,
+                evidence_or_trigger=row.evidence_or_trigger, intervention_or_followup=row.intervention_or_followup,
+                domain=row.domain, class_level=row.class_level, subject=row.subject, status=row.status,
+                verified_by=row.verified_by, verification_notes="Link corrected to the topics its name describes.",
+            ))
+        db.delete(row)
+        logger.info("Corrected graph link %s to %s", old, new)
 
 
 def _rename_old_book_chapters(db: Session) -> None:

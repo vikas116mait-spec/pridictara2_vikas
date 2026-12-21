@@ -1,12 +1,12 @@
 import clsx from 'clsx'
-import { Crosshair, Eye, Home, ListOrdered, MessageCircleQuestion, Sparkles, Star, Timer, Wand2 } from 'lucide-react'
+import { Crosshair, Eye, Lightbulb, ScanSearch, Home, ListOrdered, MessageCircleQuestion, Sparkles, Star, Timer, Wand2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { QuestionTimeline, TopicCompare, type TimelineItem } from './charts'
 import { Alert, Button, Card, CardHeader, MasteryBadge, Pill, ProgressBar } from './ui'
 import { ApiError, post } from '../lib/api'
 import { ERROR_LABELS, humanize, pct } from '../lib/format'
 import { useT } from '../lib/i18n'
-import type { Diagnosis, FocusPlan, Report } from '../lib/types'
+import type { Diagnosis, FocusPlan, KeyFinding, Report } from '../lib/types'
 
 const MAX_FOCUS = 3
 
@@ -98,6 +98,26 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
               : <Stat value={pace?.avg_seconds != null ? `${pace.avg_seconds}s` : '—'} label={t('Time per question')} sub={pace?.expected_seconds != null ? t('about {s}s expected', { s: pace.expected_seconds }) : ''} />}
           </div>
 
+          {(isStaff || !r.awaiting_review) && <Findings items={ev.key_findings ?? []} />}
+
+          {p?.session_quality?.doubtful && (
+            <Alert tone="warning">
+              {t('{n} of {total} answers came in under a quarter of the expected time. This result may not show what the student knows: a short recheck is worth doing before a long practice path.', { n: p.session_quality.very_fast, total: p.session_quality.timed })}
+            </Alert>
+          )}
+
+          {r.coverage && r.coverage.untested.length > 0 && (
+            <p className="flex items-start gap-2 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+              <ScanSearch className="mt-0.5 size-4 shrink-0 text-[var(--text-secondary)]" />
+              <span>
+                {t('This test covered {a} of the {b} topics in the chapter. Not tested yet: {list}. The next skill check on this chapter covers them first.', {
+                  a: r.coverage.tested, b: r.coverage.chapter_topics,
+                  list: r.coverage.untested.slice(0, 6).map((u) => u.concept_name).join(', ') + (r.coverage.untested.length > 6 ? '…' : ''),
+                })}
+              </span>
+            </p>
+          )}
+
           {focus.length === 0 ? (
             <Alert tone="success">{t('Every topic in this test is mastered. Ready for the next chapter or harder questions.')}</Alert>
           ) : (
@@ -108,8 +128,9 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
                 const ai = aiFor[d.concept_id]
                 const topError = d.error_patterns[0]
                 const avg = cmp?.concepts?.[d.concept_id]
+                const misconception = (d.candidate_misconceptions ?? [])[0]
                 return (
-                  <li key={d.concept_id} className="rounded-2xl border border-black/[0.06] p-4 dark:border-white/10">
+                  <li key={d.concept_id} className="avoid-break rounded-2xl border border-black/[0.06] p-4 dark:border-white/10">
                     <div className="flex flex-wrap items-start gap-3">
                       <span className={clsx('grid size-8 shrink-0 place-items-center rounded-full text-sm font-bold text-white', i === 0 ? 'bg-gradient-to-br from-rose-500 to-orange-500' : 'bg-brand-500')}>{i + 1}</span>
                       <div className="min-w-0 flex-1">
@@ -121,24 +142,40 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
                           {topError && <Pill>{t(ERROR_LABELS[topError] ?? humanize(topError))}</Pill>}
                         </div>
                       </div>
-                      <div className="w-40 shrink-0 text-right">
-                        <p className="text-xl font-bold tabular">{pct(d.score)}</p>
-                        <ProgressBar value={d.score} className="mt-1" label={t('{name} mastery', { name: d.concept_name })} />
-                        {avg != null && <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('Class average {v}', { v: pct(avg) })}</p>}
+                      <div className="w-44 shrink-0 text-right">
+                        <p className="text-xl font-bold tabular">{t('{right} of {n} right', { right: rightOf(d), n: d.supporting_question_ids.length })}</p>
+                        <ProgressBar value={d.accuracy} className="mt-1" label={t('{name}: answers right', { name: d.concept_name })} />
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('Mastery estimate {v}', { v: pct(d.score) })}{avg != null ? ` · ${t('Class average {v}', { v: pct(avg) })}` : ''}</p>
                       </div>
                     </div>
-                    <div className="mt-3 grid gap-3 text-sm md:grid-cols-2">
+                    <div className={clsx('mt-3 grid gap-4 text-sm', isStaff ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('What the answers show')}</p>
-                        <p className="mt-1">{ai?.why || d.reason}</p>
-                        {reveals.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[var(--text-secondary)]">{reveals.map((x) => <li key={x}>{x}</li>)}</ul>}
-                        {isStaff && (d.candidate_misconceptions ?? []).slice(0, 1).map((m) => <p key={m.id} className="mt-1 text-xs text-[var(--text-secondary)]">{t('Possible misconception to check:')} {m.name}</p>)}
+                        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('Observed')}</p>
+                        {wrong.length > 0 ? (
+                          <ul className="mt-1 space-y-1">
+                            {wrong.slice(0, 3).map((g) => (
+                              <li key={g.question_id}>
+                                <span className="text-[var(--text-secondary)]">{t('Q{n}', { n: graded.indexOf(g) + 1 })}:</span> {t('chose')} “{g.selected_text ?? '—'}”{g.correct_text ? <span className="text-[var(--text-secondary)]"> ({t('right answer')}: {g.correct_text})</span> : null}
+                              </li>
+                            ))}
+                          </ul>
+                        ) : <p className="mt-1">{d.reason}</p>}
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{d.reason}</p>
+                      </div>
+                      <div>
+                        <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('Possible explanation')}{ai?.why && <Sparkles className="size-3 text-violet-500" aria-label={t('Written by AI')} />}</p>
+                        {ai?.why && <p className="mt-1">{ai.why}</p>}
+                        {!ai?.why && reveals.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-5">{reveals.map((x) => <li key={x}>{x}</li>)}</ul>}
+                        {isStaff && misconception && <p className="mt-1 text-[var(--text-secondary)]">{t('Possible misconception:')} {misconception.name}</p>}
+                        {!ai?.why && !reveals.length && !(isStaff && misconception) && <p className="mt-1 text-[var(--text-secondary)]">{t('Not enough wrong answers to suggest a reason yet.')}</p>}
+                        <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('A possibility to check with the student, not a conclusion.')}</p>
                       </div>
                       {isStaff && (
                         <div>
-                          <p className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('What to do next')}{ai?.teach && <Sparkles className="size-3 text-violet-500" aria-label={t('Written by AI')} />}</p>
+                          <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('Next check')}</p>
+                          <p className="mt-1">{ai?.check_question || misconception?.follow_up || t('Ask the student to solve one similar question aloud and explain each step.')}</p>
+                          <p className="mt-3 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('Then teach')}{ai?.teach && <Sparkles className="size-3 text-violet-500" aria-label={t('Written by AI')} />}</p>
                           <p className="mt-1">{ai?.teach || t(MOVES[topError ?? ''] ?? DEFAULT_MOVE)}</p>
-                          {ai?.check_question && <p className="mt-1 text-[var(--text-secondary)]"><strong className="text-[var(--text-primary)]">{t('Check with:')}</strong> {ai.check_question}</p>}
                           <p className="mt-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"><Timer className="size-3" /> {t('{n} min', { n: ai?.minutes ?? minutes[d.concept_id] ?? 10 })}</p>
                         </div>
                       )}
@@ -150,7 +187,7 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
           )}
 
           {canPlan && (
-            <div className="rounded-2xl bg-gradient-to-br from-violet-50 to-sky-50 p-4 dark:from-violet-500/10 dark:to-sky-500/10">
+            <div className={clsx('rounded-2xl bg-gradient-to-br from-violet-50 to-sky-50 p-4 dark:from-violet-500/10 dark:to-sky-500/10', !plan && 'no-print')}>
               {plan ? (
                 <div className="space-y-3 text-sm">
                   <p className="flex items-center gap-2 font-semibold"><Wand2 className="size-4 text-violet-600" /> {isStaff ? t('Teaching plan (written by AI from this report)') : t('Summary (written by AI from this report)')}</p>
@@ -180,12 +217,12 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
+        <Card className="avoid-break">
           <CardHeader icon={ListOrdered} title={t('Topic scores')} subtitle={cmp ? t('This student against the class average (dashed line: mastery)') : t('Dashed line: mastery')} />
           <div className="p-5 pt-3"><TopicCompare items={r.diagnoses_matrix.map((d) => ({ name: d.concept_name, score: d.score, classAverage: cmp?.concepts?.[d.concept_id] ?? null }))} /></div>
         </Card>
         {timeline.length > 0 && (
-          <Card>
+          <Card className="avoid-break">
             <CardHeader icon={Timer} title={t('Question by question')} subtitle={timeline.every((x) => x.expected) ? t('Time taken against the expected time (1×), in the order answered') : t('Time taken, in the order answered')} />
             <div className="p-5 pt-3"><QuestionTimeline items={timeline} /></div>
           </Card>
@@ -195,12 +232,39 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
   )
 }
 
+/** How many of a topic's answers were right (accuracy times the number of questions behind it). */
+function rightOf(d: Diagnosis): number {
+  return Math.round(d.accuracy * d.supporting_question_ids.length)
+}
+
 function Stat({ value, label, sub }: { value: string; label: string; sub?: string }) {
   return (
     <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
       <p className="text-2xl font-bold tabular">{value}</p>
       <p className="text-sm font-medium">{label}</p>
       {sub && <p className="text-xs text-[var(--text-secondary)]">{sub}</p>}
+    </div>
+  )
+}
+
+/** The main patterns across the answers, each with the questions it rests on. */
+export function Findings({ items, forStudent = false }: { items: KeyFinding[]; forStudent?: boolean }) {
+  const { t } = useT()
+  const shown = items.filter((f) => !forStudent || f.kind === 'misconception' || f.kind === 'strength')
+  if (!shown.length) return null
+  const kindLabel = { misconception: t('Main misunderstanding'), habit: t('Habit to watch'), strength: t('Strength'), mistake_type: t('Most common mistake') }
+  return (
+    <div className="rounded-2xl border border-amber-300/50 bg-amber-50/60 p-4 dark:border-amber-500/30 dark:bg-amber-500/10">
+      <p className="flex items-center gap-2 text-sm font-semibold"><Lightbulb className="size-4 text-amber-500" /> {forStudent ? t('The main thing to sort out') : t('Main findings across the answers')}</p>
+      <ul className="mt-2 space-y-2 text-sm">
+        {shown.map((f, i) => (
+          <li key={i} className="flex flex-wrap items-baseline gap-x-2">
+            <span className={clsx('rounded-full px-2 py-0.5 text-xs font-medium', f.kind === 'strength' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-200')}>{kindLabel[f.kind]}</span>
+            <span>{f.kind === 'mistake_type' ? t('{label} in {n} answers.', { label: t(ERROR_LABELS[f.error_category ?? ''] ?? humanize(f.error_category ?? '')), n: f.questions.length }) : f.finding}</span>
+            {f.questions.length > 0 && <span className="text-xs text-[var(--text-secondary)]">{t('Questions {list}', { list: f.questions.join(', ') })}</span>}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

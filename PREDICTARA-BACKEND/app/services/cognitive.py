@@ -15,7 +15,11 @@ DIFFICULTIES = ("easy", "medium", "hard", "advanced")
 DEFAULT_SECONDS = {"easy": 75, "medium": 110, "hard": 140, "advanced": 170}
 # A wrong answer given in under this share of the expected time is probably a guess or a rushed read.
 HASTY_SHARE = 0.35
-MIN_FOR_FOCUS = 8  # fewer answers than this cannot show a change from the first half to the second
+MIN_FOR_FOCUS = 8
+# An answer in under this share of the expected time leaves little time to read the question at all.
+VERY_FAST_SHARE = 0.25
+# When this share of the answers (or more) was very fast, the result may not show what the student knows.
+DOUBTFUL_SESSION_SHARE = 0.4  # fewer answers than this cannot show a change from the first half to the second
 
 
 def expected_seconds(item: Dict[str, Any]) -> int:
@@ -104,9 +108,26 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "focus": focus,
         "mistakes": dict(sorted(mistakes.items(), key=lambda kv: -kv[1])),
         "help": help_used,
+        "session_quality": _session_quality(items),
         "foundations": {"right": sum(1 for i in foundations if i.get("is_correct")), "total": len(foundations)}
         if foundations else None,
         "on_level": {"right": sum(1 for i in on_level if i.get("is_correct")), "total": len(on_level)}
         if foundations and on_level else None,
         "history": history or [],
+    }
+
+
+def _session_quality(items: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """
+    Whether the timing suggests the test was really attempted. Only what was measured: how many answers came in
+    under a quarter of the expected time. It says nothing about intent; the teacher decides with a short recheck.
+    """
+    timed = [i for i in items if (i.get("time_spent_seconds") or 0) > 0]
+    fast = [i for i in timed if i["time_spent_seconds"] < expected_seconds(i) * VERY_FAST_SHARE]
+    return {
+        "very_fast": len(fast),
+        "timed": len(timed),
+        "doubtful": bool(timed) and len(timed) >= 5 and len(fast) / len(timed) >= DOUBTFUL_SESSION_SHARE,
+        # How the expected time is set, so the report can say it.
+        "expected_from": "question" if any(i.get("benchmark_seconds") for i in timed) else "difficulty",
     }

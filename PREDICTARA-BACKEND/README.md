@@ -151,6 +151,25 @@ The frontend sends `X-Language: hi` when a student or parent has chosen Hindi. T
 test questions are written in Hindi (measured: 19 of 20 written, about 40 s; slots not filled in time use saved
 questions). Saved questions, topic names and server messages stay in English (the frontend translates the common ones).
 
+## How the diagnosis is worded and scored
+
+- A topic's status follows its answers: under half right is *weak*, half or more is *partly understood*, and
+  *mastered* also needs the speed-and-steadiness score to reach the topic's threshold. With fewer than 4 answers a
+  gap is called *likely*, never *confirmed*. Confidence grows with the number of answers and their agreement.
+- The risk level is the share of tested topics that are weak (building blocks count more), blended with the
+  overall score, so it does not rise just because more topics were tested.
+- The practice path always puts a step before any step that builds on it.
+- The written reports get the actual wrong answers (question, choice, what the choice suggests) and what the student
+  said they find hard, and return `key_findings` (patterns across topics, each with the question numbers it rests
+  on, kept only if those answers really were wrong). Without Gemini, the most common kind of mistake is used when it
+  recurs. Stored in `evidence_summary.key_findings`.
+- `cognitive_profile.session_quality` counts answers given in under a quarter of the expected time; when that is 40%
+  or more of the answers, the report suggests a short recheck before a long practice path.
+- `GET /report/{id}` includes `coverage` for chapter tests: how many of the chapter's topics were tested and which
+  were not. A first test on a chapter takes every other topic, so it spans the whole chapter.
+- Class 6 cross-chapter links that named the wrong topics are corrected in the graph file and, at startup, in
+  existing databases (app/data/graph_fixes.py); links a teacher has edited are left alone.
+
 ## Class comparison and the teaching plan
 
 `GET /report/{id}` adds `class_comparison` for teachers and parents (not for the student): classmates in the same

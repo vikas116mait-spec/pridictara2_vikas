@@ -4,7 +4,6 @@ from typing import Any, Dict, List, Optional
 from app.data.seed_data import LEARNING_MODULES_DB
 from app.models.schemas import (
     ConceptMasteryScore,
-    ErrorCategory,
     GradedItem,
     ImpactEvaluation,
     LearningDeliveryModule,
@@ -62,6 +61,8 @@ class PipelineInput:
     session_id: Optional[str] = None
     # Rough-work images [{question_id, data}], read by Gemini in the same call as the reports.
     images: List[Dict[str, str]] = field(default_factory=list)
+    # What the student said they find hard, in their own words (data for the report writer, never instructions).
+    student_note: Optional[str] = None
 
 
 # Extra prerequisite modules added for gaps that survived a retake (beyond prerequisites already measured weak).
@@ -172,31 +173,36 @@ class IntelligencePipelineEngine:
                 )
             else:
                 evidence_status = "sufficient"
-                confidence = min(0.96, round(0.65 + n * 0.08, 2))
-                if score >= threshold:
+                # More answers and answers that agree (all right or all wrong) make the call surer than a split.
+                agreement = abs(accuracy - 0.5) * 2
+                confidence = round(min(0.95, 0.5 + min(n, 6) * 0.05 + agreement * 0.15), 2)
+                # The kind of mistake actually made most often here, not an assumed one.
+                wrong_kinds = [r.option.error_category for r in items if not r.is_correct and r.option.error_category]
+                err = max(set(wrong_kinds), key=wrong_kinds.count) if wrong_kinds else None
+                # "Confirmed" needs several answers; two answers make a finding likely, not proven.
+                sure = "Confirmed" if n >= 4 else "Likely"
+                # Status follows the answers first: half or more right is partial understanding, whatever the
+                # speed; speed and steadiness only decide between partial and mastered.
+                if accuracy >= 0.5 and score >= threshold:
                     status, label, is_gap, err = "mastered", "Mastered", False, None
                     reason = f"Strong mastery across {n} items ({n_correct}/{n} correct)."
-                elif score >= 0.50:
+                elif accuracy >= 0.5:
                     status, label, is_gap = "developing", "Partially Understood", False
-                    err = ErrorCategory.CALCULATION_ARITHMETIC if n_wrong else None
                     reason = (
                         f"Partially understood ({n_correct}/{n} correct, avg {avg_time}s). "
                         f"Targeted practice will build fluency in {name}."
                     )
                 else:
-                    status, label, err = "weak", "Not Mastered", ErrorCategory.PREREQUISITE_CONCEPT_GAP
+                    status, label = "weak", "Not Mastered"
                     is_gap = bool(downstream)
                     if is_gap:
                         blocked_names = [inp.concept_meta.get(d, {}).get("name", d) for d in downstream]
                         reason = (
-                            f"Confirmed prerequisite gap ({n_correct}/{n} correct): "
-                            f"blocks progress in {', '.join(blocked_names)}."
+                            f"{sure} gap in a building block ({n_correct}/{n} correct): "
+                            f"later topics depend on it ({', '.join(blocked_names)})."
                         )
                     else:
-                        reason = (
-                            f"Confirmed learning gap ({n_correct}/{n} correct): "
-                            f"recurring error pattern in {name}."
-                        )
+                        reason = f"{sure} learning gap ({n_correct}/{n} correct) in {name}."
 
             diagnoses.append(
                 ConceptMasteryScore(
@@ -269,7 +275,11 @@ class IntelligencePipelineEngine:
         # -----------------------------------------------------
         blocked = sorted({t for d in gaps for t in d.downstream_impact})
         blocked_names = [inp.concept_meta.get(t, {}).get("name", t) for t in blocked]
-        risk_score = min(1.0, round(len(gaps) * 0.4 + len(weak) * 0.2, 2))
+        # Risk is the share of the tested topics that are weak (building blocks count more), blended with the
+        # overall score, so it does not grow just because more topics were tested.
+        judged = [d for d in diagnoses if d.status != "insufficient_evidence"]
+        weak_share = (len(gaps) + 0.6 * (len(weak) - len(gaps))) / max(len(judged), 1)
+        risk_score = round(min(1.0, 0.6 * weak_share + 0.4 * (1 - evidence_summary["accuracy"])), 2) if judged else 0.0
         # Very low overall accuracy is a warning sign even when no single concept has enough evidence yet.
         low_overall = total >= 5 and evidence_summary["accuracy"] < 0.5
         if low_overall:
@@ -361,6 +371,23 @@ class IntelligencePipelineEngine:
                     reason="Still a gap after practice: ask your teacher for help with this one." if d.persistent_gap else None,
                 )
             )
+        # The path promises foundations first: a step that another step builds on moves in front of it.
+        for _ in range(len(prescription) ** 2):
+            moved = False
+            for i, item in enumerate(prescription):
+                upstream = set((inp.concept_meta.get(item.concept_id) or {}).get("upstream", []))
+                later = next((j for j in range(i + 1, len(prescription)) if prescription[j].concept_id in upstream), None)
+                if later is not None:
+                    step = prescription.pop(later)
+                    if not step.reason:
+                        step.reason = f"Comes first: {item.concept_name} builds on it."
+                    prescription.insert(i, step)
+                    moved = True
+                    break
+            if not moved:
+                break
+        for n, item in enumerate(prescription, start=1):
+            item.step_number = n
         recovery_path = [
             {
                 "order": p.step_number,
@@ -451,7 +478,32 @@ class IntelligencePipelineEngine:
             risk_level=risk_level,
             evidence_summary=evidence_summary,
             images=inp.images,
+            wrong_answers=[
+                {
+                    "n": n,
+                    "topic": r.question.concept_name,
+                    "question": r.question.prompt,
+                    "chose": "I'm not sure" if r.unsure else r.option.text,
+                    "correct": next((o.text for o in r.question.options if o.is_correct), None),
+                    "what_it_suggests": None if r.unsure else r.option.rationale,
+                    "seconds": r.time_spent_seconds,
+                }
+                for n, r in enumerate(responses, start=1)
+                if not r.is_correct
+            ],
+            student_note=inp.student_note,
         )
+        # The main patterns across topics; without Gemini, the kind of mistake made most often, if it recurs.
+        findings = reports.key_findings
+        if not findings:
+            kinds: Dict[str, List[int]] = {}
+            for n, r in enumerate(responses, start=1):
+                if not r.is_correct and r.option.error_category:
+                    kinds.setdefault(r.option.error_category.value, []).append(n)
+            top = max(kinds.items(), key=lambda kv: len(kv[1]), default=None)
+            if top and len(top[1]) >= 3:
+                findings = [{"kind": "mistake_type", "error_category": top[0], "questions": top[1], "finding": ""}]
+        evidence_summary["key_findings"] = findings
         # Attach what Gemini read from the rough work to the matching responses and the evidence summary.
         by_qid = {str(r.get("question_id")): r for r in reports.rough_work}
         for r in responses:

@@ -104,7 +104,10 @@ def _focus_concepts(
         st = status.get(r.id)
         return (0 if has_real else 1, 0 if st is None else 1 if st != "mastered" else 2)
 
-    chosen = sorted(recs, key=lambda r: (rank(r), r.id))[:MAX_FOCUS_CONCEPTS]
+    # Within a group, every other topic first, so one test spans the whole chapter (the start and the end of
+    # "Perimeter and Area", say) instead of only its first eight topics.
+    position = {r.id: i for i, r in enumerate(sorted(recs, key=lambda r: r.id))}
+    chosen = sorted(recs, key=lambda r: (rank(r), position[r.id] % 2, position[r.id]))[:MAX_FOCUS_CONCEPTS]
     return sorted(chosen, key=lambda r: r.id)
 
 

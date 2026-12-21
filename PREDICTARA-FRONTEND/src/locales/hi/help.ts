@@ -32,6 +32,7 @@ export default {
   'No hint': 'बिना संकेत',
   'Right with a hint': 'संकेत से सही',
   '{n} hints in all': 'कुल {n} संकेत',
+  '1 hint in all': 'कुल 1 संकेत',
   'Said so instead of guessing': 'अंदाज़ा लगाने की जगह बता दिया',
   'Said "I\'m not sure" once instead of guessing: that shows exactly what to explain.': 'अंदाज़ा लगाने की जगह एक बार "पक्का नहीं पता" कहा: इससे साफ़ पता चलता है कि क्या समझाना है।',
   'Said "I\'m not sure" {n} times instead of guessing: those show exactly what to explain.': 'अंदाज़ा लगाने की जगह {n} बार "पक्का नहीं पता" कहा: इनसे साफ़ पता चलता है कि क्या समझाना है।',

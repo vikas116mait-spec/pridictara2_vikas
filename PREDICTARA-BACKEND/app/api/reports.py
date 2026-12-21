@@ -15,7 +15,7 @@ from app.models.db_models import (
 )
 from app.services.cognitive import cognitive_profile
 from app.services.focus_plan import focus_plan, for_viewer
-from app.services.graph import canonical_id
+from app.services.graph import canonical_id, chapter_concepts
 from app.services.question_bank import UNSURE
 
 router = APIRouter(tags=["reports & dashboards"])
@@ -121,6 +121,7 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB) -> dic
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
         data["class_comparison"] = class_comparison(db, report)
+    data["coverage"] = _coverage(db, attempt, data["diagnoses_matrix"])
     data["retake"] = _retake_target(attempt)
     data["is_reassessment"] = bool(attempt and attempt.is_reassessment)
     data["assessment_id"] = attempt.assessment_id if attempt else None
@@ -128,6 +129,18 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB) -> dic
     # What the student said they find hard: for the student, their parents and their teachers.
     data["learning_difficulty_note"] = attempt.learning_difficulty_note if attempt else None
     return data
+
+
+def _coverage(db: Session, attempt, matrix: list) -> dict | None:
+    """Which of the chapter's topics this test covered: a 20-question test covers about eight."""
+    if not attempt or not attempt.selected_chapter_id or attempt.diagnostic_mode == "concept":
+        return None
+    recs = chapter_concepts(db, attempt.selected_chapter_id)
+    if not recs:
+        return None
+    tested = {canonical_id(d.get("concept_id")) for d in matrix or [] if isinstance(d, dict)}
+    untested = [{"concept_id": r.id, "concept_name": r.name} for r in recs if r.id not in tested]
+    return {"chapter_topics": len(recs), "tested": len(recs) - len(untested), "untested": untested}
 
 
 def _retake_target(attempt) -> dict | None:

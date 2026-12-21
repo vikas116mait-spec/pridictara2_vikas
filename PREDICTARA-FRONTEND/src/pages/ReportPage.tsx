@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { CognitiveProfile } from '../components/CognitiveProfile'
-import { TeacherFocus } from '../components/TeacherFocus'
+import { Findings, TeacherFocus } from '../components/TeacherFocus'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
 import { resultHeadline, useConfetti } from '../lib/fun'
@@ -69,7 +69,6 @@ export default function ReportPage() {
   const activeTab = tab ?? tabs[0]?.key
   const errors = Object.entries(ev.error_distribution ?? {}).sort((a, b) => b[1] - a[1])
   const measured = r.learning_impact.some((i) => !i.is_projected)
-  const changing = r.learning_impact.filter((i) => !i.is_projected || i.mastery_after !== i.mastery_before)
   // Saved with the report, so the review is still here after a reload or when opened later.
   const graded = r.graded_items?.length ? r.graded_items : state?.result?.graded_items ?? []
   const isOwner = user!.id === r.student_id
@@ -175,6 +174,8 @@ export default function ReportPage() {
         </Card>
       )}
 
+      {isOwner && !r.awaiting_review && <Findings items={ev.key_findings ?? []} forStudent />}
+
       {isOwner && strengths.length > 0 && (
         <Card className="flex flex-wrap items-center gap-3 border-amber-400/30 bg-gradient-to-r from-amber-50 to-transparent p-5 dark:from-amber-500/10">
           <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white"><Star className="size-5" /></span>
@@ -195,15 +196,18 @@ export default function ReportPage() {
         </summary>
         <div className="grid gap-4 md:grid-cols-2">
           {r.diagnoses_matrix.map((d) => (
-            <Card key={d.concept_id} className="p-5 animate-fade-up">
+            <Card key={d.concept_id} className="avoid-break p-5 animate-fade-up">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{d.concept_name}</p>
                   <div className="mt-1.5 flex flex-wrap gap-1.5"><MasteryBadge status={d.status} />{d.prerequisite_gap && <Pill>{isOwner ? t('Needed for later topics') : t('Blocks later topics')}</Pill>}{d.persistent_gap && <Pill>{t('Still open after practice')}</Pill>}</div>
                 </div>
-                <p className="text-2xl font-bold tabular">{pct(d.score)}</p>
+                <div className="shrink-0 text-right">
+                  <p className="text-2xl font-bold tabular">{t('{right} of {n} right', { right: Math.round(d.accuracy * d.supporting_question_ids.length), n: d.supporting_question_ids.length })}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{t('Mastery estimate {v}', { v: pct(d.score) })}</p>
+                </div>
               </div>
-              <ProgressBar value={d.score} className="mt-3" label={t('{name} mastery', { name: d.concept_name })} />
+              <ProgressBar value={d.accuracy} className="mt-3" label={t('{name}: answers right', { name: d.concept_name })} />
               <p className="mt-3 text-sm text-[var(--text-secondary)]">{d.reason}</p>
               <div className="mt-3 flex items-center gap-3 text-xs text-[var(--text-secondary)]">
                 <span className="flex items-center gap-1"><Clock className="size-3" /> {t('{s}s avg', { s: d.avg_time_seconds })}</span>
@@ -219,7 +223,7 @@ export default function ReportPage() {
         </div>
       </details>
 
-      <div className={clsx('grid gap-6', !isOwner && 'lg:grid-cols-2')}>
+      <div className={clsx('grid gap-6', !isOwner && measured && 'lg:grid-cols-2')}>
         {/* Recovery path */}
         <Card>
           <CardHeader icon={Route} title={isOwner ? t('Your path forward') : t('Recovery path')} subtitle={isOwner ? t('Step by step: foundations first, then the topics they unlock') : t('Foundations first, then the topics they unlock')} />
@@ -247,9 +251,10 @@ export default function ReportPage() {
         </Card>
 
         {/* Impact */}
-        {!isOwner && <Card>
-          <CardHeader icon={TrendingUp} title={measured ? t('Measured improvement') : t('Projected improvement')} subtitle={measured ? t('Compared with the previous diagnostic') : t('Expected mastery after completing the recovery path')} />
-          <div className="p-5 pt-3">{changing.length ? <ImpactBars items={changing} /> : <p className="text-sm text-[var(--text-secondary)]">{t('Every concept is already at mastery — nothing left to project. 🎉')}</p>}</div>
+        {/* Only measured change (a retake against the earlier report): a projection would be a guess drawn as data. */}
+        {!isOwner && measured && <Card>
+          <CardHeader icon={TrendingUp} title={t('Measured improvement')} subtitle={t('Compared with the previous diagnostic')} />
+          <div className="p-5 pt-3"><ImpactBars items={r.learning_impact.filter((i) => !i.is_projected)} /></div>
         </Card>}
       </div>
 

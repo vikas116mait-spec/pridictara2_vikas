@@ -405,6 +405,7 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
             known_statuses=_known_statuses(db, user.id),
             session_id=session.id if session else None,
             images=images,
+            student_note=(submission.learning_difficulty_note or (session.state or {}).get("note") or None) if session else submission.learning_difficulty_note,
         )
     )
 

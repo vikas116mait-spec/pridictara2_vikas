@@ -11,7 +11,7 @@ const THINKING: Record<string, { label: string; hint: string }> = {
   prerequisite_understanding: { label: 'Building blocks', hint: 'Skills from earlier classes this chapter needs' },
   basic_understanding: { label: 'Remember and understand', hint: 'Knowing the facts, words and rules' },
   concept_application: { label: 'Apply', hint: 'Using a rule or idea to solve a problem' },
-  conceptual_reasoning: { label: 'Reason and explain', hint: 'Knowing why something is true' },
+  conceptual_reasoning: { label: 'Choose the right reason', hint: 'Picked the correct explanation (not yet in their own words)' },
   higher_order_thinking: { label: 'Think deeper', hint: 'New or many-step problems' },
 }
 
@@ -21,7 +21,7 @@ const MISTAKES: Record<string, { label: string; hint: string }> = {
   PREREQUISITE_CONCEPT_GAP: { label: 'Gap from an earlier topic', hint: 'Something learned earlier is not secure yet.' },
   MISCONCEPTION_REPRESENTATION: { label: 'Mixed-up idea', hint: 'Holds an idea about the topic that is not quite right.' },
   CONCEPTUAL_MISCONCEPTION: { label: 'Mixed-up idea', hint: 'Holds an idea about the topic that is not quite right.' },
-  IMPULSIVE_GUESS: { label: 'Guess or rushed reading', hint: 'Picked an answer without working it out.' },
+  IMPULSIVE_GUESS: { label: 'Possible guess', hint: 'The kind of choice that comes from not working the question out.' },
 }
 
 const acc = (x: { right: number; total: number }) => (x.total ? x.right / x.total : 0)
@@ -36,7 +36,9 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
   if (levels.length >= 2) {
     const best = [...levels].sort((a, b) => acc(b) - acc(a))[0]
     const weak = [...levels].sort((a, b) => acc(a) - acc(b))[0]
-    if (acc(best) - acc(weak) >= 0.25) out.push([6, t('Strongest at "{best}". Next to grow: "{weak}".', { best: t(THINKING[best.key]?.label ?? best.key), weak: t(THINKING[weak.key]?.label ?? weak.key) })])
+    // Only a clear leader and a clear last: a tie is not a "strongest".
+    const unique = (x: Tally) => levels.filter((l) => acc(l) === acc(x)).length === 1
+    if (unique(best) && unique(weak) && acc(best) - acc(weak) >= 0.25) out.push([6, t('Strongest at "{best}". Next to grow: "{weak}".', { best: t(THINKING[best.key]?.label ?? best.key), weak: t(THINKING[weak.key]?.label ?? weak.key) })])
   }
   const d = Object.fromEntries((p.difficulty ?? []).map((x) => [x.key, x]))
   const hardSet = [d.hard, d.advanced].filter(Boolean) as Tally[]
@@ -64,7 +66,7 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
   const f = p.focus
   if (f && f.first_half != null && f.second_half != null) {
     if (f.first_half - f.second_half >= 0.2) out.push([5, t('Scores dropped in the second half of the test. Short breaks may help keep focus.')])
-    else if (f.second_half - f.first_half >= 0.2) out.push([8, t('Warmed up during the test: did better in the second half.')])
+    else if (f.second_half - f.first_half >= 0.2) out.push([8, t('Did better in the second half of the test.')])
   }
   const top = Object.entries(p.mistakes ?? {})[0]
   if (top && top[1] >= 2) {
@@ -73,7 +75,7 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
       FORMULA_CONFUSION: 'Most mistakes came from using the wrong rule. Practise when each rule is used.',
       PREREQUISITE_CONCEPT_GAP: 'Most mistakes came from gaps in earlier topics.',
       MISCONCEPTION_REPRESENTATION: 'Most mistakes came from a mixed-up idea about the topic. The tutor or teacher can help untangle it.',
-      IMPULSIVE_GUESS: 'Several answers look like guesses. Working each one out on paper will help.',
+      IMPULSIVE_GUESS: 'Several wrong answers are the kind that come from not working the question out. Ask for the working on paper.',
     }
     if (why[top[0]]) out.push([5, t(why[top[0]])])
   }
@@ -153,10 +155,11 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
         <Panel icon={Gauge} title={t('Speed and accuracy')}>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Tile value={p.speed.fluent} label={t('Quick and right')} sub={t('Within the expected time')} color="var(--status-good)" />
-            <Tile value={p.speed.careful} label={t('Slow but right')} sub={t('Got there with extra time')} color="var(--series-1)" />
-            <Tile value={p.speed.hasty} label={t('Too quick, wrong')} sub={t('Answered in a rush')} color="var(--status-serious)" />
-            <Tile value={p.speed.stuck} label={t('Slow and wrong')} sub={t('Tried hard, still unsure')} color="var(--status-critical)" />
+            <Tile value={p.speed.careful} label={t('Longer, right')} sub={t('Over the expected time')} color="var(--series-1)" />
+            <Tile value={p.speed.hasty} label={t('Very quick, wrong')} sub={t('Under a third of the expected time')} color="var(--status-serious)" />
+            <Tile value={p.speed.stuck} label={t('Longer, wrong')} sub={t('A third of the expected time or more')} color="var(--status-critical)" />
           </div>
+          <p className="mt-3 text-xs text-[var(--text-secondary)]">{t('The expected time is set for each question from its difficulty (about 75 s easy, 110 s medium, 140 s hard). Timing shows speed only, not effort or intent.')}</p>
           {p.pace?.avg_seconds != null && p.pace.expected_seconds != null && (
             <p className="mt-3 text-sm text-[var(--text-secondary)]">{t('Average time per question: {s}s (about {e}s expected).', { s: p.pace.avg_seconds, e: p.pace.expected_seconds })}</p>
           )}
@@ -196,7 +199,7 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
           <Panel icon={CircleHelp} title={t('Help used')}>
             <div className="grid grid-cols-3 gap-3">
               <Tile value={p.help.on_own} label={t('Right on their own')} sub={t('No hint')} color="var(--status-good)" />
-              <Tile value={p.help.with_hint} label={t('Right with a hint')} sub={t('{n} hints in all', { n: p.help.hints })} color="var(--series-1)" />
+              <Tile value={p.help.with_hint} label={t('Right with a hint')} sub={t(p.help.hints === 1 ? '1 hint in all' : '{n} hints in all', { n: p.help.hints })} color="var(--series-1)" />
               <Tile value={p.help.unsure} label={t('Not sure')} sub={t('Said so instead of guessing')} color="var(--status-serious)" />
             </div>
           </Panel>
