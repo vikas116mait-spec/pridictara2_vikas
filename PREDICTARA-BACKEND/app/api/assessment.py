@@ -261,7 +261,7 @@ def _load_session(db: Session, user: UserDB, submission: AssessmentSubmission) -
     ):
         if is_live(session) and qids & {q.get("id") for q in (session.questions or [])}:
             return session
-    raise HTTPException(status_code=409, detail="No test in progress. Start a diagnostic first.")
+    raise HTTPException(status_code=409, detail="No test in progress. Start a skill check first.")
 
 
 def _school_moderation(db: Session, user: UserDB):

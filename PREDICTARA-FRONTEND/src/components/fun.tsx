@@ -49,7 +49,7 @@ export function LevelBar({ activity, className }: { activity: Activity; classNam
       <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={l.into} aria-valuemin={0} aria-valuemax={l.need} aria-label={`Level ${l.level} progress`}>
         <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 transition-[width] duration-700" style={{ width: `${(l.into / l.need) * 100}%` }} />
       </div>
-      <p className="mt-1.5 text-xs text-white/80">{l.need - l.into} pts to level {l.level + 1} · earn points by practising and finishing modules</p>
+      <p className="mt-1.5 text-xs text-white/80">{l.need - l.into} pts to level {l.level + 1} · earn points by practising and finishing lessons</p>
     </div>
   )
 }

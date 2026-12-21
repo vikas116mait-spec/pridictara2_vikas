@@ -96,7 +96,7 @@ export function ClassicTest() {
   }, [q, answers])
 
   if (!questions.length) {
-    return <Card><EmptyState icon={Gauge} title="This test isn't available on this device" action={<Link to="/diagnostic/new"><Button>Start a new diagnostic</Button></Link>}>Full diagnostics are kept in this browser tab. Start a new one to continue.</EmptyState></Card>
+    return <Card><EmptyState icon={Gauge} title="This test isn't available on this device" action={<Link to="/diagnostic/new"><Button>Start a new skill check</Button></Link>}>This skill check was kept in another browser tab. Start a new one to continue.</EmptyState></Card>
   }
 
   const answered = Object.keys(answers).length
@@ -201,8 +201,8 @@ export function ClassicTest() {
         <p className="text-sm text-[var(--text-secondary)]">
           You answered <strong className="text-[var(--text-primary)]">{answered}</strong> of {questions.length} questions.
           {answered < needed
-            ? ` Answer at least ${needed} so the diagnosis has enough to go on.`
-            : answered < questions.length && ' Unanswered questions are left out of the diagnosis.'}
+            ? ` Answer at least ${needed} so we have enough to go on.`
+            : answered < questions.length && ' Questions you skip are left out.'}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirm(false)}>Keep going</Button>
@@ -345,7 +345,7 @@ export function AdaptiveTest() {
   if (error) return <ErrorState error={error} />
   if (!view) return null
   if (view.status === 'submitted' || view.status === 'submitting') return <Spinner label="Opening your report…" />
-  if (view.status !== 'open') return <Card><EmptyState icon={CheckCheck} title="This diagnostic is no longer open" action={<Link to="/diagnostic/new"><Button>Start a new diagnostic</Button></Link>}>It expired or was replaced by a newer test.</EmptyState></Card>
+  if (view.status !== 'open') return <Card><EmptyState icon={CheckCheck} title="This skill check is no longer open" action={<Link to="/diagnostic/new"><Button>Start a new skill check</Button></Link>}>It expired or was replaced by a newer test.</EmptyState></Card>
 
   const p = view.progress
   const levelIdx = LEVELS.indexOf(p.current_level)

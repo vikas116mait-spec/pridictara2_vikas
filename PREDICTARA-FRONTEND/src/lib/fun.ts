@@ -124,12 +124,12 @@ export interface Badge { id: string; title: string; how: string; icon: LucideIco
 
 export function badgesFor(a: Activity): Badge[] {
   return [
-    { id: 'first', title: 'First steps', how: 'Take your first diagnostic', icon: Rocket, tone: 'from-brand-500 to-brand-700', earned: a.assessments >= 1 },
-    { id: 'module', title: 'Module finisher', how: 'Complete a learning module', icon: BookOpenCheck, tone: 'from-emerald-500 to-teal-600', earned: a.modulesCompleted >= 1 },
+    { id: 'first', title: 'First steps', how: 'Take your first skill check', icon: Rocket, tone: 'from-brand-500 to-brand-700', earned: a.assessments >= 1 },
+    { id: 'module', title: 'Lesson finisher', how: 'Finish a lesson', icon: BookOpenCheck, tone: 'from-emerald-500 to-teal-600', earned: a.modulesCompleted >= 1 },
     { id: 'practice', title: 'Practice pro', how: 'Answer 10 practice questions', icon: Dumbbell, tone: 'from-orange-400 to-rose-500', earned: a.practiceAnswers >= 10 },
     { id: 'sharp', title: 'Sharp shooter', how: 'Get 80% right first try (5+ answers)', icon: Crosshair, tone: 'from-pink-500 to-fuchsia-600', earned: a.practiceAnswers >= 5 && (a.firstTryAccuracy ?? 0) >= 0.8 },
     { id: 'master', title: 'Concept champion', how: 'Master 3 concepts', icon: Award, tone: 'from-amber-400 to-orange-500', earned: a.conceptsMastered >= 3 },
-    { id: 'comeback', title: 'Comeback', how: 'Retake a diagnostic to measure progress', icon: Brain, tone: 'from-violet-500 to-indigo-600', earned: a.reassessments >= 1 },
+    { id: 'comeback', title: 'Comeback', how: 'Take a skill check again to see your progress', icon: Brain, tone: 'from-violet-500 to-indigo-600', earned: a.reassessments >= 1 },
     { id: 'rising', title: 'On the rise', how: 'Beat your first score', icon: TrendingUp, tone: 'from-sky-400 to-brand-600', earned: (a.accuracyChange ?? 0) > 0 },
   ]
 }

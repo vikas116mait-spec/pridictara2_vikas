@@ -33,6 +33,7 @@ export default function ReportPage() {
   const [approveError, setApproveError] = useState<string | null>(null)
   const [retaking, setRetaking] = useState(false)
   const [openEvidence, setOpenEvidence] = useState<string | null>(null)
+  const [allAnswers, setAllAnswers] = useState(false)
   const navigate = useNavigate()
   const { pieces: confettiPieces, burst } = useConfetti()
   const celebrated = useRef(false)
@@ -90,9 +91,10 @@ export default function ReportPage() {
   }
 
   return (
-    <div className="space-y-6">
+    // Flex column so the student's own view can move the detailed topic breakdown to the end (CSS order).
+    <div className="flex flex-col gap-6">
       <PageHeader
-        eyebrow={`${r.subject ?? 'Diagnostic'}${r.grade ? ` · ${r.grade}` : ''}`}
+        eyebrow={`${r.subject ?? (isOwner ? 'Skill check' : 'Diagnostic')}${r.grade ? ` · ${r.grade}` : ''}`}
         title={isOwner ? headline.title : `${r.student_name}'s diagnostic`}
         subtitle={isOwner ? <>{headline.sub} <span className="whitespace-nowrap text-xs">· Completed {dateTime(r.created_at)}</span></> : `Completed ${dateTime(r.created_at)}`}
         action={<div className="flex flex-wrap items-center gap-2">{!isOwner && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
@@ -106,7 +108,7 @@ export default function ReportPage() {
         <div className="flex animate-pop items-center gap-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-600/20">
           <PartyPopper className="size-8 shrink-0" />
           <div>
-            <p className="text-lg font-bold">You improved in {improvedConcepts.length} concept{improvedConcepts.length === 1 ? '' : 's'} since last time!</p>
+            <p className="text-lg font-bold">You improved in {improvedConcepts.length} topic{improvedConcepts.length === 1 ? '' : 's'} since last time!</p>
             <p className="text-sm text-white/90">{improvedConcepts.slice(0, 4).map((i) => `${i.concept_name} +${Math.round((i.mastery_after - i.mastery_before) * 100)}`).join(' · ')}</p>
           </div>
         </div>
@@ -114,7 +116,14 @@ export default function ReportPage() {
 
       {/* Score hero */}
       <Card className="grid items-center gap-6 p-6 md:grid-cols-[auto_1fr]">
-        <ScoreRing value={ev.accuracy ?? 0} label="accuracy" />
+        <ScoreRing value={ev.accuracy ?? 0} label={isOwner ? 'score' : 'accuracy'} />
+        {isOwner ? (
+          <div className="space-y-2">
+            <p className="text-2xl font-bold tabular">{ev.correct_answers ?? 0} of {ev.total_questions ?? 0} right</p>
+            <p className="text-sm text-[var(--text-secondary)]">{r.prescription.length > 0 ? `Your path below shows the ${r.prescription.length} topic${r.prescription.length === 1 ? '' : 's'} to practise next, in order.` : 'You know everything in this skill check. Try a new chapter!'}</p>
+            {(ev.changed_to_correct ?? 0) > 0 && <p className="text-sm text-[var(--text-secondary)]">You fixed {ev.changed_to_correct} answer{ev.changed_to_correct === 1 ? '' : 's'} by checking your work. Nice!</p>}
+          </div>
+        ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-4">
             <div><p className="text-2xl font-bold tabular">{ev.correct_answers ?? 0}/{ev.total_questions ?? 0}</p><p className="text-xs text-[var(--text-secondary)]">correct</p></div>
@@ -138,6 +147,7 @@ export default function ReportPage() {
           )}
           {r.risk_prediction?.longitudinal_trajectory_note && <p className="text-sm text-[var(--text-secondary)]">{r.risk_prediction.longitudinal_trajectory_note}</p>}
         </div>
+        )}
       </Card>
 
       {r.learning_difficulty_note && (
@@ -161,15 +171,18 @@ export default function ReportPage() {
       )}
 
       {/* Diagnosis per concept */}
-      <div>
-        <h2 className="mb-3 text-lg font-semibold">Concept by concept</h2>
+      <details className={clsx('group', isOwner && 'order-1')} open={!isOwner || undefined}>
+        <summary className={clsx('mb-3 flex list-none items-center justify-between gap-3 text-lg font-semibold [&::-webkit-details-marker]:hidden', isOwner && 'cursor-pointer rounded-2xl border border-black/[0.06] bg-[var(--surface-1)] px-5 py-4 dark:border-white/10')}>
+          {isOwner ? 'See topic by topic' : 'Concept by concept'}
+          {isOwner && <ChevronDown className="size-4 transition group-open:rotate-180" />}
+        </summary>
         <div className="grid gap-4 md:grid-cols-2">
           {r.diagnoses_matrix.map((d) => (
             <Card key={d.concept_id} className="p-5 animate-fade-up">
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{d.concept_name}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5"><MasteryBadge status={d.status} />{d.prerequisite_gap && <Pill>Blocks later topics</Pill>}{d.persistent_gap && <Pill>Still open after practice</Pill>}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5"><MasteryBadge status={d.status} />{d.prerequisite_gap && <Pill>{isOwner ? 'Needed for later topics' : 'Blocks later topics'}</Pill>}{d.persistent_gap && <Pill>Still open after practice</Pill>}</div>
                 </div>
                 <p className="text-2xl font-bold tabular">{pct(d.score)}</p>
               </div>
@@ -187,9 +200,9 @@ export default function ReportPage() {
             </Card>
           ))}
         </div>
-      </div>
+      </details>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={clsx('grid gap-6', !isOwner && 'lg:grid-cols-2')}>
         {/* Recovery path */}
         <Card>
           <CardHeader icon={Route} title={isOwner ? 'Your path forward' : 'Recovery path'} subtitle={isOwner ? 'Step by step: foundations first, then the topics they unlock' : 'Foundations first, then the topics they unlock'} />
@@ -197,7 +210,7 @@ export default function ReportPage() {
             {r.prescription.length === 0 && <p className="text-sm text-[var(--text-secondary)]">Nothing to fix — everything is mastered. 🎉</p>}
             {isOwner && r.retake && r.prescription.length > 0 && (
               <li className="order-last flex items-center justify-between gap-3 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
-                <span className="text-[var(--text-secondary)]">Finished practising? Retake this diagnostic to measure your improvement.</span>
+                <span className="text-[var(--text-secondary)]">Finished practising? Take this skill check again to see how much you've improved.</span>
                 <Button size="sm" icon={TrendingUp} loading={retaking} onClick={retake}>Retake</Button>
               </li>
             )}
@@ -207,7 +220,7 @@ export default function ReportPage() {
                 <span className={clsx('z-10 grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold text-white', p.is_prerequisite_gap ? 'bg-gradient-to-br from-brand-600 to-violet-600' : 'bg-brand-400')}>{p.step_number}</span>
                 <div className="flex-1">
                   <p className="font-medium">{p.concept_name}{p.is_additional && <Pill className="ml-2">Extra support</Pill>}</p>
-                  <p className="text-sm text-[var(--text-secondary)]">{p.is_prerequisite_gap ? 'Prerequisite foundation' : 'Core practice'} · {p.recommended_duration_mins} min</p>
+                  <p className="text-sm text-[var(--text-secondary)]">{isOwner ? (p.is_prerequisite_gap ? 'Building block' : 'Practice') : p.is_prerequisite_gap ? 'Prerequisite foundation' : 'Core practice'} · {p.recommended_duration_mins} min</p>
                   {p.reason && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{p.reason}</p>}
                 </div>
                 {user!.id === r.student_id && <Link to={`/practice?concept=${encodeURIComponent(p.concept_id)}`}><Button size="sm" variant="secondary" icon={BookOpenCheck}>Practice</Button></Link>}
@@ -217,18 +230,18 @@ export default function ReportPage() {
         </Card>
 
         {/* Impact */}
-        <Card>
+        {!isOwner && <Card>
           <CardHeader icon={TrendingUp} title={measured ? 'Measured improvement' : 'Projected improvement'} subtitle={measured ? 'Compared with the previous diagnostic' : 'Expected mastery after completing the recovery path'} />
           <div className="p-5 pt-3">{changing.length ? <ImpactBars items={changing} /> : <p className="text-sm text-[var(--text-secondary)]">Every concept is already at mastery — nothing left to project. 🎉</p>}</div>
-        </Card>
+        </Card>}
       </div>
 
       {/* Narrative reports */}
       <Card>
-        <CardHeader icon={FileText} title="AI insight reports" subtitle={isStaff ? 'Generated by Gemini (or a template if AI is unavailable)' : undefined} />
+        <CardHeader icon={FileText} title={isOwner ? 'Your report' : 'AI insight reports'} subtitle={isStaff ? 'Generated by Gemini (or a template if AI is unavailable)' : undefined} />
         <div className="p-5 pt-4">
           {r.awaiting_review && !isStaff ? (
-            <Alert tone="info">{isOwner ? "Your teacher is reviewing this diagnosis. The written report will appear here once it's approved — your scores and recovery path above are ready now." : "A teacher is reviewing this diagnosis. The written report will appear here once it's approved — the scores and recovery path above are ready now."}</Alert>
+            <Alert tone="info">{isOwner ? "Your teacher is checking this report. It will appear here soon. Your score and path above are ready now." : "A teacher is reviewing this diagnosis. The written report will appear here once it's approved — the scores and recovery path above are ready now."}</Alert>
           ) : tabs.length === 0 ? (
             <p className="text-sm text-[var(--text-secondary)]">No written report.</p>
           ) : (
@@ -277,9 +290,9 @@ export default function ReportPage() {
       {/* Answer review (right after submitting) */}
       {graded.length > 0 && (
         <Card>
-          <CardHeader icon={ListChecks} title="Answer review" subtitle={isOwner ? 'What you chose and why' : 'What the student chose and why'} />
+          <CardHeader icon={ListChecks} title={isOwner ? 'Check your answers' : 'Answer review'} subtitle={isOwner ? (allAnswers ? 'Tap Explain on any you got wrong' : 'The ones to fix. Tap Explain to see why.') : 'What the student chose and why'} />
           <ul className="divide-y divide-black/5 p-2 dark:divide-white/5">
-            {graded.map((g, i) => {
+            {graded.map((g, i) => ({ g, i })).filter(({ g }) => !isOwner || allAnswers || !g.is_correct).map(({ g, i }) => {
               const conceptName = g.concept_name ?? r.diagnoses_matrix.find((d) => d.concept_id === g.concept_id)?.concept_name ?? humanize(g.concept_id)
               return (
                 <li key={g.question_id} className="flex gap-3 px-3 py-3">
@@ -297,6 +310,10 @@ export default function ReportPage() {
               )
             })}
           </ul>
+          {isOwner && graded.every((g) => g.is_correct) && !allAnswers && <p className="px-5 pb-2 text-sm text-[var(--text-secondary)]">You got every question right! 🎉</p>}
+          {isOwner && graded.some((g) => g.is_correct) && (
+            <div className="px-5 pb-4"><button className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300" onClick={() => setAllAnswers(!allAnswers)}>{allAnswers ? 'Show only the ones to fix' : `Show all ${graded.length} answers`}</button></div>
+          )}
         </Card>
       )}
     </div>

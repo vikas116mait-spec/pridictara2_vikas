@@ -7,9 +7,9 @@ React + TypeScript web app for the Predictara AI academic intelligence platform.
 
 | Role | What they get |
 |---|---|
-| **Student** | Dashboard with accuracy trend and concept mastery charts · adaptive or full diagnostics (up to 20 real questions) with keyboard shortcuts and per-question timing · detailed results with recovery path and answer review · practice modules with four difficulty levels and instant feedback · AI tutor that gives hints during tests and full explanations afterwards |
+| **Student** | Kept simple and in plain words ("skill check", "lesson", "topic"): a home page with one "do this next" button, lessons, badges and levels, with charts folded under "See my progress" · a skill check started by picking a chapter (topic and format under "More choices"), up to 20 real questions · results that lead with the score and the path forward · guided lessons in three steps (learn, example, practice) with instant feedback · a bottom bar on phones · AI tutor that gives hints during tests and full explanations afterwards |
 | **Parent** | Overview of linked children and their progress; reports once a teacher has approved them |
-| **Teacher** | Review queue with SLA countdown and one-click approval · class analytics (mastery heatmap, weekly trends, mistake patterns, students needing support, intervention log) · curriculum graph browser with verification |
+| **Teacher** | Review queue with SLA countdown and one-click approval · draft questions reviewed one at a time (keys A approve, H hold back, S skip) · class analytics (mastery heatmap, weekly trends, mistake patterns, students needing support, intervention log) · curriculum graph browser with verification |
 | **Admin** | School overview, AI engine status and live connection test, moderation settings, user management, parent–student links |
 
 Also: dark mode, mobile layout, chart/table toggle on every chart (accessible without hovering),

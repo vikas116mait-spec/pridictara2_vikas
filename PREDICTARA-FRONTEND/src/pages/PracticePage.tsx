@@ -5,7 +5,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import QuestionCard from '../components/QuestionCard'
 import { ConfettiLayer } from '../components/fun'
 import { cheerRight, cheerWrong, useConfetti } from '../lib/fun'
-import { Alert, Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, ProgressBar, Spinner } from '../components/ui'
+import { Alert, Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, ProgressBar, Select, Spinner } from '../components/ui'
 import { ApiError, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useApi } from '../lib/hooks'
@@ -38,13 +38,18 @@ export default function PracticePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Practice" title="Level up your skills" subtitle="Short lessons, worked examples and four levels of practice — with instant feedback. Every right answer earns points."
-        action={modules.length > 0 ? <div className="flex items-center gap-2 rounded-2xl border border-black/[0.06] bg-[var(--surface-1)] px-4 py-2 text-sm dark:border-white/10"><Trophy className="size-4 text-amber-500" /><span><strong className="tabular">{finished}</strong> of {modules.length} modules done</span></div> : undefined} />
+      <PageHeader eyebrow="Practice" title="My lessons" subtitle="Learn, see an example, then try it yourself. You'll know straight away if you got it right."
+        action={modules.length > 0 ? <div className="flex items-center gap-2 rounded-2xl border border-black/[0.06] bg-[var(--surface-1)] px-4 py-2 text-sm dark:border-white/10"><Trophy className="size-4 text-amber-500" /><span><strong className="tabular">{finished}</strong> of {modules.length} lessons done</span></div> : undefined} />
       {modules.length === 0 ? (
-        <Card><EmptyState icon={BookOpenCheck} title="Nothing to practise yet" action={<Link to="/diagnostic/new"><Button>Take a diagnostic</Button></Link>}>Take a diagnostic and your personalised modules will appear here.</EmptyState></Card>
+        <Card><EmptyState icon={BookOpenCheck} title="Nothing to practise yet" action={<Link to="/diagnostic/new"><Button>Take a skill check</Button></Link>}>Take a skill check and your lessons will appear here.</EmptyState></Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <div className="min-w-0 space-y-2">
+          <div className="lg:hidden">
+            <Select label={`Lesson ${activeIdx + 1} of ${modules.length}`} value={active?.concept_id ?? ''} onChange={(e) => setParams({ concept: e.target.value })}>
+              {modules.map((m, i) => <option key={m.module_id} value={m.concept_id}>{i + 1}. {m.concept_name}{m.completion_status === 'completed' ? ' ✓' : ''}</option>)}
+            </Select>
+          </div>
+          <div className="hidden min-w-0 space-y-2 lg:block">
             {modules.map((m, i) => (
               <button key={m.module_id} onClick={() => setParams({ concept: m.concept_id })}
                 className={clsx('w-full rounded-2xl border p-4 text-left transition', active?.module_id === m.module_id ? 'border-brand-500 bg-brand-50 shadow-sm dark:bg-brand-900/20' : 'border-black/[0.06] bg-[var(--surface-1)] hover:-translate-y-0.5 hover:border-black/15 hover:shadow-sm dark:border-white/10')}>
@@ -56,7 +61,7 @@ export default function PracticePage() {
                   {m.completion_status === 'completed' && <CheckCircle2 className="size-4 shrink-0 text-[var(--status-good)]" aria-label="Completed" />}
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1">
-                  {m.is_additional ? <Pill>Extra support</Pill> : m.is_prerequisite && <Pill>Foundation</Pill>}
+                  {m.is_additional ? <Pill>Extra support</Pill> : m.is_prerequisite && <Pill>Building block</Pill>}
                 </div>
                 <ProgressBar value={m.progress_percent / 100} className="mt-3 h-1.5" color={m.completion_status === 'completed' ? 'var(--status-good)' : undefined} label={`${m.concept_name} progress`} />
               </button>
@@ -78,6 +83,15 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
   const [error, setError] = useState<string | null>(null)
   const [worksheet, setWorksheet] = useState(false)
   const [streak, setStreak] = useState(0)
+  const hasExamples = m.worked_examples.length > 0
+  const steps = [
+    { key: 'learn', label: 'Learn' },
+    ...(hasExamples ? [{ key: 'examples', label: 'Example' + (m.worked_examples.length === 1 ? '' : 's') }] : []),
+    { key: 'practice', label: 'Practice' },
+  ] as const
+  // A lesson already started (or finished) opens on practice; a new one starts with the explanation.
+  const [step, setStep] = useState(m.progress_percent > 0 ? steps.length - 1 : 0)
+  const stepKey = steps[Math.min(step, steps.length - 1)].key
   const confetti = useConfetti()
   const q = m.practice_questions[tier]
   const done = Object.keys(results).length
@@ -116,14 +130,27 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
   return (
     <div className="min-w-0 space-y-6 animate-fade-up">
       <ConfettiLayer pieces={confetti.pieces} />
-      <Card className="p-6">
+      <ol className="flex items-center gap-2" aria-label="Lesson steps">
+        {steps.map((st, i) => (
+          <li key={st.key} className="flex flex-1 items-center gap-2">
+            <button onClick={() => setStep(i)} aria-current={i === step ? 'step' : undefined}
+              className={clsx('flex w-full items-center justify-center gap-2 rounded-full px-3 py-2 text-sm font-medium transition',
+                i === step ? 'bg-brand-600 text-white shadow-sm shadow-brand-600/30' : i < step ? 'bg-brand-100 text-brand-700 dark:bg-brand-500/20 dark:text-brand-200' : 'bg-black/[0.04] text-[var(--text-secondary)] dark:bg-white/[0.06]')}>
+              <span className={clsx('grid size-5 place-items-center rounded-full text-xs', i === step ? 'bg-white/25' : 'bg-black/[0.06] dark:bg-white/10')}>{i < step ? <CheckCircle2 className="size-3.5" aria-hidden /> : i + 1}</span>
+              {st.label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {stepKey === 'learn' && <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-xl font-semibold">{m.concept_name}</h2>
           <Button size="sm" variant="secondary" icon={Printer} onClick={() => setWorksheet(true)}>Practice worksheet</Button>
         </div>
         {m.additional_reason && <div className="mt-3"><Alert tone="info">{m.additional_reason}</Alert></div>}
         {m.needs_teacher_support && (
-          <div className="mt-3"><Alert tone="warning"><span className="flex items-start gap-2"><LifeBuoy className="mt-0.5 size-4 shrink-0" /> This one is proving tricky. Work through the foundation modules listed before it, and ask your teacher to go over it with you.</span></Alert></div>
+          <div className="mt-3"><Alert tone="warning"><span className="flex items-start gap-2"><LifeBuoy className="mt-0.5 size-4 shrink-0" /> This one is tricky. Do the lessons before it first, and ask your teacher to go over it with you.</span></Alert></div>
         )}
         <p className="mt-3 leading-relaxed text-[var(--text-secondary)]">{m.micro_explanation}</p>
 
@@ -158,15 +185,18 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-[var(--text-secondary)]">{m.watch_out_for!.map((w, i) => <li key={i}>{w}</li>)}</ul>
           </div>
         )}
-      </Card>
+        <div className="mt-6 flex justify-end">
+          <Button onClick={() => setStep(step + 1)}>{hasExamples ? 'See an example' : 'Start practising'} <ArrowRight className="size-4" /></Button>
+        </div>
+      </Card>}
       {worksheet && <Worksheet conceptId={m.concept_id} onClose={() => setWorksheet(false)} />}
 
-      {m.worked_examples.length > 0 && <Card className="divide-y divide-black/5 dark:divide-white/5">
-        <p className="px-6 py-4 font-semibold">Worked examples</p>
+      {stepKey === 'examples' && <Card className="divide-y divide-black/5 dark:divide-white/5">
+        <p className="px-6 py-4 font-semibold">Worked example{m.worked_examples.length === 1 ? '' : 's'}</p>
         {m.worked_examples.map((we, i) => (
           <div key={i}>
             <button className="flex w-full items-center justify-between px-6 py-3 text-left text-sm font-medium" onClick={() => setOpenExample(openExample === i ? null : i)} aria-expanded={openExample === i}>
-              <span>{we.from_your_test && <Pill className="mr-2">From your diagnostic</Pill>}{we.problem}</span>
+              <span>{we.from_your_test && <Pill className="mr-2">From your skill check</Pill>}{we.problem}</span>
               <ChevronDown className={clsx('size-4 transition', openExample === i && 'rotate-180')} />
             </button>
             {openExample === i && (
@@ -177,12 +207,15 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
             )}
           </div>
         ))}
+        <div className="flex justify-end px-6 py-4">
+          <Button onClick={() => setStep(step + 1)}>Now you try <ArrowRight className="size-4" /></Button>
+        </div>
       </Card>}
 
-      {m.practice_questions.length === 0 ? (
+      {stepKey !== 'practice' ? null : m.practice_questions.length === 0 ? (
         <Card className="p-6">
           <p className="font-semibold">Practice</p>
-          <p className="mt-2 text-sm text-[var(--text-secondary)]">Practice questions for this topic are still being written and checked. For now, read the lesson and worked examples above, or ask the tutor to quiz you.</p>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">Practice questions for this topic are still being written and checked. For now, read the lesson and examples again, or ask the tutor to quiz you.</p>
         </Card>
       ) : (
       <Card className="p-6">
@@ -191,13 +224,13 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
             Practice
             {streak >= 2 && <span key={streak} className="inline-flex animate-pop items-center gap-1 rounded-full bg-gradient-to-r from-orange-400 to-rose-500 px-2.5 py-0.5 text-xs font-semibold text-white" aria-live="polite"><Flame className="size-3" aria-hidden /> {streak} in a row!</span>}
           </p>
-          <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]">
+          <div className="flex flex-wrap gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]">
             {m.practice_questions.map((pq, i) => {
               const r = results[pq.id]
               return (
                 <button key={pq.id} onClick={() => setTier(i)} aria-pressed={tier === i} className={clsx('flex items-center gap-1 rounded-lg px-3 py-1 text-xs capitalize', tier === i ? 'bg-[var(--surface-1)] font-medium shadow-sm' : 'text-[var(--text-secondary)]')}>
                   {r && (r.is_correct ? <CheckCircle2 className="size-3 text-[var(--status-good)]" aria-label="Right" /> : <span className="size-1.5 rounded-full bg-[var(--status-critical)]" aria-label="Not yet" />)}
-                  <span className="text-[var(--text-secondary)]">Lv {i + 1}</span> {pq.difficulty}
+                  <span className="text-[var(--text-secondary)]">Q{i + 1}</span> {pq.difficulty}
                 </button>
               )
             })}
@@ -208,7 +241,7 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
           <div className="mb-5 flex animate-pop flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-rose-50 p-5 dark:from-amber-500/15 dark:via-orange-500/10 dark:to-rose-500/10">
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md"><Trophy className="size-7" /></span>
             <div className="min-w-0 flex-1">
-              <p className="text-lg font-bold">Module complete! 🎉</p>
+              <p className="text-lg font-bold">Lesson complete! 🎉</p>
               <p className="text-sm text-[var(--text-secondary)]">
                 {correct}/{done} right
                 <span className="ml-2" aria-label={`${correct} of ${done} stars`}>{Array.from({ length: done }, (_, i) => <Star key={i} className={clsx('inline size-4', i < correct ? 'fill-amber-400 text-amber-400' : 'text-black/20 dark:text-white/20')} aria-hidden />)}</span>
@@ -236,7 +269,7 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
               {!result ? (
                 <Button onClick={check} loading={busy} disabled={!selected[q.id]}>Check answer</Button>
               ) : tier < m.practice_questions.length - 1 ? (
-                <Button onClick={() => setTier(tier + 1)}>Next level <ArrowRight className="size-4" /></Button>
+                <Button onClick={() => setTier(tier + 1)}>Next question <ArrowRight className="size-4" /></Button>
               ) : null}
             </div>
           </>

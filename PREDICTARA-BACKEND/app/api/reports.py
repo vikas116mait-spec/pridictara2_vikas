@@ -207,7 +207,7 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
 
     module_status = {canonical_id(c.concept_id): (c.status, c.progress_percent or 0) for c in completions}
     reassessments = [a for a in attempts if a.is_reassessment]
-    next_activity = "Start a new Chapter or Concept Diagnostic"
+    next_activity = "Take a skill check on a chapter or topic"
     next_action = {"type": "diagnostic"}
     if latest_report:
         gaps = list(dict.fromkeys(
@@ -223,13 +223,13 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
             next_activity = f"Practise {names.get(remaining[0]) or remaining[0]}"
             next_action = {"type": "practice", "concept_id": remaining[0]}
         elif gaps and not (attempts and attempts[0].is_reassessment):
-            next_activity = "Retake the diagnostic to measure your improvement"
+            next_activity = "Take the skill check again to see how much you have improved"
             latest_attempt = db.query(AssessmentAttemptDB).filter_by(id=latest_report.attempt_id).first()
             target = _retake_target(latest_attempt)
             if target:
                 next_action = {"type": "reassess", **target}
         else:
-            next_activity = "Advance to next curriculum chapter"
+            next_activity = "Move on to the next chapter"
 
     student = db.query(UserDB).filter_by(id=user_id).first()
     return {

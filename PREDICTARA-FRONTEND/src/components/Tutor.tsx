@@ -32,7 +32,7 @@ export function useTutor() {
 
 const SUGGESTIONS = ['Explain this simply', 'Give me a hint', 'Why was my answer wrong?', 'Show me a similar example']
 
-export function TutorProvider({ children, showLauncher = true }: { children: ReactNode; showLauncher?: boolean }) {
+export function TutorProvider({ children, showLauncher = true, raised = false }: { children: ReactNode; showLauncher?: boolean; raised?: boolean }) {
   const [isOpen, setOpen] = useState(false)
   const [ctx, setCtx] = useState<TutorContextInput>({})
   const [messages, setMessages] = useState<Msg[]>([])
@@ -112,7 +112,9 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
       {showLauncher && !inTest && <button
         onClick={() => open({})}
         className={clsx(
-          'fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:scale-105',
+          'fixed right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:scale-105',
+          // Above the phone bottom bar when there is one.
+          raised ? 'bottom-24 lg:bottom-5' : 'bottom-5',
           isOpen && 'pointer-events-none opacity-0',
         )}
         aria-label="Open AI tutor"

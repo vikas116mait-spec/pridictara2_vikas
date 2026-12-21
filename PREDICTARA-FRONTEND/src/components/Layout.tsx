@@ -6,6 +6,7 @@ import {
   Brain,
   ClipboardCheck,
   GraduationCap,
+  Home,
   LayoutDashboard,
   LibraryBig,
   KeyRound,
@@ -13,13 +14,14 @@ import {
   Menu,
   Moon,
   Network,
+  UserRound,
   Sun,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { Suspense, useState, type FormEvent } from 'react'
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/hooks'
 import type { Role } from '../lib/types'
@@ -29,8 +31,8 @@ import { Alert, Button, Input, Modal, Spinner } from './ui'
 
 const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
   STUDENT: [
-    { to: '/student', label: 'Dashboard', icon: LayoutDashboard },
-    { to: '/diagnostic/new', label: 'Take a diagnostic', icon: Brain },
+    { to: '/student', label: 'Home', icon: Home },
+    { to: '/diagnostic/new', label: 'Skill check', icon: Brain },
     { to: '/practice', label: 'Practice', icon: BookOpenCheck },
   ],
   PARENT: [{ to: '/parent', label: 'My children', icon: Users }],
@@ -109,8 +111,11 @@ export default function Layout() {
   const { dark, toggle } = useTheme()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [changingPassword, setChangingPassword] = useState(false)
+  const { pathname } = useLocation()
   if (!user) return null
   const items = NAV[user.role]
+  // Students get a bottom bar on phones (hidden during a test, so nothing distracts).
+  const bottomBar = user.role === 'STUDENT' && !pathname.startsWith('/test/')
   const initials = user.full_name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase()
 
   const sidebar = (
@@ -161,7 +166,7 @@ export default function Layout() {
   )
 
   return (
-    <TutorProvider showLauncher={user.role === 'STUDENT' || user.role === 'PARENT'}>
+    <TutorProvider showLauncher={user.role === 'STUDENT' || user.role === 'PARENT'} raised={bottomBar}>
       <div className="flex min-h-screen">
         <aside className="sticky top-0 hidden h-screen w-64 shrink-0 border-r border-black/[0.06] bg-[var(--surface-1)] lg:block dark:border-white/[0.08]">{sidebar}</aside>
 
@@ -178,15 +183,34 @@ export default function Layout() {
         <div className="min-w-0 flex-1">
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-black/[0.06] bg-[var(--surface-1)]/80 px-4 py-3 backdrop-blur lg:hidden dark:border-white/[0.08]">
             <Logo />
-            <button onClick={() => setMobileOpen(true)} className="p-2" aria-label="Open menu"><Menu className="size-5" /></button>
+            {!bottomBar && <button onClick={() => setMobileOpen(true)} className="p-2" aria-label="Open menu"><Menu className="size-5" /></button>}
           </header>
-          <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+          <main className={clsx('mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10', bottomBar && 'pb-28')}>
             <Suspense fallback={<Spinner />}>
               <Outlet />
             </Suspense>
           </main>
           {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
         </div>
+
+        {bottomBar && (
+          <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.06] bg-[var(--surface-1)]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden dark:border-white/[0.08]" aria-label="Main">
+            <ul className="mx-auto grid max-w-md grid-cols-4">
+              {items.map(({ to, label, icon: Icon }) => (
+                <li key={to}>
+                  <NavLink to={to} end={to === '/student'} className={({ isActive }) => clsx('flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium', isActive ? 'text-brand-600 dark:text-brand-300' : 'text-[var(--text-secondary)]')}>
+                    {({ isActive }) => <><span className={clsx('grid h-7 w-12 place-items-center rounded-full transition', isActive && 'bg-brand-100 dark:bg-brand-500/20')}><Icon className="size-5" /></span>{label}</>}
+                  </NavLink>
+                </li>
+              ))}
+              <li>
+                <button onClick={() => setMobileOpen(true)} className="flex w-full flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium text-[var(--text-secondary)]">
+                  <span className="grid h-7 w-12 place-items-center rounded-full"><UserRound className="size-5" /></span>Me
+                </button>
+              </li>
+            </ul>
+          </nav>
+        )}
       </div>
     </TutorProvider>
   )
