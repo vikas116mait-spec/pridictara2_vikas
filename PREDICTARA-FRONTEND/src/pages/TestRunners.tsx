@@ -1,8 +1,10 @@
 import clsx from 'clsx'
-import { ArrowLeft, ArrowRight, Camera, CheckCheck, Gauge, Loader2, Send, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Camera, CheckCheck, Gauge, Loader2, PartyPopper, Send, X } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import QuestionCard from '../components/QuestionCard'
+import { Toast } from '../components/fun'
+import { useMilestone } from '../lib/fun'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, ProgressBar, Spinner } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { compressImage } from '../lib/image'
@@ -73,6 +75,7 @@ export function ClassicTest() {
   const submitted = useRef(false)
   const q = questions[idx]
   const timer = useQuestionTimer(q?.id ?? null, saved?.seconds ?? {})
+  const milestone = useMilestone(Object.keys(answers).length, questions.length)
 
   // Keep progress in this tab's storage so a reload or a click on the sidebar loses nothing.
   // (Photos are not stored: they are too large.)
@@ -142,7 +145,8 @@ export function ClassicTest() {
         <span className="font-medium">Question {idx + 1} <span className="text-[var(--text-secondary)]">of {questions.length}</span></span>
         <span className="text-[var(--text-secondary)]">{answered} answered</span>
       </div>
-      <ProgressBar value={answered / questions.length} label="Answered" />
+      <ProgressBar value={answered / questions.length} label="Answered" color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+      <Toast message={milestone} />
 
       <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Question navigator">
         {questions.map((x, i) => (
@@ -193,7 +197,7 @@ export function ClassicTest() {
         )}
       </div>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title="Submit your answers?">
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={answered === questions.length ? 'Nice — every question answered! 🎉' : 'Submit your answers?'}>
         <p className="text-sm text-[var(--text-secondary)]">
           You answered <strong className="text-[var(--text-primary)]">{answered}</strong> of {questions.length} questions.
           {answered < needed
@@ -202,7 +206,7 @@ export function ClassicTest() {
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirm(false)}>Keep going</Button>
-          <Button icon={CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>Submit &amp; see results</Button>
+          <Button icon={answered === questions.length ? PartyPopper : CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>Submit &amp; see results</Button>
         </div>
       </Modal>
     </div>
@@ -213,6 +217,54 @@ export function ClassicTest() {
 // Adaptive diagnostic
 // -------------------------------------------------------------
 const LEVELS = ['easy', 'medium', 'hard', 'advanced']
+
+/** A short "level up" message when the adaptive test moves to harder questions (it only does that after right answers). */
+function useLevelUp(level: string | undefined) {
+  const [msg, setMsg] = useState<string | null>(null)
+  const prev = useRef(level)
+  useEffect(() => {
+    const before = LEVELS.indexOf(prev.current ?? '')
+    prev.current = level
+    if (!level || before < 0 || LEVELS.indexOf(level) <= before) return
+    setMsg(`Level up! ⚡ On to ${level} questions — you’re doing well`)
+    const t = setTimeout(() => setMsg(null), 3000)
+    return () => clearTimeout(t)
+  }, [level])
+  return msg
+}
+
+const ANALYSING = [
+  'Checking every answer…',
+  'Finding the ideas you’ve already nailed…',
+  'Tracing tricky spots back to their roots…',
+  'Building your personal path forward…',
+]
+
+/** The wait while the report is built, with steps that move along so it never feels stuck. */
+function AnalysingSteps() {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setStep((s) => Math.min(s + 1, ANALYSING.length - 1)), 1800)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <>
+      <div className="relative mx-auto grid size-16 place-items-center">
+        <span className="absolute inset-0 animate-ping rounded-full bg-brand-400/20" />
+        <span className="grid size-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-lg shadow-brand-600/30"><Loader2 className="size-8 animate-spin" /></span>
+      </div>
+      <p className="mt-5 text-lg font-semibold">Great job finishing! 🎉</p>
+      <ul className="mx-auto mt-3 max-w-xs space-y-1.5 text-left text-sm" aria-live="polite">
+        {ANALYSING.map((text, i) => (
+          <li key={text} className={clsx('flex items-center gap-2 transition', i > step && 'opacity-30')}>
+            {i < step ? <CheckCheck className="size-4 shrink-0 text-[var(--status-good)]" /> : i === step ? <Loader2 className="size-4 shrink-0 animate-spin text-brand-500" /> : <span className="size-4 shrink-0" />}
+            {text}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 export function AdaptiveTest() {
   const { sessionId } = useParams()
@@ -226,6 +278,8 @@ export function AdaptiveTest() {
   const [actionError, setActionError] = useState<string | null>(null)
   const q = view?.question ?? null
   const timer = useQuestionTimer(q?.id ?? null)
+  const levelUp = useLevelUp(view?.progress.current_level)
+  const milestone = useMilestone(view?.progress.answered ?? 0, view?.progress.max_questions ?? 0)
 
   useEffect(() => {
     setSelected(null)
@@ -308,9 +362,7 @@ export function AdaptiveTest() {
           </>
         ) : (
           <>
-            <Loader2 className="mx-auto size-10 animate-spin text-brand-500" />
-            <p className="mt-4 text-lg font-semibold">Analysing your answers…</p>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">Mapping each response to its concept and building your recovery path.</p>
+            <AnalysingSteps />
           </>
         )}
       </Card>
@@ -332,7 +384,8 @@ export function AdaptiveTest() {
           <span className="text-xs capitalize text-[var(--text-secondary)]">{p.current_level}</span>
         </div>
       </div>
-      <ProgressBar value={p.answered / p.max_questions} label="Progress" />
+      <ProgressBar value={p.answered / p.max_questions} label="Progress" color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+      <Toast message={levelUp ?? milestone} />
 
       <Card className="mt-6 p-6 sm:p-8">
         <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} />

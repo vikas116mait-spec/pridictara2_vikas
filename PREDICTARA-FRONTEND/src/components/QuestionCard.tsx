@@ -75,17 +75,19 @@ export default function QuestionCard({
               disabled={disabled || Boolean(feedback)}
               onClick={() => onSelect(o.id)}
               className={clsx(
-                'group flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition',
+                'group flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition active:scale-[0.99]',
                 !feedback && isSel && 'border-brand-500 bg-brand-50 dark:bg-brand-900/25',
-                !feedback && !isSel && 'border-black/[0.07] hover:border-brand-300 hover:bg-black/[0.02] dark:border-white/10 dark:hover:bg-white/[0.03]',
+                !feedback && isSel && 'shadow-md shadow-brand-500/10',
+                !feedback && !isSel && 'border-black/[0.07] hover:-translate-y-0.5 hover:border-brand-300 hover:bg-black/[0.02] hover:shadow-sm dark:border-white/10 dark:hover:bg-white/[0.03]',
                 isRight && 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10',
                 isWrongSel && 'border-red-400 bg-red-50 dark:bg-red-500/10',
                 feedback && !isRight && !isWrongSel && 'border-black/[0.05] opacity-60 dark:border-white/5',
               )}
             >
-              <span className={clsx(
-                'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold',
-                isSel && !feedback ? 'bg-brand-600 text-white' : 'bg-black/[0.05] dark:bg-white/10',
+              <span key={isSel || isRight ? 'on' : 'off'} className={clsx(
+                'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold transition-colors',
+                (isSel || isRight) && 'animate-pop',
+                isSel && !feedback ? 'bg-gradient-to-br from-brand-500 to-violet-600 text-white' : isRight ? 'bg-emerald-500 text-white' : 'bg-black/[0.05] dark:bg-white/10',
               )}>{o.key}</span>
               <span className="flex-1">{o.text}</span>
               {isRight && <CheckCircle2 className="size-5 text-[var(--status-good)]" aria-label="Correct answer" />}

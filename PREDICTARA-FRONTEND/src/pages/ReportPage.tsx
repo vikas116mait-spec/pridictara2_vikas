@@ -1,9 +1,11 @@
 import clsx from 'clsx'
-import { BookOpenCheck, Camera, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, Route, Sparkles, TrendingUp, XCircle } from 'lucide-react'
-import { useState } from 'react'
+import { BookOpenCheck, Camera, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, PartyPopper, Route, Sparkles, Star, TrendingUp, XCircle } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { useTutor } from '../components/Tutor'
+import { ConfettiLayer } from '../components/fun'
+import { resultHeadline, useConfetti } from '../lib/fun'
 import { Alert, Button, Card, CardHeader, ErrorState, Markdown, MasteryBadge, PageHeader, Pill, ProgressBar, RiskBadge, Spinner, Textarea } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -32,6 +34,16 @@ export default function ReportPage() {
   const [retaking, setRetaking] = useState(false)
   const [openEvidence, setOpenEvidence] = useState<string | null>(null)
   const navigate = useNavigate()
+  const { pieces: confettiPieces, burst } = useConfetti()
+  const celebrated = useRef(false)
+
+  // Right after a student submits: a burst of confetti for a strong result or a measured improvement.
+  useEffect(() => {
+    if (!r || celebrated.current || !state?.result || user!.id !== r.student_id) return
+    celebrated.current = true
+    const improved = r.learning_impact.some((i) => !i.is_projected && i.mastery_after > i.mastery_before)
+    if ((r.evidence_summary?.accuracy ?? 0) >= 0.7 || improved) burst(130)
+  }, [r, state, user, burst])
 
   if (loading && !r) return <Spinner label="Loading report…" />
   if (error) return <ErrorState error={error} onRetry={reload} />
@@ -48,6 +60,9 @@ export default function ReportPage() {
   const graded = r.graded_items?.length ? r.graded_items : state?.result?.graded_items ?? []
   const isOwner = user!.id === r.student_id
   const stripTag = (p: string) => p.replace(/^\[[^\]]+\]\s*/, '')
+  const headline = resultHeadline(ev.accuracy ?? 0)
+  const strengths = r.diagnoses_matrix.filter((d) => d.status === 'mastered')
+  const improvedConcepts = r.learning_impact.filter((i) => !i.is_projected && i.mastery_after > i.mastery_before)
 
   async function retake() {
     if (!r?.retake) return
@@ -78,12 +93,24 @@ export default function ReportPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow={`${r.subject ?? 'Diagnostic'}${r.grade ? ` · ${r.grade}` : ''}`}
-        title={user!.id === r.student_id ? 'Your diagnostic results' : `${r.student_name}'s diagnostic`}
-        subtitle={`Completed ${dateTime(r.created_at)}`}
-        action={<div className="flex flex-wrap items-center gap-2"><RiskBadge level={r.risk_prediction?.overall_risk_level} />
+        title={isOwner ? headline.title : `${r.student_name}'s diagnostic`}
+        subtitle={isOwner ? <>{headline.sub} <span className="whitespace-nowrap text-xs">· Completed {dateTime(r.created_at)}</span></> : `Completed ${dateTime(r.created_at)}`}
+        action={<div className="flex flex-wrap items-center gap-2">{!isOwner && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
           {r.moderator_status === 'PENDING_REVIEW' ? <Pill><Hourglass className="mr-1 size-3" /> Awaiting teacher review</Pill>
             : r.moderator_status === 'APPROVED' ? <Pill><CheckCircle2 className="mr-1 size-3 text-[var(--status-good)]" /> Reviewed by teacher</Pill> : null}</div>}
       />
+
+      <ConfettiLayer pieces={confettiPieces} />
+
+      {isOwner && improvedConcepts.length > 0 && (
+        <div className="flex animate-pop items-center gap-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 p-5 text-white shadow-lg shadow-emerald-600/20">
+          <PartyPopper className="size-8 shrink-0" />
+          <div>
+            <p className="text-lg font-bold">You improved in {improvedConcepts.length} concept{improvedConcepts.length === 1 ? '' : 's'} since last time!</p>
+            <p className="text-sm text-white/90">{improvedConcepts.slice(0, 4).map((i) => `${i.concept_name} +${Math.round((i.mastery_after - i.mastery_before) * 100)}`).join(' · ')}</p>
+          </div>
+        </div>
+      )}
 
       {/* Score hero */}
       <Card className="grid items-center gap-6 p-6 md:grid-cols-[auto_1fr]">
@@ -123,6 +150,16 @@ export default function ReportPage() {
         </Card>
       )}
 
+      {isOwner && strengths.length > 0 && (
+        <Card className="flex flex-wrap items-center gap-3 border-amber-400/30 bg-gradient-to-r from-amber-50 to-transparent p-5 dark:from-amber-500/10">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-amber-400 to-orange-500 text-white"><Star className="size-5" /></span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">What you’ve nailed</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">{strengths.map((d) => <span key={d.concept_id} className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium shadow-sm dark:bg-white/10">⭐ {d.concept_name}</span>)}</div>
+          </div>
+        </Card>
+      )}
+
       {/* Diagnosis per concept */}
       <div>
         <h2 className="mb-3 text-lg font-semibold">Concept by concept</h2>
@@ -155,7 +192,7 @@ export default function ReportPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Recovery path */}
         <Card>
-          <CardHeader icon={Route} title="Your recovery path" subtitle="Foundations first, then the topics they unlock" />
+          <CardHeader icon={Route} title={isOwner ? 'Your path forward' : 'Recovery path'} subtitle={isOwner ? 'Step by step: foundations first, then the topics they unlock' : 'Foundations first, then the topics they unlock'} />
           <ol className="relative space-y-4 p-5 pt-4">
             {r.prescription.length === 0 && <p className="text-sm text-[var(--text-secondary)]">Nothing to fix — everything is mastered. 🎉</p>}
             {isOwner && r.retake && r.prescription.length > 0 && (

@@ -120,9 +120,11 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
         <Sparkles className="size-4" /> Ask Tutor
       </button>}
 
+      {/* The clipping layer keeps the closed drawer, parked off-screen, from widening the page on phones. */}
+      <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
       <aside
         className={clsx(
-          'fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-black/10 bg-[var(--surface-1)] shadow-2xl transition-[transform,visibility] duration-300 dark:border-white/10',
+          'pointer-events-auto absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-black/10 bg-[var(--surface-1)] shadow-2xl transition-[transform,visibility] duration-300 dark:border-white/10',
           isOpen ? 'visible translate-x-0' : 'invisible translate-x-full',
         )}
         aria-hidden={!isOpen}
@@ -196,6 +198,7 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
           </button>
         </form>
       </aside>
+      </div>
     </TutorContext.Provider>
   )
 }
