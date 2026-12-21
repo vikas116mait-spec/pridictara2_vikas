@@ -21,10 +21,11 @@ export function LanguageToggle({ className, onDark }: { className?: string; onDa
   const { chosen, setLang, canChoose } = useT()
   if (!canChoose) return null
   return (
-    <div className={clsx('inline-flex rounded-xl border p-0.5 text-sm', onDark ? 'border-white/30' : 'border-black/10 dark:border-white/15', className)} role="group" aria-label="Language / भाषा">
+    <div className={clsx('inline-flex rounded-xl p-1 text-sm', onDark ? 'bg-white/15 ring-1 ring-inset ring-white/20' : 'bg-surface-3', className)} role="group" aria-label="Language / भाषा">
       {([['en', 'English'], ['hi', 'हिंदी']] as const).map(([l, label]) => (
         <button key={l} type="button" lang={l} onClick={() => setLang(l)} aria-pressed={chosen === l}
-          className={clsx('rounded-lg px-3 py-1 font-medium transition', chosen === l ? 'bg-brand-600 text-white' : onDark ? 'text-white/85 hover:bg-white/10' : 'text-[var(--text-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]')}>
+          className={clsx('min-h-8 rounded-lg px-3 font-semibold transition',
+            chosen === l ? (onDark ? 'bg-white text-brand-700 shadow-sm' : 'bg-surface text-ink shadow-[0_1px_3px_rgb(15_23_42/0.12)] dark:bg-surface-2') : onDark ? 'text-white/85 hover:text-white' : 'text-muted hover:text-ink')}>
           {label}
         </button>
       ))}

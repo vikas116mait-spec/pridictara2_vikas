@@ -1,4 +1,3 @@
-import clsx from 'clsx'
 import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Upload, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Alert, Button, Card, CardHeader, PageHeader, Pill, StatTile } from '../../components/ui'
@@ -86,18 +85,18 @@ export default function ImportStudents() {
     <div>
       <PageHeader eyebrow="Admin" title="Add students from Excel" subtitle="Upload your school's student list. Accounts, classes and parent links are made in one go." />
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="p-5">
-          <p className="font-semibold">1. Fill in the template</p>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">One row per student. Only <strong>Student name</strong> and <strong>Grade</strong> are needed. Add a class name to put students in a class, and a parent email to make the parent's account too.</p>
-          <a href={TEMPLATE_URL} download><Button variant="secondary" className="mt-4" icon={Download}>Download the template (.xlsx)</Button></a>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="p-5 sm:p-6">
+          <p className="flex items-center gap-2.5 font-semibold"><span className="grid size-7 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">1</span> Fill in the template</p>
+          <p className="mt-1 text-sm text-muted">One row per student. Only <strong>Student name</strong> and <strong>Grade</strong> are needed. Add a class name to put students in a class, and a parent email to make the parent's account too.</p>
+          <a href={TEMPLATE_URL} download className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold shadow-card transition hover:bg-surface-2"><Download className="size-4" /> Download the template (.xlsx)</a>
         </Card>
-        <Card className="p-5">
-          <p className="font-semibold">2. Upload it</p>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">Excel (.xlsx) or CSV, up to 1000 students. Nothing is saved until you press <strong>Add</strong> after the check.</p>
+        <Card className="p-5 sm:p-6">
+          <p className="flex items-center gap-2.5 font-semibold"><span className="grid size-7 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">2</span> Upload it</p>
+          <p className="mt-1 text-sm text-muted">Excel (.xlsx) or CSV, up to 1000 students. Nothing is saved until you press <strong>Add</strong> after the check.</p>
           <input ref={input} type="file" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" className="hidden" onChange={(e) => { pick(e.target.files?.[0] ?? null); e.target.value = '' }} />
           <Button className="mt-4" icon={Upload} loading={busy && !check && !done} onClick={() => input.current?.click()}>{file ? 'Choose another file' : 'Choose a file'}</Button>
-          {file && <p className="mt-2 flex items-center gap-1.5 text-sm text-[var(--text-secondary)]"><FileSpreadsheet className="size-4" /> {file.name}</p>}
+          {file && <p className="mt-2 flex items-center gap-1.5 text-sm text-muted"><FileSpreadsheet className="size-4" /> {file.name}</p>}
         </Card>
       </div>
 
@@ -110,7 +109,7 @@ export default function ImportStudents() {
           ) : (
             <Alert tone={problems.length ? 'warning' : 'info'}>Checked {check!.summary.rows} row{check!.summary.rows === 1 ? '' : 's'}. {problems.length ? `${problems.length} need fixing and will be skipped; ` : ''}nothing has been saved yet.</Alert>
           )}
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             <StatTile icon={Users} label="New students" value={shown.summary.new_students} />
             <StatTile icon={CheckCircle2} tone="aqua" label="Already in Predictara" value={shown.summary.existing_students} sub="Reused, no duplicates" />
             <StatTile icon={Users} tone="violet" label="New parent accounts" value={shown.summary.new_parents} />
@@ -126,7 +125,7 @@ export default function ImportStudents() {
           {problems.length > 0 && (
             <Card>
               <CardHeader icon={AlertTriangle} title={`Rows to fix (${problems.length})`} subtitle="Fix these in the sheet and upload it again. Rows already added are not added twice." />
-              <ul className="divide-y divide-black/5 p-2 text-sm dark:divide-white/5">
+              <ul className="divide-y divide-line p-2 text-sm">
                 {problems.map((r) => <li key={r.row} className="px-3 py-2"><span className="font-medium">Row {r.row}{r.student_name ? `: ${r.student_name}` : ''}</span> <span className="text-[var(--status-critical)]">{r.errors.join('; ')}</span></li>)}
               </ul>
             </Card>
@@ -135,39 +134,39 @@ export default function ImportStudents() {
           <Card>
             <CardHeader icon={Users} title={done ? 'Added' : 'Ready to add'} subtitle={done ? 'Give each student their login and password, and each parent the family code (or their login if a parent email was given).' : 'What will happen for each row.'} />
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-secondary)]">
-                  <tr className="border-b border-black/5 dark:border-white/10">
+              <table className="w-full min-w-[44rem] text-sm">
+                <thead className="bg-surface-2 text-left text-xs uppercase tracking-wide text-muted">
+                  <tr className="border-b border-line">
                     <th className="px-5 py-2 font-medium">Row</th><th className="px-3 py-2 font-medium">Student</th><th className="px-3 py-2 font-medium">Grade</th><th className="px-3 py-2 font-medium">Class</th>
                     {done ? <><th className="px-3 py-2 font-medium">Login</th><th className="px-3 py-2 font-medium">Password</th><th className="px-3 py-2 font-medium">Family code</th><th className="px-3 py-2 font-medium">Parent</th></> : <><th className="px-3 py-2 font-medium">Student</th><th className="px-3 py-2 font-medium">Parent</th><th className="px-3 py-2 font-medium">Notes</th></>}
                   </tr>
                 </thead>
                 <tbody>
                   {good.slice(0, 300).map((r) => (
-                    <tr key={r.row} className="border-b border-black/5 last:border-0 dark:border-white/5">
-                      <td className="px-5 py-2 text-[var(--text-secondary)]">{r.row}</td>
+                    <tr key={r.row} className="border-b border-line last:border-0">
+                      <td className="px-5 py-2 text-muted">{r.row}</td>
                       <td className="px-3 py-2 font-medium">{r.student_name}</td>
                       <td className="px-3 py-2">{r.grade}{r.section ? `-${r.section}` : ''}</td>
                       <td className="px-3 py-2">{r.class_name ?? '—'}</td>
                       {done ? (
                         <>
                           <td className="px-3 py-2 font-mono text-xs">{r.login}</td>
-                          <td className="px-3 py-2 font-mono text-xs">{r.password ?? <span className="text-[var(--text-secondary)]">already had one</span>}</td>
+                          <td className="px-3 py-2 font-mono text-xs">{r.password ?? <span className="text-muted">already had one</span>}</td>
                           <td className="px-3 py-2 font-mono text-xs">{r.family_code}</td>
                           <td className="px-3 py-2 text-xs">{r.parent_login ? <>{r.parent_login}{r.parent_password && <span className="ml-1 font-mono">/ {r.parent_password}</span>}</> : '—'}</td>
                         </>
                       ) : (
                         <>
-                          <td className="px-3 py-2"><Pill className={clsx(r.student_status === 'new' && 'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-200')}>{r.student_status === 'new' ? 'New account' : 'Already here'}</Pill></td>
-                          <td className="px-3 py-2">{r.parent_email ? <Pill>{r.parent_status === 'new' ? 'New parent account' : 'Link existing parent'}</Pill> : <span className="text-xs text-[var(--text-secondary)]">Family code</span>}</td>
-                          <td className="px-3 py-2 text-xs text-[var(--text-secondary)]">{r.notes.join('; ')}</td>
+                          <td className="px-3 py-2"><Pill tone={r.student_status === 'new' ? 'brand' : 'neutral'}>{r.student_status === 'new' ? 'New account' : 'Already here'}</Pill></td>
+                          <td className="px-3 py-2">{r.parent_email ? <Pill>{r.parent_status === 'new' ? 'New parent account' : 'Link existing parent'}</Pill> : <span className="text-xs text-muted">Family code</span>}</td>
+                          <td className="px-3 py-2 text-xs text-muted">{r.notes.join('; ')}</td>
                         </>
                       )}
                     </tr>
                   ))}
                 </tbody>
               </table>
-              {good.length > 300 && <p className="px-5 py-3 text-sm text-[var(--text-secondary)]">…and {good.length - 300} more{done ? ' (all are in the download)' : ''}.</p>}
+              {good.length > 300 && <p className="px-5 py-3 text-sm text-muted">…and {good.length - 300} more{done ? ' (all are in the download)' : ''}.</p>}
             </div>
           </Card>
         </div>

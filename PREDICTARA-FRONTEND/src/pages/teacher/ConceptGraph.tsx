@@ -53,7 +53,7 @@ export default function ConceptGraph({ nodes, edges, selected, onSelect }: { nod
     return { pos, inside, width, height, outside }
   }, [nodes, edges])
 
-  if (!nodes.length) return <p className="p-5 text-sm text-[var(--text-secondary)]">No concepts in this chapter yet.</p>
+  if (!nodes.length) return <p className="p-5 text-sm text-muted">No concepts in this chapter yet.</p>
   const { pos, inside, width, height, outside } = layout
   const touches = (e: Edge) => selected != null && (e.source === selected || e.target === selected)
 
@@ -104,7 +104,7 @@ export default function ConceptGraph({ nodes, edges, selected, onSelect }: { nod
           })}
         </svg>
       </div>
-      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-black/5 px-5 py-3 text-xs text-[var(--text-secondary)] dark:border-white/10">
+      <p className="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-5 py-3 text-xs text-muted">
         <span>Left to right: learn first → learn later</span>
         <span>Solid arrow: prerequisite link</span>
         <span>Dashed line: other relationship</span>

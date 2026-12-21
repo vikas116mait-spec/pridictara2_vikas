@@ -61,14 +61,14 @@ export default function QuestionCard({
   return (
     <div className="animate-fade-up" key={question.id}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Pill>{question.concept_name}</Pill>
+        <Pill tone="brand" className="max-w-full"><span className="min-w-0 truncate" title={question.concept_name}>{question.concept_name}</span></Pill>
         <Pill>{CATEGORY_LABEL[question.category] ? t(CATEGORY_LABEL[question.category]) : question.category}</Pill>
         <Pill className="capitalize">{t(question.difficulty)}</Pill>
         {seconds !== undefined && (
-          <span className="tabular ml-auto flex items-center gap-1 text-sm text-[var(--text-secondary)]"><Clock className="size-4" /> {duration(seconds)}</span>
+          <span className="tabular ml-auto inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-2.5 py-0.5 text-xs font-semibold text-muted"><Clock className="size-3.5" /> {duration(seconds)}</span>
         )}
       </div>
-      <h2 className="text-xl font-semibold leading-relaxed">{cleanPrompt(question.prompt)}</h2>
+      <h2 className="text-lg font-semibold leading-relaxed sm:text-xl">{cleanPrompt(question.prompt)}</h2>
 
       <div className="mt-6 grid gap-3" role="radiogroup" aria-label={t('Answer options')}>
         {question.options.map((o) => {
@@ -78,28 +78,28 @@ export default function QuestionCard({
           return (
             <button
               key={o.id}
+              type="button"
               role="radio"
               aria-checked={isSel}
               disabled={disabled || Boolean(feedback)}
               onClick={() => onSelect(o.id)}
               className={clsx(
-                'group flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition active:scale-[0.99]',
-                !feedback && isSel && 'border-brand-500 bg-brand-50 dark:bg-brand-900/25',
-                !feedback && isSel && 'shadow-md shadow-brand-500/10',
-                !feedback && !isSel && 'border-black/[0.07] hover:-translate-y-0.5 hover:border-brand-300 hover:bg-black/[0.02] hover:shadow-sm dark:border-white/10 dark:hover:bg-white/[0.03]',
+                'group flex min-h-[3.75rem] items-center gap-3 rounded-2xl border-2 p-3 text-left text-[15px] leading-snug transition active:scale-[0.99] sm:gap-4 sm:p-4',
+                !feedback && isSel && 'border-brand-500 bg-brand-50 shadow-md shadow-brand-500/10 dark:bg-brand-500/15',
+                !feedback && !isSel && 'border-line bg-surface hover:border-brand-300 hover:bg-surface-2 dark:hover:border-brand-500/50',
                 isRight && 'border-emerald-500 bg-emerald-50 dark:bg-emerald-500/10',
                 isWrongSel && 'border-red-400 bg-red-50 dark:bg-red-500/10',
-                feedback && !isRight && !isWrongSel && 'border-black/[0.05] opacity-60 dark:border-white/5',
+                feedback && !isRight && !isWrongSel && 'border-line opacity-60',
               )}
             >
               <span key={isSel || isRight ? 'on' : 'off'} className={clsx(
-                'grid size-8 shrink-0 place-items-center rounded-lg text-sm font-semibold transition-colors',
+                'grid size-9 shrink-0 place-items-center rounded-xl text-sm font-bold transition-colors',
                 (isSel || isRight) && 'animate-pop',
-                isSel && !feedback ? 'bg-gradient-to-br from-brand-500 to-violet-600 text-white' : isRight ? 'bg-emerald-500 text-white' : 'bg-black/[0.05] dark:bg-white/10',
+                isSel && !feedback ? 'bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-sm' : isRight ? 'bg-emerald-500 text-white' : isWrongSel ? 'bg-red-500 text-white' : 'bg-surface-3 text-muted group-hover:text-ink',
               )}>{o.key}</span>
-              <span className="flex-1">{o.text}</span>
-              {isRight && <CheckCircle2 className="size-5 text-[var(--status-good)]" aria-label={t('Correct answer')} />}
-              {isWrongSel && <XCircle className="size-5 text-[var(--status-critical)]" aria-label={t('Your answer')} />}
+              <span className="min-w-0 flex-1">{o.text}</span>
+              {isRight && <CheckCircle2 className="size-5 shrink-0 text-[var(--status-good)]" aria-label={t('Correct answer')} />}
+              {isWrongSel && <XCircle className="size-5 shrink-0 text-[var(--status-critical)]" aria-label={t('Your answer')} />}
             </button>
           )
         })}
@@ -107,30 +107,33 @@ export default function QuestionCard({
 
       {allowUnsure && !feedback && (
         <button
+          type="button"
           role="radio"
           aria-checked={selected === UNSURE}
           disabled={disabled}
           onClick={() => onSelect(UNSURE)}
           className={clsx(
             'mt-3 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed p-3 text-left text-sm transition',
-            selected === UNSURE ? 'border-amber-400 bg-amber-50 font-medium dark:bg-amber-500/10' : 'border-black/10 text-[var(--text-secondary)] hover:border-amber-300 dark:border-white/15',
+            selected === UNSURE ? 'border-amber-400 bg-amber-50 font-semibold dark:bg-amber-500/10' : 'border-line-strong text-muted hover:border-amber-300',
           )}
         >
-          <CircleHelp className="size-5 shrink-0 text-amber-500" />
-          <span className="flex-1">{t("I'm not sure")}<span className="block text-xs font-normal text-[var(--text-secondary)]">{t('Better than guessing: it tells your teacher what to explain.')}</span></span>
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-500/15 dark:text-amber-300"><CircleHelp className="size-5" /></span>
+          <span className="flex-1">{t("I'm not sure")}<span className="block text-xs font-normal text-muted">{t('Better than guessing: it tells your teacher what to explain.')}</span></span>
         </button>
       )}
 
-      {showHint && (
-        <button
-          onClick={() => { onHint?.(); tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? t('Why is this the answer?') : t('Can I have a hint?') }) }}
-          className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300"
-        >
-          <Lightbulb className="size-4" /> {feedback ? t('Explain this to me') : t('Get a hint')}
-        </button>
-      )}
-      <p className="mt-2 hidden text-xs text-[var(--text-secondary)] sm:block">{t('Tip: press A–D or 1–4 to answer.')}</p>
-
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        {showHint && (
+          <button
+            type="button"
+            onClick={() => { onHint?.(); tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? t('Why is this the answer?') : t('Can I have a hint?') }) }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-amber-50 px-3.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20"
+          >
+            <Lightbulb className="size-4" /> {feedback ? t('Explain this to me') : t('Get a hint')}
+          </button>
+        )}
+        <p className="hidden text-xs text-muted sm:block">{t('Tip: press A–D or 1–4 to answer.')}</p>
+      </div>
     </div>
   )
 }

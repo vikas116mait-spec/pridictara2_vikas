@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { ArrowRight, BadgeCheck, CircleAlert, ExternalLink, GitBranch, Lightbulb, List, Network, Pencil, PlayCircle, Plus, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Button, Card, CardHeader, ErrorState, Input, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge } from '../../components/ui'
+import { Button, Card, CardHeader, ErrorState, FilterBar, Input, PageHeader, Pill, ProgressBar, Segmented, Select, Spinner, StatusBadge } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
 import { useApi } from '../../lib/hooks'
 import type { Chapter } from '../../lib/types'
@@ -85,40 +85,40 @@ export default function Curriculum() {
         action={<ChapterTools grade={grade} subject={subject} chapter={chapter} nextNumber={nextNumber} onChanged={(id) => { wanted.current = id ?? null; setSelected(null); refresh() }} />}
       />
       {verifyError && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{verifyError}</p>}
-      <div className="mb-6 flex flex-wrap items-end gap-3">
-        <div className="w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
-        <div className="w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option>Mathematics</option><option>Science</option></Select></div>
+      <FilterBar>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option>Mathematics</option><option>Science</option></Select></div>
         {stats.data && (
-          <div className="min-w-56 flex-1">
-            <p className="mb-1 text-sm"><span className="font-medium">{stats.data.completion_pct}%</span> <span className="text-[var(--text-secondary)]">of {stats.data.total_records} records verified</span></p>
+          <div className="col-span-2 rounded-xl bg-surface px-4 py-2.5 ring-1 ring-line sm:min-w-56 sm:flex-1">
+            <p className="mb-1.5 text-sm"><span className="font-semibold">{stats.data.completion_pct}%</span> <span className="text-muted">of {stats.data.total_records} records verified</span></p>
             <ProgressBar value={stats.data.completion_pct / 100} label="Verification progress" />
           </div>
         )}
-      </div>
+      </FilterBar>
 
-      <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-        <Card className="h-fit p-2">
-          {chapters.loading && !chapters.data ? <Spinner /> : chapters.data?.chapters.map((c) => {
-            const pctDone = stats.data?.chapters.find((s) => s.chapter_id === c.id)?.completion_pct ?? 0
-            return (
-              <button key={c.id} onClick={() => { setChapterId(c.id); setSelected(null) }} className={clsx('w-full rounded-xl px-3 py-2.5 text-left', chapterId === c.id ? 'bg-brand-50 dark:bg-brand-900/25' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}>
-                <p className="text-sm font-medium">{c.number}. {c.name}</p>
-                <p className="text-xs text-[var(--text-secondary)]">{c.concept_count} concepts · {c.question_count ?? 0} questions · {pctDone}% verified</p>
-              </button>
-            )
-          })}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {/* Chapters: a swipeable row on phones and tablets, a list that stays in view on desktop. */}
+        <Card className="h-fit p-2 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:overflow-y-auto">
+          {chapters.loading && !chapters.data ? <Spinner /> : (
+            <div className="no-scrollbar flex gap-1.5 overflow-x-auto lg:block lg:space-y-0.5 lg:overflow-visible">
+              {chapters.data?.chapters.map((c) => {
+                const pctDone = stats.data?.chapters.find((s) => s.chapter_id === c.id)?.completion_pct ?? 0
+                return (
+                  <button key={c.id} type="button" onClick={() => { setChapterId(c.id); setSelected(null) }} aria-current={chapterId === c.id ? 'true' : undefined}
+                    className={clsx('w-[min(15rem,72vw)] shrink-0 rounded-xl px-3 py-2.5 text-left transition lg:w-full', chapterId === c.id ? 'bg-brand-50 ring-1 ring-inset ring-brand-500/30 dark:bg-brand-500/15' : 'hover:bg-surface-2')}>
+                    <p className={clsx('truncate text-sm font-semibold lg:whitespace-normal', chapterId === c.id && 'text-brand-700 dark:text-brand-200')}>{c.number}. {c.name}</p>
+                    <p className="mt-0.5 text-xs text-muted">{c.concept_count} concepts · {c.question_count ?? 0} questions · {pctDone}% verified</p>
+                  </button>
+                )
+              })}
+            </div>
+          )}
         </Card>
 
         {graph.loading && !g ? <Spinner /> : g && chapterId && (
-          <div>
+          <div className="min-w-0">
           <ChapterContent key={chapterId} chapterId={chapterId} version={version} onChanged={refresh} />
-          <div className="mb-3 inline-flex rounded-xl border border-black/10 p-1 dark:border-white/15" role="tablist" aria-label="Concept view">
-            {([['graph', 'Graph', Network], ['list', 'List', List]] as const).map(([key, label, Icon]) => (
-              <button key={key} role="tab" aria-selected={view === key} onClick={() => setView(key)} className={clsx('flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm', view === key ? 'bg-brand-600 text-white' : 'text-[var(--text-secondary)]')}>
-                <Icon className="size-4" /> {label}
-              </button>
-            ))}
-          </div>
+          <Segmented className="mb-3" label="Concept view" value={view} onChange={setView} options={[{ value: 'graph', label: 'Graph', icon: Network }, { value: 'list', label: 'List', icon: List }]} />
           {view === 'graph' && (
             <Card className="mb-6">
               <CardHeader icon={Network} title="Concept graph" subtitle={`${g.concepts.length} concepts · ${g.edges.length} links · select a concept to see its details below`} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setConceptDialog('new')}>Add concept</Button>} />
@@ -129,14 +129,14 @@ export default function Curriculum() {
               />
             </Card>
           )}
-          <div className="grid gap-6 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
             <Card className={clsx(view === 'graph' && 'hidden')}>
               <CardHeader icon={Network} title="Concepts" subtitle={`${g.concepts.length} concepts · ${g.edges.length} links`} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setConceptDialog('new')}>Add concept</Button>} />
               <ul className="max-h-[560px] space-y-1 overflow-auto p-3">
                 {g.concepts.map((c) => (
                   <li key={c.id}>
-                    <button onClick={() => setSelected(c.id)} className={clsx('flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm', focus === c.id ? 'bg-brand-600 text-white' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}>
-                      <span><span className={clsx('mr-2 font-mono text-xs', focus === c.id ? 'text-white/70' : 'text-[var(--text-secondary)]')}>{c.id}</span>{c.name}</span>
+                    <button type="button" onClick={() => setSelected(c.id)} className={clsx('flex min-h-10 w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm transition', focus === c.id ? 'bg-brand-600 text-white' : 'hover:bg-surface-2')}>
+                      <span className="min-w-0"><span className={clsx('mr-2 font-mono text-xs', focus === c.id ? 'text-white/70' : 'text-muted')}>{c.id}</span>{c.name}</span>
                       {c.status === 'verified' && <BadgeCheck className={clsx('size-4 shrink-0', focus === c.id ? 'text-white' : 'text-[var(--status-good)]')} aria-label="Verified" />}
                     </button>
                   </li>
@@ -148,19 +148,19 @@ export default function Curriculum() {
               <Card className="h-fit animate-fade-up">
                 <div className="p-5">
                   <div className="flex items-start justify-between gap-3">
-                    <div><p className="font-mono text-xs text-[var(--text-secondary)]">{focusConcept.id}</p><p className="text-lg font-semibold">{focusConcept.name}</p></div>
+                    <div className="min-w-0"><p className="truncate font-mono text-xs text-muted">{focusConcept.id}</p><p className="text-lg font-semibold">{focusConcept.name}</p></div>
                     <StatusBadge {...(STATUS[focusConcept.status as keyof typeof STATUS] ?? STATUS.draft)} />
                   </div>
-                  {focusConcept.description && <p className="mt-2 text-sm text-[var(--text-secondary)]">{focusConcept.description}</p>}
-                  <div className="mt-3 flex gap-2">
-                    <button onClick={() => verify(focusConcept.id, 'verified')} className="text-xs font-medium text-brand-600 hover:underline dark:text-brand-300">Mark verified</button>
-                    <button onClick={() => verify(focusConcept.id, 'needs_revision')} className="text-xs font-medium text-[var(--text-secondary)] hover:underline">Flag for revision</button>
+                  {focusConcept.description && <p className="mt-2 text-sm text-muted">{focusConcept.description}</p>}
+                  <div className="-mx-2 mt-3 flex flex-wrap items-center gap-1">
+                    <button type="button" onClick={() => verify(focusConcept.id, 'verified')} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-brand-700 transition hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-500/15"><BadgeCheck className="size-3.5" /> Mark verified</button>
+                    <button type="button" onClick={() => verify(focusConcept.id, 'needs_revision')} className="inline-flex min-h-8 items-center rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-surface-3 hover:text-ink">Flag for revision</button>
                     <span className="flex-1" />
-                    <button onClick={() => setConceptDialog('edit')} className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:underline"><Pencil className="size-3" /> Edit</button>
-                    <button onClick={() => setConceptDialog('delete')} className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-secondary)] hover:underline"><Trash2 className="size-3" /> Delete</button>
+                    <button type="button" onClick={() => setConceptDialog('edit')} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-surface-3 hover:text-ink"><Pencil className="size-3" /> Edit</button>
+                    <button type="button" onClick={() => setConceptDialog('delete')} className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"><Trash2 className="size-3" /> Delete</button>
                   </div>
                 </div>
-                <div className="space-y-5 border-t border-black/5 p-5 dark:border-white/10">
+                <div className="space-y-5 border-t border-line p-5">
                   <Section icon={GitBranch} title="Builds on" empty="No prerequisites in this chapter">
                     {incoming.map(({ e, parts }) => <LinkRow key={e.id} label={nameOf(parts[0])} id={parts[0]} relation={e.relation} onClick={() => setSelected(parts[0])} onRemove={() => unlink(e.id)} />)}
                   </Section>
@@ -171,20 +171,20 @@ export default function Curriculum() {
                   <Section icon={PlayCircle} title="Videos and activities" empty="None attached. Add a link and it appears in this concept's learning module.">
                     {resources.map((res) => (
                       <div key={res.id} className="flex items-center gap-1">
-                        <a href={res.evidence_or_trigger} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-black/[0.06] px-3 py-2 text-sm hover:border-brand-400 dark:border-white/10">
+                        <a href={res.evidence_or_trigger} target="_blank" rel="noopener noreferrer" className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-sm hover:border-brand-400">
                           <span className="truncate">{res.name}</span>
-                          <span className="flex shrink-0 items-center gap-2"><Pill>{res.relation === 'activity' ? 'activity' : 'video'}</Pill><ExternalLink className="size-3.5 text-[var(--text-secondary)]" /></span>
+                          <span className="flex shrink-0 items-center gap-2"><Pill>{res.relation === 'activity' ? 'activity' : 'video'}</Pill><ExternalLink className="size-3.5 text-muted" /></span>
                         </a>
-                        <button onClick={() => unlink(res.id)} aria-label={`Remove ${res.name}`} title="Remove" className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"><X className="size-4" /></button>
+                        <button type="button" onClick={() => unlink(res.id)} aria-label={`Remove ${res.name}`} title="Remove" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><X className="size-4" /></button>
                       </div>
                     ))}
                   </Section>
                   <AddResource key={focusConcept.id} conceptId={focusConcept.id} onChanged={refresh} />
                   <Section icon={CircleAlert} title="Common misconceptions" empty="None recorded">
                     {misconceptions.map((m) => (
-                      <div key={m.id} className="rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+                      <div key={m.id} className="rounded-xl bg-surface-2 p-3 text-sm">
                         <p className="font-medium">{m.name}</p>
-                        {m.evidence_or_trigger && <p className="mt-1 text-xs text-[var(--text-secondary)]"><Lightbulb className="mr-1 inline size-3" />{m.evidence_or_trigger}</p>}
+                        {m.evidence_or_trigger && <p className="mt-1 text-xs text-muted"><Lightbulb className="mr-1 inline size-3" />{m.evidence_or_trigger}</p>}
                       </div>
                     ))}
                   </Section>
@@ -206,8 +206,8 @@ export default function Curriculum() {
 function Section({ icon: Icon, title, empty, children }: { icon: typeof Network; title: string; empty: string; children: React.ReactNode[] }) {
   return (
     <div>
-      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]"><Icon className="size-3.5" /> {title}</p>
-      {children.length ? <div className="space-y-1.5">{children}</div> : <p className="text-sm text-[var(--text-secondary)]">{empty}</p>}
+      <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted"><Icon className="size-3.5" /> {title}</p>
+      {children.length ? <div className="space-y-1.5">{children}</div> : <p className="text-sm text-muted">{empty}</p>}
     </div>
   )
 }
@@ -215,11 +215,11 @@ function Section({ icon: Icon, title, empty, children }: { icon: typeof Network;
 function LinkRow({ label, id, relation, onClick, onRemove }: { label: string; id: string; relation: string; onClick: () => void; onRemove: () => void }) {
   return (
     <div className="flex items-center gap-1">
-      <button onClick={onClick} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-black/[0.06] px-3 py-2 text-left text-sm hover:border-brand-400 dark:border-white/10">
-        <span><span className="mr-2 font-mono text-xs text-[var(--text-secondary)]">{id}</span>{label}</span>
-        <Pill>{relation.replace(/_/g, ' ')}</Pill>
+      <button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-xl border border-line px-3 py-2 text-left text-sm transition hover:border-brand-400">
+        <span className="min-w-0"><span className="mr-2 font-mono text-xs text-muted">{id}</span>{label}</span>
+        <Pill className="shrink-0">{relation.replace(/_/g, ' ')}</Pill>
       </button>
-      <button onClick={onRemove} aria-label={`Remove link with ${label}`} title="Remove this link" className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/[0.05] dark:hover:bg-white/[0.08]"><X className="size-4" /></button>
+      <button type="button" onClick={onRemove} aria-label={`Remove link with ${label}`} title="Remove this link" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><X className="size-4" /></button>
     </div>
   )
 }
@@ -247,7 +247,7 @@ function AddResource({ conceptId, onChanged }: { conceptId: string; onChanged: (
   }
   return (
     <div className="-mt-2">
-      <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto_auto] sm:items-end">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto_auto] sm:items-end">
         <Input aria-label="Title" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
         <Input aria-label="Link" placeholder="https://…" value={url} onChange={(e) => setUrl(e.target.value)} maxLength={500} />
         <Select aria-label="Type" value={kind} onChange={(e) => setKind(e.target.value)}><option value="video">Video</option><option value="activity">Activity</option></Select>

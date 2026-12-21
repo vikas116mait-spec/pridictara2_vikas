@@ -1,8 +1,8 @@
 import clsx from 'clsx'
-import { Gauge, HeartHandshake, ListChecks, Zap } from 'lucide-react'
+import { Check, ChevronDown, Gauge, HeartHandshake, ListChecks, Zap } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Alert, Button, Card, PageHeader, Select, Textarea } from '../components/ui'
+import { Alert, Button, Card, IconChip, PageHeader, Segmented, Select, Textarea } from '../components/ui'
 import { ApiError, get, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useApi } from '../lib/hooks'
@@ -77,13 +77,12 @@ export default function StartDiagnostic() {
     <div className="mx-auto max-w-2xl">
       <PageHeader eyebrow={t('Skill check')} title={t('Which chapter do you want to check?')} subtitle={t("We'll find out what you already know and what to learn next.")} />
 
-      <div className="mb-5 flex items-start gap-3 rounded-2xl bg-emerald-50 p-4 text-sm text-emerald-900 animate-fade-up dark:bg-emerald-500/10 dark:text-emerald-100">
-        <HeartHandshake className="mt-0.5 size-5 shrink-0" />
-        <p><strong>{t('This is not an exam.')}</strong> {t('No marks, no pass or fail. Take your time. A wrong answer is useful: it shows us exactly how to help.')}</p>
+      <div className="mb-5 animate-fade-up">
+        <Alert tone="success" icon={HeartHandshake}><strong>{t('This is not an exam.')}</strong> {t('No marks, no pass or fail. Take your time. A wrong answer is useful: it shows us exactly how to help.')}</Alert>
       </div>
 
-      <Card className="space-y-5 p-6 animate-fade-up">
-        <div className={clsx('grid gap-3', subjects.length > 1 && 'grid-cols-2')}>
+      <Card className="space-y-5 p-5 animate-fade-up sm:p-6">
+        <div className={clsx('grid grid-cols-1 gap-3', subjects.length > 1 && 'min-[420px]:grid-cols-2')}>
           <Select label={t('Class')} value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
             {(classes.data?.classes ?? [{ class_level: 6, label: 'Grade 6' }]).map((c) => <option key={c.class_level} value={c.class_level}>{c.label}</option>)}
           </Select>
@@ -97,22 +96,25 @@ export default function StartDiagnostic() {
         <Select label={t('Chapter')} value={chapterId} onChange={(e) => setChapterId(e.target.value)} disabled={!options.data}>
           {options.data?.chapters.map((c) => <option key={c.id} value={c.id}>{t('Ch {n}: {name}', { n: c.number, name: c.name })}</option>)}
         </Select>
-        {optionsReady && options.data?.chapters.length === 0 && <p className="-mt-2 text-sm text-[var(--text-secondary)]">{t('No chapters have been added for this class and subject yet.')}</p>}
+        {optionsReady && options.data?.chapters.length === 0 && <p className="-mt-2 text-sm text-muted">{t('No chapters have been added for this class and subject yet.')}</p>}
 
-        <details className="group rounded-xl border border-black/[0.06] dark:border-white/10" open={extrasChosen || undefined}>
-          <summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-            {t('More choices')} <span className="text-xs font-normal text-[var(--text-secondary)]">{extrasChosen ? t('changed') : t('optional')}</span>
+        <details className="group rounded-2xl border border-line bg-surface-2/60" open={extrasChosen || undefined}>
+          <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{t('More choices')}</span>
+            <span className="text-xs font-medium text-muted">{extrasChosen ? t('changed') : t('optional')}</span>
+            <ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" />
           </summary>
-          <div className="space-y-5 border-t border-black/5 p-4 dark:border-white/10">
+          <div className="space-y-5 border-t border-line p-4">
             <div>
               <p className="mb-2 text-sm font-medium">{t('What to check')}</p>
-              <div className="inline-flex rounded-xl border border-black/10 p-1 dark:border-white/15">
-                {(['chapter', 'concept'] as const).map((sc) => (
-                  <button key={sc} onClick={() => setScope(sc)} aria-pressed={scope === sc} className={clsx('rounded-lg px-4 py-1.5 text-sm', scope === sc ? 'bg-brand-600 text-white' : 'text-[var(--text-secondary)]')}>
-                    {sc === 'chapter' ? t('The whole chapter') : t('Just one topic')}
-                  </button>
-                ))}
-              </div>
+              <Segmented
+                kind="choice"
+                fullWidth
+                label={t('What to check')}
+                value={scope}
+                onChange={setScope}
+                options={[{ value: 'chapter', label: t('The whole chapter') }, { value: 'concept', label: t('Just one topic') }]}
+              />
               {scope === 'concept' && (
                 <div className="mt-3">
                   <Select label={t('Topic')} value={topicId} onChange={(e) => setConceptId(e.target.value)} disabled={!options.data || topics.length === 0}>
@@ -125,7 +127,7 @@ export default function StartDiagnostic() {
 
             <div>
               <p className="mb-2 text-sm font-medium">{t('How to answer')}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FormatCard current={format} onPick={setFormat} value="full" icon={ListChecks} title={t('All questions together')} badge={t('Usual')} desc={t('See every question. You can go back and change answers.')} />
                 <FormatCard current={format} onPick={setFormat} value="adaptive" icon={Gauge} title={t('One at a time')} desc={t('Questions get easier or harder as you answer.')} />
               </div>
@@ -143,9 +145,9 @@ export default function StartDiagnostic() {
         </details>
 
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="space-y-2 pt-1">
+        <div className="space-y-2.5 pt-1">
           <Button size="lg" className="w-full justify-center" icon={Zap} onClick={start} loading={busy} disabled={!canStart}>{t('Start my skill check')}</Button>
-          <p className="text-center text-sm text-[var(--text-secondary)]" aria-live="polite">{busy ? t('Getting your questions ready. This can take up to a minute.') : t('Up to 20 questions · no timer · you can stop and come back')}</p>
+          <p className="text-center text-sm text-muted" aria-live="polite">{busy ? t('Getting your questions ready. This can take up to a minute.') : t('Up to 20 questions · no timer · you can stop and come back')}</p>
         </div>
       </Card>
     </div>
@@ -159,17 +161,25 @@ function FormatCard({ value, current, onPick, icon: Icon, title, desc, badge }: 
   const active = current === value
   return (
     <button
+      type="button"
       onClick={() => onPick(value)}
       aria-pressed={active}
       className={clsx(
-        'relative rounded-2xl border-2 p-5 text-left transition',
-        active ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-900/20' : 'border-black/[0.06] hover:border-black/15 dark:border-white/10',
+        'relative flex items-start gap-3 rounded-2xl border-2 bg-surface p-4 text-left transition sm:flex-col sm:gap-0 sm:p-5',
+        active ? 'border-brand-500 shadow-md shadow-brand-500/10' : 'border-line hover:border-line-strong',
       )}
     >
-      {badge && <span className="absolute right-3 top-3 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white">{badge}</span>}
-      <Icon className="size-6 text-brand-600 dark:text-brand-300" />
-      <p className="mt-3 font-semibold">{title}</p>
-      <p className="mt-1 text-sm text-[var(--text-secondary)]">{desc}</p>
+      <IconChip icon={Icon} tone={active ? 'brand' : 'violet'} />
+      <span className="min-w-0 flex-1 pr-6 sm:mt-3 sm:pr-0">
+        <span className="flex flex-wrap items-center gap-2 font-semibold">
+          {title}
+          {badge && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700 dark:bg-brand-500/15 dark:text-brand-200">{badge}</span>}
+        </span>
+        <span className="mt-1 block text-sm text-muted">{desc}</span>
+      </span>
+      <span aria-hidden className={clsx('absolute right-3 top-3 grid size-5 place-items-center rounded-full transition', active ? 'scale-100 bg-brand-600 text-white' : 'scale-0')}>
+        <Check className="size-3.5" strokeWidth={3} />
+      </span>
     </button>
   )
 }

@@ -51,21 +51,21 @@ function StudentLoop({ f, onChange }: { f: FollowupDetail; onChange: (f: Followu
   if (loop.stage === 'done') {
     const outcome = f.summary?.outcome ? OUTCOME[f.summary.outcome] : null
     return (
-      <Card className="p-6 text-center">
-        <PartyPopper className="mx-auto size-10 text-amber-500" />
-        <p className="mt-2 text-lg font-semibold">{t('All done. Well worked!')}</p>
-        {outcome && <p className="mt-1 text-[var(--text-secondary)]">{t(outcome.text)}</p>}
-        <Link to="/student" className="mt-4 inline-block"><Button>{t('Back to home')}</Button></Link>
+      <Card className="px-6 py-10 text-center">
+        <span className="mx-auto grid size-16 animate-pop place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-lg shadow-orange-500/25"><PartyPopper className="size-8" /></span>
+        <p className="mt-4 text-xl font-bold">{t('All done. Well worked!')}</p>
+        {outcome && <p className="mx-auto mt-1 max-w-md text-muted">{t(outcome.text)}</p>}
+        <Link to="/student" className="mt-6 inline-block"><Button size="lg">{t('Back to home')}</Button></Link>
       </Card>
     )
   }
   if (loop.stage === 'recheck' && !loop.recheck_open) {
     return (
-      <Card className="p-6 text-center">
-        <Hourglass className="mx-auto size-10 text-brand-500" />
-        <p className="mt-2 text-lg font-semibold">{t('See you in a week')}</p>
-        <p className="mt-1 text-[var(--text-secondary)]">{t('One more question on {date}, to see what you remember. Nothing to do until then.', { date: dateShort(loop.recheck_due_at) })}</p>
-        <Link to="/student" className="mt-4 inline-block"><Button variant="secondary">{t('Back to home')}</Button></Link>
+      <Card className="px-6 py-10 text-center">
+        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-lg shadow-brand-600/25"><Hourglass className="size-8" /></span>
+        <p className="mt-4 text-xl font-bold">{t('See you in a week')}</p>
+        <p className="mx-auto mt-1 max-w-md text-muted">{t('One more question on {date}, to see what you remember. Nothing to do until then.', { date: dateShort(loop.recheck_due_at) })}</p>
+        <Link to="/student" className="mt-6 inline-block"><Button variant="secondary" size="lg">{t('Back to home')}</Button></Link>
       </Card>
     )
   }
@@ -86,14 +86,14 @@ function StudentLoop({ f, onChange }: { f: FollowupDetail; onChange: (f: Followu
 function Example({ example }: { example: NonNullable<LoopStage['example']> }) {
   const { t } = useT()
   return (
-    <div className="rounded-2xl bg-brand-50 p-4 dark:bg-brand-500/10">
+    <div className="rounded-2xl border border-brand-500/15 bg-brand-50/70 p-4 dark:bg-brand-500/10 sm:p-5">
       <p className="mb-3 font-semibold">{example.title}</p>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         {example.figure && <Figure {...example.figure} />}
-        <ol className="list-decimal space-y-1.5 pl-5 text-sm">{example.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+        <ol className="min-w-0 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">{example.steps.map((s) => <li key={s}>{s}</li>)}</ol>
       </div>
-      <p className="mt-3 flex gap-2 rounded-xl bg-[var(--surface-1)] p-3 text-sm font-medium"><Lightbulb className="size-4 shrink-0 text-amber-500" />{example.tip}</p>
-      <p className="mt-2 text-xs text-[var(--text-secondary)]">{t('Orange line: the perimeter (around). Squares: the area (cover).')}</p>
+      <p className="mt-3 flex gap-2 rounded-xl bg-surface p-3 text-sm font-medium shadow-card"><Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-500" />{example.tip}</p>
+      <p className="mt-2 text-xs text-muted">{t('Orange line: the perimeter (around). Squares: the area (cover).')}</p>
     </div>
   )
 }
@@ -104,7 +104,7 @@ function Figure({ length, breadth, unit }: { length: number; breadth: number; un
   const w = length * s
   const h = breadth * s
   return (
-    <svg width={w + 40} height={h + 40} viewBox={`-20 -20 ${w + 40} ${h + 40}`} role="img" aria-label={`${length} ${unit} × ${breadth} ${unit}`} className="shrink-0">
+    <svg width={w + 40} height={h + 40} viewBox={`-20 -20 ${w + 40} ${h + 40}`} role="img" aria-label={`${length} ${unit} × ${breadth} ${unit}`} className="h-auto max-w-full shrink-0">
       {Array.from({ length: length * breadth }, (_, n) => (
         <rect key={n} x={(n % length) * s} y={Math.floor(n / length) * s} width={s} height={s} fill="var(--series-1)" fillOpacity={0.18} stroke="var(--series-1)" strokeOpacity={0.5} />
       ))}
@@ -144,35 +144,35 @@ function AnswerForm({ f, item, stage, onChange }: { f: FollowupDetail; item: Loo
 
   const tried = new Set(item.answer?.tries ?? [])
   return (
-    <div className="rounded-2xl border border-brand-500/40 p-4">
-      <p className="font-medium">{item.prompt}</p>
+    <div className="rounded-2xl border-2 border-brand-500/30 bg-surface p-4 sm:p-5">
+      <p className="text-[15px] font-semibold leading-relaxed">{item.prompt}</p>
       {item.kind === 'choice' ? (
         <>
-          {item.cue && <Alert tone="warning">{item.cue}</Alert>}
-          <div className="mt-3 grid gap-2 sm:grid-cols-2" role="radiogroup">
+          {item.cue && <div className="mt-3"><Alert tone="warning">{item.cue}</Alert></div>}
+          <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={t('Answer options')}>
             {item.options!.map((o, n) => (
               <button key={o.id} type="button" role="radio" aria-checked={choice === o.id} disabled={tried.has(o.id)}
                 onClick={() => setChoice(o.id)}
-                className={clsx('flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors disabled:opacity-40',
-                  choice === o.id ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/15' : 'border-black/10 hover:border-brand-400 dark:border-white/15')}>
-                <span className="grid size-6 shrink-0 place-items-center rounded-lg bg-black/[0.05] text-xs font-bold dark:bg-white/10">{'ABCD'[n]}</span>
-                {o.text}
+                className={clsx('flex min-h-12 items-center gap-3 rounded-xl border-2 px-3 py-2.5 text-left text-[15px] leading-snug transition disabled:opacity-40',
+                  choice === o.id ? 'border-brand-500 bg-brand-50 shadow-md shadow-brand-500/10 dark:bg-brand-500/15' : 'border-line hover:border-brand-300 hover:bg-surface-2')}>
+                <span className={clsx('grid size-8 shrink-0 place-items-center rounded-lg text-xs font-bold transition-colors', choice === o.id ? 'bg-gradient-to-br from-brand-500 to-violet-600 text-white' : 'bg-surface-3 text-muted')}>{'ABCD'[n]}</span>
+                <span className="min-w-0 flex-1">{o.text}</span>
               </button>
             ))}
           </div>
           {item.explain && firstTry && (
             <Textarea className="mt-3" label={item.explain_prompt ?? t('How did you decide?')} rows={2} maxLength={600} value={explanation} onChange={(e) => setExplanation(e.target.value)} placeholder={t('In your own words (optional)')} />
           )}
-          {stage.id === 'teach' && item.hint && hintOpen && <p className="mt-3 flex gap-2 text-sm"><Lightbulb className="size-4 shrink-0 text-amber-500" />{item.hint}</p>}
+          {stage.id === 'teach' && item.hint && hintOpen && <p className="mt-3 flex gap-2 rounded-xl bg-amber-50 p-3 text-sm animate-fade-in dark:bg-amber-500/10"><Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-500" />{item.hint}</p>}
         </>
       ) : (
         <Textarea className="mt-3" rows={3} maxLength={600} value={text} onChange={(e) => setText(e.target.value)} placeholder={t('Write a few words')} />
       )}
       {error && <p className="mt-2 text-sm text-[var(--status-critical)]">{error}</p>}
-      <div className="mt-4 flex flex-wrap items-center gap-4">
-        <Button icon={Send} loading={busy} disabled={item.kind === 'choice' ? !choice : text.trim().length < 3} onClick={submit}>{t('Submit')}</Button>
+      <div className="mt-5 flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center">
+        <Button size="lg" icon={Send} className="w-full sm:w-auto" loading={busy} disabled={item.kind === 'choice' ? !choice : text.trim().length < 3} onClick={submit}>{t('Submit')}</Button>
         {stage.id === 'teach' && item.hint && !hintOpen && (
-          <button type="button" className="inline-flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-300" onClick={() => setHintOpen(true)}><Lightbulb className="size-4" />{t('Show a hint')}</button>
+          <button type="button" className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-amber-50 px-3.5 text-sm font-semibold text-amber-800 transition hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-200 dark:hover:bg-amber-500/20" onClick={() => setHintOpen(true)}><Lightbulb className="size-4" />{t('Show a hint')}</button>
         )}
       </div>
     </div>
@@ -184,27 +184,27 @@ function AnsweredItem({ item, staff = false, lesson = false }: { item: LoopItem;
   const a = item.answer
   const text = (id?: string | null) => item.options?.find((o) => o.id === id)?.text ?? '—'
   return (
-    <div className="rounded-2xl border border-black/[0.06] p-4 text-sm dark:border-white/10">
+    <div className="rounded-2xl border border-line bg-surface-2/60 p-4 text-sm">
       <p className="font-medium">{item.prompt}</p>
       {item.kind === 'text' ? <p className="mt-2 italic">“{a?.text ?? '—'}”</p> : !a ? (
-        <p className="mt-2 text-[var(--text-secondary)]">{t('Not answered yet')}</p>
+        <p className="mt-2 text-muted">{t('Not answered yet')}</p>
       ) : (
         <div className="mt-2 space-y-1">
           {(a.tries ?? []).map((id, n) => {
             const right = id === item.correct_option_id
             return (
               <p key={`${id}-${n}`} className="flex items-center gap-2">
-                {right ? <CheckCircle2 className="size-4 text-[var(--status-good)]" /> : <XCircle className="size-4 text-[var(--status-critical)]" />}
-                {(a.tries?.length ?? 0) > 1 && <span className="text-[var(--text-secondary)]">{t('Try {n}', { n: n + 1 })}:</span>}
+                {right ? <CheckCircle2 className="size-4 shrink-0 text-[var(--status-good)]" aria-label={t('Right')} /> : <XCircle className="size-4 shrink-0 text-[var(--status-critical)]" aria-label={t('Not yet')} />}
+                {(a.tries?.length ?? 0) > 1 && <span className="text-muted">{t('Try {n}', { n: n + 1 })}:</span>}
                 {text(id)}
-                {staff && !right && item.fails?.[id]?.length ? <span className="text-xs text-[var(--text-secondary)]">({item.fails[id].join(', ')})</span> : null}
+                {staff && !right && item.fails?.[id]?.length ? <span className="text-xs text-muted">({item.fails[id].join(', ')})</span> : null}
               </p>
             )
           })}
-          {!a.correct && item.correct_option_id && <p className="text-[var(--text-secondary)]">{t('Right answer')}: {text(item.correct_option_id)}</p>}
-          {item.solution && <p className="text-[var(--text-secondary)]">{item.solution}</p>}
+          {!a.correct && item.correct_option_id && <p className="text-muted">{t('Right answer')}: {text(item.correct_option_id)}</p>}
+          {item.solution && <p className="text-muted">{item.solution}</p>}
           {a.explanation && <p className="italic">“{a.explanation}”</p>}
-          {staff && lesson && a.help && <p className="text-xs text-[var(--text-secondary)]">{t(HELP[a.help] ?? a.help)}</p>}
+          {staff && lesson && a.help && <p className="text-xs text-muted">{t(HELP[a.help] ?? a.help)}</p>}
         </div>
       )}
     </div>
@@ -248,7 +248,7 @@ function StaffReview({ f, onChange }: { f: FollowupDetail; onChange: (f: Followu
 
       <Card>
         <CardHeader title={t('Your review')} subtitle={t('The rubric fills itself in from the answers; change it if the working shows otherwise.')} />
-        <div className="grid gap-5 p-5 pt-3 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 p-5 pt-3 md:grid-cols-2">
           <div className="space-y-3 text-sm">
             {(['verify', 'apply', 'recheck'] as const).map((k) => s?.[k] && (
               <div key={k}>
@@ -262,8 +262,8 @@ function StaffReview({ f, onChange }: { f: FollowupDetail; onChange: (f: Followu
             <fieldset className="space-y-1.5 text-sm">
               <legend className="mb-1 font-medium">{t('Rubric (your judgement)')}</legend>
               {loop.rubric.map((r) => (
-                <label key={r.id} className="flex items-start gap-2">
-                  <input type="checkbox" className="mt-0.5" checked={!!rubric[r.id]} onChange={(e) => setRubric({ ...rubric, [r.id]: e.target.checked })} />
+                <label key={r.id} className="flex cursor-pointer items-start gap-2.5 rounded-lg py-1">
+                  <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-brand-600" checked={!!rubric[r.id]} onChange={(e) => setRubric({ ...rubric, [r.id]: e.target.checked })} />
                   {r.label}
                 </label>
               ))}
@@ -291,7 +291,7 @@ function StaffReview({ f, onChange }: { f: FollowupDetail; onChange: (f: Followu
           <CardHeader title={st.title} action={st.skipped ? <StatusBadge status="neutral" label={t('Skipped: no mix-up')} /> : undefined} />
           <div className="space-y-3 p-5 pt-3">
             {st.id === 'recheck' && loop.stage === 'recheck' && !loop.recheck_open && (
-              <p className="text-sm text-[var(--text-secondary)]">{t('Opens {date}.', { date: dateShort(loop.recheck_due_at) })}</p>
+              <p className="text-sm text-muted">{t('Opens {date}.', { date: dateShort(loop.recheck_due_at) })}</p>
             )}
             {!st.skipped && st.items.map((item) => <AnsweredItem key={item.id} item={item} staff lesson={st.id === 'teach'} />)}
           </div>
@@ -305,7 +305,7 @@ function ParentView({ f }: { f: FollowupDetail }) {
   const { t } = useT()
   const outcome = f.summary?.outcome ? OUTCOME[f.summary.outcome] : null
   return (
-    <Card className="space-y-2 p-5 text-sm">
+    <Card className="space-y-2 p-5 text-sm leading-relaxed">
       <p>{t('Your child is doing a short follow-up set by the teacher: a check, a lesson if needed, work alone and a recheck a week later.')}</p>
       {f.summary?.reflection && <p>{t('Their tip')}: <span className="italic">“{f.summary.reflection}”</span></p>}
       {outcome && <p className="font-medium">{t(outcome.text)}</p>}

@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { ArrowLeft, ArrowRight, Check, CircleCheck, FilePlus2, Flag, ListChecks, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Button, Card, CardHeader, Input, Modal, Pill, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
+import { Alert, Button, Card, CardHeader, Input, Modal, ModalActions, Pill, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
 import { del, post, put } from '../../lib/api'
 import { useApi } from '../../lib/hooks'
 import type { Chapter } from '../../lib/types'
@@ -46,10 +46,10 @@ function FormError({ error }: { error: string | null }) {
 
 function Actions({ onCancel, saving, label = 'Save', danger }: { onCancel: () => void; saving: boolean; label?: string; danger?: boolean }) {
   return (
-    <div className="flex justify-end gap-2 pt-2">
-      <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+    <ModalActions className="mt-2">
+      <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
       <Button type="submit" variant={danger ? 'danger' : 'primary'} loading={saving}>{label}</Button>
-    </div>
+    </ModalActions>
   )
 }
 
@@ -145,7 +145,7 @@ function DeleteChapter({ chapter, onClose, onSaved }: { chapter: Chapter; onClos
     <Modal open onClose={onClose} title="Delete this chapter?">
       <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => del(`/curriculum/chapter/${chapter.id}`)) }}>
         <p className="text-sm">“{chapter.name}” will be removed together with its concepts, links and questions. This cannot be undone.</p>
-        <p className="text-sm text-[var(--text-secondary)]">A chapter that students have already been tested on cannot be deleted.</p>
+        <p className="text-sm text-muted">A chapter that students have already been tested on cannot be deleted.</p>
         <FormError error={error} />
         <Actions onCancel={onClose} saving={saving} label="Delete chapter" danger />
       </form>
@@ -178,17 +178,17 @@ export function ConceptDialog({ chapterId, concept, others, onClose, onSaved }: 
         {!concept && others.length > 0 && (
           <fieldset>
             <legend className="mb-1 text-sm font-medium">Builds on (optional)</legend>
-            <div className="max-h-36 space-y-1 overflow-auto rounded-xl border border-black/10 p-2 dark:border-white/15">
+            <div className="max-h-36 space-y-1 overflow-auto rounded-xl border border-line-strong p-2">
               {others.map((o) => (
                 <label key={o.id} className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={prereqs.includes(o.id)} onChange={(e) => setPrereqs(e.target.checked ? [...prereqs, o.id] : prereqs.filter((p) => p !== o.id))} />
-                  <span className="font-mono text-xs text-[var(--text-secondary)]">{o.id}</span> {o.name}
+                  <span className="font-mono text-xs text-muted">{o.id}</span> {o.name}
                 </label>
               ))}
             </div>
           </fieldset>
         )}
-        {concept && <p className="text-xs text-[var(--text-secondary)]">Saving marks this concept as verified by you.</p>}
+        {concept && <p className="text-xs text-muted">Saving marks this concept as verified by you.</p>}
         <FormError error={error} />
         <Actions onCancel={onClose} saving={saving} label={concept ? 'Save' : 'Add concept'} />
       </form>
@@ -330,7 +330,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
             {c.uses_placeholders ? <Flag className="size-4 text-[var(--status-serious)]" /> : <CircleCheck className="size-4 text-[var(--status-good)]" />}
             {c.uses_placeholders ? 'Not enough approved questions for a test yet' : 'Ready: tests on this chapter use real questions'}
           </p>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
+          <p className="mt-1 text-sm text-muted">
             {c.usable_test_questions} real test question{c.usable_test_questions === 1 ? '' : 's'} across {c.concepts.length} concept{c.concepts.length === 1 ? '' : 's'}.
             {c.uses_placeholders && ` Students can take a test on this chapter once it has ${c.min_real_questions} approved questions (aim for at least 2 per concept). Only real questions are ever used; when AI is on it can write some for each test.`}
             {waiting > 0 && ` ${waiting} question${waiting === 1 ? ' is' : 's are'} waiting for your review and not used yet.`}
@@ -350,7 +350,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
         ) : <Pill>AI drafting is off (no Gemini key)</Pill>}
       </div>
       {busy && (
-        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-black/[0.03] px-3 py-2 text-sm dark:bg-white/[0.04]" role="status">
+        <div className="mt-3 flex items-center justify-between gap-3 rounded-xl bg-surface-2 px-3 py-2 text-sm" role="status">
           <span className="flex items-center gap-2"><Spinner label="" />{busy}</span>
           {busy.startsWith('Writing') && <button className="text-xs font-medium hover:underline" onClick={() => { stop.current = true }}>Stop after this one</button>}
         </div>
@@ -358,7 +358,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
       {note && <div className="mt-3"><Alert tone={note.tone}>{note.text}</Alert></div>}
       {reviewing && <DraftReview chapterId={chapterId} concepts={c.concepts} onClose={() => { setReviewing(false); cov.reload(); onChanged() }} />}
       {c.ai_available && (empty.length > 0 || c.concepts.length < 4) && !busy && (
-        <p className="mt-3 text-xs text-[var(--text-secondary)]">
+        <p className="mt-3 text-xs text-muted">
           AI drafts are checked by a second AI pass that solves each question without seeing the answer; mismatches are thrown away.
           {c.review_required ? ' They are used only after you approve them.' : ' They are used in tests straight away — hold back any you disagree with.'}
           {' '}Each concept takes about half a minute and two calls from the daily AI allowance.
@@ -428,23 +428,23 @@ function DraftReview({ chapterId, concepts, onClose }: { chapterId: string; conc
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-label="Review draft questions">
       <Card className="flex max-h-[90vh] w-full max-w-2xl flex-col animate-pop">
-        <div className="flex items-center justify-between gap-3 border-b border-black/5 px-6 py-4 dark:border-white/10">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div>
             <h2 className="text-lg font-semibold">Review draft questions</h2>
-            <p className="text-xs text-[var(--text-secondary)]">{queue === null ? 'Loading…' : finished ? 'All done' : `${i + 1} of ${total}`}</p>
+            <p className="text-xs text-muted">{queue === null ? 'Loading…' : finished ? 'All done' : `${i + 1} of ${total}`}</p>
           </div>
           <Button size="sm" variant="ghost" icon={X} onClick={onClose} aria-label="Close review" />
         </div>
-        {queue !== null && total > 0 && <div className="h-1 bg-black/[0.05] dark:bg-white/10"><div className="h-1 bg-brand-500 transition-all" style={{ width: `${Math.min(100, (i / total) * 100)}%` }} /></div>}
+        {queue !== null && total > 0 && <div className="h-1 bg-surface-3"><div className="h-1 bg-brand-500 transition-all" style={{ width: `${Math.min(100, (i / total) * 100)}%` }} /></div>}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
           {list.loading && !list.data ? <Spinner /> : list.error ? <Alert tone="error">{list.error.message}</Alert> : total === 0 ? (
-            <p className="py-8 text-center text-sm text-[var(--text-secondary)]">No draft questions in this chapter.</p>
+            <p className="py-8 text-center text-sm text-muted">No draft questions in this chapter.</p>
           ) : finished ? (
             <div className="py-6 text-center">
               <CircleCheck className="mx-auto size-10 text-[var(--status-good)]" />
               <p className="mt-3 text-lg font-semibold">Review finished</p>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">{counts.approved ?? 0} approved · {counts.held ?? 0} held back · {counts.skipped ?? 0} skipped (still drafts)</p>
+              <p className="mt-1 text-sm text-muted">{counts.approved ?? 0} approved · {counts.held ?? 0} held back · {counts.skipped ?? 0} skipped (still drafts)</p>
             </div>
           ) : q && (
             <div>
@@ -457,28 +457,28 @@ function DraftReview({ chapterId, concepts, onClose }: { chapterId: string; conc
               <p className="text-base font-medium leading-relaxed">{q.prompt}</p>
               <ul className="mt-4 space-y-2">
                 {q.options.map((o) => (
-                  <li key={o.id} className={clsx('rounded-xl border p-3 text-sm', o.is_correct ? 'border-emerald-500/50 bg-emerald-50/70 dark:bg-emerald-500/10' : 'border-black/[0.06] dark:border-white/10')}>
+                  <li key={o.id} className={clsx('rounded-xl border p-3 text-sm', o.is_correct ? 'border-emerald-500/50 bg-emerald-50/70 dark:bg-emerald-500/10' : 'border-line')}>
                     <p className="flex items-start gap-2">
-                      {o.is_correct ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct answer" /> : <X className="mt-0.5 size-4 shrink-0 text-[var(--text-secondary)]" aria-label="Wrong answer" />}
+                      {o.is_correct ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct answer" /> : <X className="mt-0.5 size-4 shrink-0 text-muted" aria-label="Wrong answer" />}
                       <span className={clsx(o.is_correct && 'font-medium')}>{o.text}</span>
                     </p>
-                    {o.rationale && <p className="mt-1 pl-6 text-xs text-[var(--text-secondary)]">{o.rationale}</p>}
+                    {o.rationale && <p className="mt-1 pl-6 text-xs text-muted">{o.rationale}</p>}
                   </li>
                 ))}
               </ul>
               {q.solution_steps.length > 0 && (
-                <div className="mt-4 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Solution</p>
+                <div className="mt-4 rounded-xl bg-surface-2 p-3 text-sm">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">Solution</p>
                   <ol className="mt-1 list-decimal space-y-0.5 pl-5">{q.solution_steps.map((st, j) => <li key={j}>{st}</li>)}</ol>
                 </div>
               )}
-              <p className="mt-4 text-xs text-[var(--text-secondary)]">Check that exactly one answer is right and the question makes sense to a student.</p>
+              <p className="mt-4 text-xs text-muted">Check that exactly one answer is right and the question makes sense to a student.</p>
             </div>
           )}
           {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 px-6 py-4 dark:border-white/10">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-4">
           {finished || total === 0 ? (
             <><span />{<Button onClick={onClose}>Close</Button>}</>
           ) : q ? (
@@ -561,16 +561,16 @@ export function QuestionBank({ concept, chapterId, aiVersion, onChanged }: { con
       />
       <div className="p-4">
         {note && <div className="mb-3"><Alert tone={note.tone}>{note.text}</Alert></div>}
-        {busy === 'ai' && <p className="mb-3 text-sm text-[var(--text-secondary)]" role="status">Writing and double-checking questions — about half a minute…</p>}
+        {busy === 'ai' && <p className="mb-3 text-sm text-muted" role="status">Writing and double-checking questions — about half a minute…</p>}
         {list.loading && !list.data ? <Spinner /> : list.error ? <Alert tone="error">{list.error.message}</Alert> : questions.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--text-secondary)]">No real questions yet. This concept is left out of tests until it has some.</p>
+          <p className="py-6 text-center text-sm text-muted">No real questions yet. This concept is left out of tests until it has some.</p>
         ) : (
           <ul className="space-y-2">
             {questions.map((q) => {
               const st = Q_STATUS[q.status] ?? Q_STATUS.draft
               const isOpen = open === q.id
               return (
-                <li key={q.id} className={clsx('rounded-xl border border-black/[0.06] dark:border-white/10', !q.in_use && 'opacity-70')}>
+                <li key={q.id} className={clsx('rounded-xl border border-line', !q.in_use && 'opacity-70')}>
                   <button className="flex w-full items-start justify-between gap-3 px-3 py-2.5 text-left" onClick={() => setOpen(isOpen ? null : q.id)} aria-expanded={isOpen}>
                     <span className="min-w-0 text-sm">{q.prompt}</span>
                     <span className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
@@ -580,17 +580,17 @@ export function QuestionBank({ concept, chapterId, aiVersion, onChanged }: { con
                     </span>
                   </button>
                   {isOpen && (
-                    <div className="border-t border-black/5 px-3 py-3 dark:border-white/10">
+                    <div className="border-t border-line px-3 py-3">
                       <ul className="space-y-1.5">
                         {q.options.map((o) => (
                           <li key={o.id} className="flex items-start gap-2 text-sm">
-                            {o.is_correct ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct answer" /> : <X className="mt-0.5 size-4 shrink-0 text-[var(--text-secondary)]" aria-label="Wrong answer" />}
-                            <span><span className={clsx(o.is_correct && 'font-medium')}>{o.text}</span>{o.rationale && <span className="block text-xs text-[var(--text-secondary)]">{o.rationale}</span>}</span>
+                            {o.is_correct ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct answer" /> : <X className="mt-0.5 size-4 shrink-0 text-muted" aria-label="Wrong answer" />}
+                            <span><span className={clsx(o.is_correct && 'font-medium')}>{o.text}</span>{o.rationale && <span className="block text-xs text-muted">{o.rationale}</span>}</span>
                           </li>
                         ))}
                       </ul>
-                      {q.solution_steps.length > 0 && <p className="mt-3 text-xs text-[var(--text-secondary)]"><span className="font-medium">Solution:</span> {q.solution_steps.join(' → ')}</p>}
-                      {q.review_notes && <p className="mt-2 text-xs text-[var(--text-secondary)]">{q.review_notes}</p>}
+                      {q.solution_steps.length > 0 && <p className="mt-3 text-xs text-muted"><span className="font-medium">Solution:</span> {q.solution_steps.join(' → ')}</p>}
+                      {q.review_notes && <p className="mt-2 text-xs text-muted">{q.review_notes}</p>}
                       <div className="mt-3 flex flex-wrap gap-2">
                         {q.status !== 'verified' && <Button size="sm" variant="secondary" icon={Check} loading={busy === q.id} onClick={() => act(q.id, () => post(`/knowledge-graph/question/${q.id}/status`, { status: 'verified' }))}>Approve</Button>}
                         {q.status !== 'needs_revision' && <Button size="sm" variant="ghost" icon={Flag} disabled={busy === q.id} onClick={() => act(q.id, () => post(`/knowledge-graph/question/${q.id}/status`, { status: 'needs_revision', notes: 'Held back by a teacher.' }))}>Hold back</Button>}
@@ -656,16 +656,16 @@ function QuestionDialog({ concept, chapterId, question, onClose, onSaved }: { co
       <form className="max-h-[72vh] space-y-3 overflow-auto pr-1" onSubmit={submit}>
         <Textarea label="Question" value={prompt} onChange={(e) => setPrompt(e.target.value)} required maxLength={1200} autoFocus />
         <fieldset>
-          <legend className="mb-1 text-sm font-medium">Answer options <span className="font-normal text-[var(--text-secondary)]">— select the correct one</span></legend>
+          <legend className="mb-1 text-sm font-medium">Answer options <span className="font-normal text-muted">— select the correct one</span></legend>
           <div className="space-y-2">
             {options.map((o, i) => (
-              <div key={o.id} className="rounded-xl border border-black/10 p-2 dark:border-white/15">
+              <div key={o.id} className="rounded-xl border border-line-strong p-2">
                 <div className="flex items-center gap-2">
                   <input type="radio" name="correct" checked={o.is_correct} onChange={() => setOptions((prev) => prev.map((x, j) => ({ ...x, is_correct: j === i })))} aria-label={`Option ${i + 1} is correct`} />
                   <div className="flex-1"><Input aria-label={`Option ${i + 1}`} value={o.text} onChange={(e) => setOpt(i, { text: e.target.value })} placeholder={`Option ${i + 1}`} maxLength={300} /></div>
                 </div>
                 {!o.is_correct && o.text.trim() && (
-                  <div className="mt-2 grid gap-2 pl-6 sm:grid-cols-2">
+                  <div className="mt-2 grid grid-cols-1 gap-2 pl-6 sm:grid-cols-2">
                     <Select aria-label={`Mistake behind option ${i + 1}`} value={o.error_category} onChange={(e) => setOpt(i, { error_category: e.target.value })}>
                       {MISTAKES.map(([v, l]) => <option key={v} value={v}>{v ? l : 'Type of mistake…'}</option>)}
                     </Select>
@@ -676,13 +676,13 @@ function QuestionDialog({ concept, chapterId, question, onClose, onSaved }: { co
             ))}
           </div>
         </fieldset>
-        <div className="grid gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Select label="Used in" value={use} onChange={(e) => setUse(e.target.value as 'test' | 'practice')}><option value="test">Tests</option><option value="practice">Practice</option></Select>
           <Select label="Difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>{['easy', 'medium', 'hard', 'advanced'].map((d) => <option key={d}>{d}</option>)}</Select>
           {use === 'test' && <Select label="Tests for" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}{!CATEGORIES.some(([v]) => v === category) && <option value={category}>{category.replace(/_/g, ' ')}</option>}</Select>}
         </div>
         <Textarea label="Solution steps (one per line, optional)" value={steps} onChange={(e) => setSteps(e.target.value)} className="min-h-20" maxLength={1500} />
-        {question && question.status !== 'verified' && <p className="text-xs text-[var(--text-secondary)]">Saving approves this question.</p>}
+        {question && question.status !== 'verified' && <p className="text-xs text-muted">Saving approves this question.</p>}
         <FormError error={localError ?? error} />
         <Actions onCancel={onClose} saving={saving} label={question ? 'Save question' : 'Add question'} />
       </form>

@@ -58,32 +58,32 @@ export default function FollowupsPage() {
       <PageHeader
         title={t('Follow-ups')}
         subtitle={t('Check a report finding with the student, teach it, and recheck a week later')}
-        action={<ClassPicker value={classId} onChange={setClassId} />}
+        action={<ClassPicker value={classId} onChange={setClassId} className="w-full sm:w-48" />}
       />
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
-      {empty && <EmptyState icon={Inbox} title={t('Nothing to follow up yet')}>{t('When a report shows a finding an activity can check (for now: perimeter or area), the student appears here.')}</EmptyState>}
+      {empty && <Card><EmptyState icon={Inbox} title={t('Nothing to follow up yet')}>{t('When a report shows a finding an activity can check (for now: perimeter or area), the student appears here.')}</EmptyState></Card>}
 
       {q.needs_check.length > 0 && (
         <Card>
           <CardHeader icon={Search} title={t('Needs a quick check')} subtitle={t('Their latest report shows a possible mix-up and there is no follow-up on it since')}
             action={<Button size="sm" icon={Send} loading={busy} disabled={!picked.size} onClick={assign}>{t('Send to {n} selected', { n: picked.size })}</Button>} />
-          <ul className="divide-y divide-black/[0.06] px-5 pb-3 dark:divide-white/10">
+          <ul className="divide-y divide-line px-5 pb-3">
             {q.needs_check.map((n) => (
               <li key={key(n)} className="flex flex-wrap items-center gap-3 py-3">
-                <input type="checkbox" aria-label={t('Select {name}', { name: n.student_name ?? '' })} checked={picked.has(key(n))}
+                <input type="checkbox" className="size-4 shrink-0 accent-brand-600" aria-label={t('Select {name}', { name: n.student_name ?? '' })} checked={picked.has(key(n))}
                   onChange={(e) => { const s = new Set(picked); if (e.target.checked) s.add(key(n)); else s.delete(key(n)); setPicked(s) }} />
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">{n.student_name ?? n.student_id} · <span className="font-normal">{n.title}</span></p>
-                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                <div className="min-w-0 flex-1 basis-52">
+                  <p className="font-semibold">{n.student_name ?? n.student_id} · <span className="font-normal">{n.title}</span></p>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
                     {n.topics.slice(0, 3).map((tp) => <span key={tp.concept_id} className="inline-flex items-center gap-1">{tp.concept_name ?? tp.concept_id} <MasteryBadge status={tp.status} />{tp.score != null ? ` ${pct(tp.score)}` : ''}</span>)}
                   </div>
                 </div>
-                <Link to={`/report/${n.report_id}`} className="text-sm text-brand-600 dark:text-brand-300">{t('Report of {date}', { date: dateShort(n.report_date) })}</Link>
+                <Link to={`/report/${n.report_id}`} className="ml-7 text-sm font-medium text-brand-700 hover:underline dark:text-brand-300 sm:ml-0">{t('Report of {date}', { date: dateShort(n.report_date) })}</Link>
               </li>
             ))}
           </ul>
-          <p className="px-5 pb-4 text-xs text-[var(--text-secondary)]">
-            <button type="button" className="font-medium text-brand-600 dark:text-brand-300" onClick={() => setPicked(new Set(q.needs_check.map(key)))}>{t('Select all')}</button>
+          <p className="px-5 pb-4 text-xs text-muted">
+            <button type="button" className="font-semibold text-brand-700 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set(q.needs_check.map(key)))}>{t('Select all')}</button>
             {' · '}{t('Each student gets two quick questions; a short lesson only if the mix-up shows; one question a week later.')}
           </p>
         </Card>

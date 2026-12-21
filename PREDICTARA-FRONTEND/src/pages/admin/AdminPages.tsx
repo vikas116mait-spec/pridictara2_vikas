@@ -1,6 +1,6 @@
 import { AlertTriangle, Bot, ClipboardCheck, FileText, KeyRound, Link2, Plus, School, Trash2, Users, Zap } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Card, CardHeader, ErrorState, Input, Modal, PageHeader, Pill, ProgressBar, Select, Spinner, StatTile, StatusBadge } from '../../components/ui'
+import { Alert, Avatar, Button, Card, CardHeader, ErrorState, Input, Modal, ModalActions, PageHeader, Pill, ProgressBar, Segmented, Select, Spinner, StatTile, StatusBadge } from '../../components/ui'
 import { ApiError, del, get, patch, post } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { dateShort } from '../../lib/format'
@@ -56,15 +56,15 @@ export function AdminHome() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title={o.school?.name ?? 'School overview'} subtitle={o.school ? <>Students can join with school code <code className="rounded bg-black/[0.06] px-1.5 py-0.5 text-sm dark:bg-white/10">{o.school.code}</code></> : undefined} />
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <PageHeader eyebrow="Admin" title={o.school?.name ?? 'School overview'} subtitle={o.school ? <>Students can join with school code <code className="rounded bg-surface-3 px-1.5 py-0.5 text-sm">{o.school.code}</code></> : undefined} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile icon={Users} label="Students" value={o.users_by_role.STUDENT} sub={`${o.users_by_role.TEACHER} teachers · ${o.users_by_role.PARENT} parents`} />
         <StatTile icon={FileText} tone="violet" label="Diagnostics" value={o.reports_total} sub={`${o.reports_this_week} this week`} />
         <StatTile icon={ClipboardCheck} tone="aqua" label="Awaiting review" value={o.pending_reviews} />
         <StatTile icon={AlertTriangle} tone="orange" label="Past review SLA" value={o.overdue_reviews} sub={`Target: ${o.sla_days} days`} />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader icon={Bot} title="AI engine" subtitle={`Model: ${o.ai.model}`} action={<Button size="sm" variant="secondary" icon={Zap} loading={testing} onClick={runTest}>Test connection</Button>} />
           <div className="space-y-3 p-5 pt-4 text-sm">
@@ -72,31 +72,31 @@ export function AdminHome() {
               <StatusBadge status={o.ai.api_key_configured ? 'good' : 'warning'} label={o.ai.api_key_configured ? 'API key configured' : 'No API key — using templates'} />
               {o.ai.cooldown_active && <StatusBadge status="serious" label="Paused after errors" />}
             </div>
-            <div className="grid grid-cols-3 gap-3">
-              <div><p className="text-xl font-bold">{o.ai.successful_calls}</p><p className="text-xs text-[var(--text-secondary)]">AI reports</p></div>
-              <div><p className="text-xl font-bold">{o.ai.fallbacks_served}</p><p className="text-xs text-[var(--text-secondary)]">template fallbacks</p></div>
-              <div><p className="text-xl font-bold">{o.ai.remaining_calls_today}</p><p className="text-xs text-[var(--text-secondary)]">calls left today</p></div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.successful_calls}</p><p className="text-xs text-muted">AI reports</p></div>
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.fallbacks_served}</p><p className="text-xs text-muted">template fallbacks</p></div>
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.remaining_calls_today}</p><p className="text-xs text-muted">calls left today</p></div>
             </div>
             {usage.data && (
-              <div className="rounded-xl border border-black/[0.06] p-3 dark:border-white/10">
-                <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="rounded-xl border border-line p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
                   <p className="font-medium">Last 24 hours</p>
-                  <span className="text-xs text-[var(--text-secondary)]">{usage.data.calls_last_24h}/{usage.data.daily_limit} calls · ≈{usage.data.estimated_assessments_left_today} more assessments today</span>
+                  <span className="text-xs text-muted">{usage.data.calls_last_24h}/{usage.data.daily_limit} calls · ≈{usage.data.estimated_assessments_left_today} more assessments today</span>
                 </div>
                 <ProgressBar value={usage.data.calls_last_24h / Math.max(usage.data.daily_limit, 1)} label="Daily quota used" />
-                <table className="mt-3 w-full text-xs">
-                  <thead><tr className="text-left text-[var(--text-secondary)]"><th className="py-1 font-medium">Feature</th><th className="font-medium">API calls</th><th className="font-medium">From cache</th><th className="font-medium">Avg time</th></tr></thead>
+                <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[22rem] text-xs">
+                  <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Feature</th><th className="font-medium">API calls</th><th className="font-medium">From cache</th><th className="font-medium">Avg time</th></tr></thead>
                   <tbody className="tabular">
                     {Object.entries(usage.data.by_feature).map(([f, d]) => (
-                      <tr key={f} className="border-t border-black/5 dark:border-white/5"><td className="py-1 capitalize">{f}</td><td>{d.api_calls}</td><td>{d.cache_hits}{d.cache_hit_rate !== null ? ` (${Math.round(d.cache_hit_rate * 100)}%)` : ''}</td><td>{(d.avg_latency_ms / 1000).toFixed(1)}s</td></tr>
+                      <tr key={f} className="border-t border-line"><td className="py-1 capitalize">{f}</td><td>{d.api_calls}</td><td>{d.cache_hits}{d.cache_hit_rate !== null ? ` (${Math.round(d.cache_hit_rate * 100)}%)` : ''}</td><td>{(d.avg_latency_ms / 1000).toFixed(1)}s</td></tr>
                     ))}
-                    {Object.keys(usage.data.by_feature).length === 0 && <tr><td colSpan={4} className="py-2 text-[var(--text-secondary)]">No AI calls yet.</td></tr>}
+                    {Object.keys(usage.data.by_feature).length === 0 && <tr><td colSpan={4} className="py-2 text-muted">No AI calls yet.</td></tr>}
                   </tbody>
-                </table>
-                {usage.data.measured_calls_per_assessment !== null && <p className="mt-2 text-xs text-[var(--text-secondary)]">Measured: {usage.data.measured_calls_per_assessment} API calls per assessment</p>}
+                </table></div>
+                {usage.data.measured_calls_per_assessment !== null && <p className="mt-2 text-xs text-muted">Measured: {usage.data.measured_calls_per_assessment} API calls per assessment</p>}
               </div>
             )}
-            {o.ai.last_error && <p className="text-xs text-[var(--text-secondary)]">Last error: {o.ai.last_error}</p>}
+            {o.ai.last_error && <p className="text-xs text-muted">Last error: {o.ai.last_error}</p>}
             {test && <Alert tone={test.success ? 'success' : 'error'}>{test.success ? `Connected in ${test.latency_ms} ms.` : test.error ?? test.message}</Alert>}
           </div>
         </Card>
@@ -105,8 +105,8 @@ export function AdminHome() {
           <CardHeader icon={ClipboardCheck} title="Teacher review" subtitle="Reports wait for a teacher before students and parents see them" />
           {mod.data && (
             <div className="space-y-4 p-5 pt-4">
-              <label className="flex items-center justify-between gap-4">
-                <span className="text-sm">Require teacher approval</span>
+              <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl bg-surface-2 px-4 ring-1 ring-inset ring-line">
+                <span className="text-sm font-medium">Require teacher approval</span>
                 <input type="checkbox" className="size-5 accent-brand-600" checked={mod.data.moderator_enabled} onChange={(e) => saveModeration(e.target.checked, mod.data!.sla_days)} />
               </label>
               {modError && <Alert tone="error">{modError}</Alert>}
@@ -148,27 +148,27 @@ export function UsersPage() {
       {error && <Alert tone="error">{error}</Alert>}
 
       <Card>
-        <div className="flex flex-wrap gap-1 p-3">
-          {(['ALL', 'STUDENT', 'TEACHER', 'PARENT', 'ADMIN'] as const).map((r) => (
-            <button key={r} onClick={() => setRoleFilter(r)} className={`rounded-lg px-3 py-1 text-sm ${roleFilter === r ? 'bg-brand-600 text-white' : 'text-[var(--text-secondary)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'}`}>
-              {r === 'ALL' ? `All (${all.length})` : `${r.charAt(0)}${r.slice(1).toLowerCase()}s`}
-            </button>
-          ))}
+        <div className="p-3">
+          <Segmented label="Show" value={roleFilter} onChange={setRoleFilter} options={(['ALL', 'STUDENT', 'TEACHER', 'PARENT', 'ADMIN'] as const).map((r) => ({
+            value: r,
+            label: r === 'ALL' ? 'All' : `${r.charAt(0)}${r.slice(1).toLowerCase()}s`,
+            count: r === 'ALL' ? all.length : all.filter((u) => u.role === r).length,
+          }))} />
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead><tr className="border-y border-black/5 text-left text-xs text-[var(--text-secondary)] dark:border-white/10"><th className="px-5 py-2 font-medium">Name</th><th className="px-5 py-2 font-medium">Role</th><th className="px-5 py-2 font-medium">Grade</th><th className="px-5 py-2 font-medium">Joined</th><th /></tr></thead>
+          <table className="w-full min-w-[40rem] text-sm">
+            <thead><tr className="border-y border-line bg-surface-2 text-left text-xs text-muted"><th className="px-5 py-2 font-medium">Name</th><th className="px-5 py-2 font-medium">Role</th><th className="px-5 py-2 font-medium">Grade</th><th className="px-5 py-2 font-medium">Joined</th><th /></tr></thead>
             <tbody>
               {shown.map((u) => (
-                <tr key={u.id} className="border-b border-black/5 dark:border-white/5">
-                  <td className="px-5 py-3"><p className="font-medium">{u.full_name}</p><p className="text-xs text-[var(--text-secondary)]">{u.email}</p></td>
+                <tr key={u.id} className="border-b border-line">
+                  <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div className="min-w-0"><p className="font-semibold">{u.full_name}</p><p className="truncate text-xs text-muted">{u.email}</p></div></div></td>
                   <td className="px-5 py-3">
-                    <select aria-label={`Role for ${u.full_name}`} disabled={u.id === me!.id} value={u.role} onChange={(e) => act(() => patch(`/auth/user/${u.id}/role`, { role: e.target.value }))} className="rounded-lg border border-black/10 bg-transparent px-2 py-1 text-sm dark:border-white/15">
+                    <select aria-label={`Role for ${u.full_name}`} disabled={u.id === me!.id} value={u.role} onChange={(e) => act(() => patch(`/auth/user/${u.id}/role`, { role: e.target.value }))} className="min-h-9 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm capitalize">
                       {['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
                     </select>
                   </td>
                   <td className="px-5 py-3 tabular">{u.role === 'STUDENT' ? u.grade_level : '—'}</td>
-                  <td className="px-5 py-3 text-[var(--text-secondary)]">{dateShort(u.created_at)}</td>
+                  <td className="px-5 py-3 text-muted">{dateShort(u.created_at)}</td>
                   <td className="px-5 py-3 text-right">
                     <div className="flex justify-end gap-1">
                       <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetFor(u)} aria-label={`Reset password for ${u.full_name}`} />
@@ -185,10 +185,10 @@ export function UsersPage() {
       <Card>
         <CardHeader icon={Link2} title="Parent ↔ student links" subtitle="Parents only see reports of linked students" action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setLinking(true)}>Link</Button>} />
         <ul className="space-y-2 p-5 pt-4">
-          {(links.data ?? []).length === 0 && <p className="text-sm text-[var(--text-secondary)]">No links yet.</p>}
+          {(links.data ?? []).length === 0 && <p className="text-sm text-muted">No links yet.</p>}
           {(links.data ?? []).map((l) => (
-            <li key={l.id} className="flex items-center justify-between rounded-xl border border-black/[0.06] px-4 py-2 text-sm dark:border-white/10">
-              <span>{byId.get(l.parent_id)?.full_name ?? l.parent_id} <span className="text-[var(--text-secondary)]">→</span> {byId.get(l.student_id)?.full_name ?? l.student_id}</span>
+            <li key={l.id} className="flex items-center justify-between gap-3 rounded-xl border border-line py-1.5 pl-4 pr-1.5 text-sm">
+              <span className="min-w-0">{byId.get(l.parent_id)?.full_name ?? l.parent_id} <span className="text-muted">→</span> {byId.get(l.student_id)?.full_name ?? l.student_id}</span>
               <Button size="sm" variant="ghost" icon={Trash2} aria-label="Remove link" onClick={() => act(() => del(`/auth/parent-links/${l.id}`))} />
             </li>
           ))}
@@ -224,7 +224,7 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
           <Select label="Grade" value={f.grade_level} onChange={(e) => setF({ ...f, grade_level: Number(e.target.value) })}>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>{g}</option>)}</Select>
         </div>
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="flex justify-end gap-2 pt-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Create</Button></div>
+        <ModalActions className="mt-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Create</Button></ModalActions>
       </form>
     </Modal>
   )
@@ -269,7 +269,7 @@ function LinkModal({ open, users, onClose, onDone }: { open: boolean; users: Use
         {error && <Alert tone="error">{error}</Alert>}
         {(!parents.length || !students.length) && <Pill><School className="mr-1 size-3" /> Create at least one parent and one student first.</Pill>}
       </div>
-      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit} disabled={!parents.length || !students.length}>Link</Button></div>
+      <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit} disabled={!parents.length || !students.length}>Link</Button></ModalActions>
     </Modal>
   )
 }

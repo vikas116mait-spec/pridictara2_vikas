@@ -1,12 +1,12 @@
 import clsx from 'clsx'
 import { ArrowLeft, ArrowRight, Camera, CheckCheck, Gauge, Loader2, PartyPopper, Send, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import QuestionCard from '../components/QuestionCard'
 import { Toast } from '../components/fun'
 import { useMilestone } from '../lib/fun'
 import { useT } from '../lib/i18n'
-import { Alert, Button, Card, EmptyState, ErrorState, Modal, ProgressBar, Spinner } from '../components/ui'
+import { Alert, Button, Card, EmptyState, ErrorState, Modal, ModalActions, ProgressBar, Spinner } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { compressImage } from '../lib/image'
 import { useApi } from '../lib/hooks'
@@ -35,6 +35,48 @@ function useQuestionTimer(activeId: string | null, initial: Record<string, numbe
     return () => clearInterval(t)
   }, [activeId])
   return { totals, current: activeId ? totals[activeId] ?? 0 : 0 }
+}
+
+/** Back / Next: pinned to the bottom of the screen on phones, so the next step is always under the thumb. */
+function TestActions({ children }: { children: ReactNode }) {
+  return (
+    <div className="sticky bottom-0 z-20 -mx-4 mt-6 border-t border-line bg-surface/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="flex items-center justify-between gap-3">{children}</div>
+    </div>
+  )
+}
+
+/** Numbered buttons to jump between questions: one swipeable row on phones, wrapped on wider screens. */
+function QuestionNavigator({ questions, idx, answers, onPick }: { questions: PublicQuestion[]; idx: number; answers: Record<string, string>; onPick: (i: number) => void }) {
+  const { t } = useT()
+  const row = useRef<HTMLDivElement>(null)
+  // Keep the current question in view when the row scrolls sideways (phones). Only the row scrolls, never the page.
+  useEffect(() => {
+    const box = row.current
+    const btn = box?.children[idx] as HTMLElement | undefined
+    if (box && btn && box.scrollWidth > box.clientWidth) box.scrollTo({ left: btn.offsetLeft - box.clientWidth / 2 + btn.offsetWidth / 2, behavior: 'smooth' })
+  }, [idx])
+  return (
+    <div ref={row} role="group" aria-label={t('Question navigator')} className="no-scrollbar relative -mx-4 mt-4 flex gap-1.5 overflow-x-auto px-4 py-1.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+      {questions.map((x, i) => (
+        <button
+          key={x.id}
+          type="button"
+          onClick={() => onPick(i)}
+          aria-current={i === idx ? 'step' : undefined}
+          aria-label={t(answers[x.id] ? 'Question {n}, answered' : 'Question {n}', { n: i + 1 })}
+          className={clsx(
+            'tabular size-9 shrink-0 rounded-xl text-sm font-semibold transition',
+            i === idx
+              ? 'bg-brand-600 text-white shadow-md shadow-brand-600/25 ring-2 ring-brand-300 ring-offset-2 ring-offset-surface dark:ring-brand-400/60'
+              : answers[x.id]
+                ? 'bg-brand-100 text-brand-800 hover:bg-brand-200 dark:bg-brand-500/20 dark:text-brand-100 dark:hover:bg-brand-500/30'
+                : 'bg-surface-3 text-muted hover:text-ink',
+          )}
+        >{i + 1}</button>
+      ))}
+    </div>
+  )
 }
 
 interface ClassicSaved {
@@ -147,41 +189,31 @@ export function ClassicTest() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex items-center justify-between text-sm">
-        <span className="font-medium">{t('Question {n}', { n: idx + 1 })} <span className="text-[var(--text-secondary)]">{t('of {total}', { total: questions.length })}</span></span>
-        <span className="text-[var(--text-secondary)]">{t('{n} answered', { n: answered })}</span>
+      <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
+        <div className="flex items-center justify-between gap-3 text-sm">
+          <p className="font-semibold">{t('Question {n}', { n: idx + 1 })} <span className="font-medium text-muted">{t('of {total}', { total: questions.length })}</span></p>
+          <p className="tabular text-muted">{t('{n} answered', { n: answered })}</p>
+        </div>
+        <ProgressBar className="mt-3" value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        <QuestionNavigator questions={questions} idx={idx} answers={answers} onPick={setIdx} />
       </div>
-      <ProgressBar value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
       <Toast message={milestone} />
 
-      <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t('Question navigator')}>
-        {questions.map((x, i) => (
-          <button
-            key={x.id}
-            onClick={() => setIdx(i)}
-            aria-label={t(answers[x.id] ? 'Question {n}, answered' : 'Question {n}', { n: i + 1 })}
-            className={clsx(
-              'size-7 rounded-md text-xs font-medium transition',
-              i === idx ? 'bg-brand-600 text-white ring-2 ring-brand-300' : answers[x.id] ? 'bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200' : 'bg-black/[0.05] dark:bg-white/10',
-            )}
-          >{i + 1}</button>
-        ))}
-      </div>
-
-      <Card className="mt-6 p-6 sm:p-8">
+      <Card className="mt-4 p-5 sm:p-8">
         <QuestionCard question={q} selected={answers[q.id] ?? null} onSelect={select} seconds={timer.current} allowUnsure onHint={() => { hinted.current[q.id] = true }} />
-        <div className="mt-4 flex items-center gap-3 border-t border-black/5 pt-4 dark:border-white/10">
+        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {photos[q.id] ? (
             <>
-              <img src={photos[q.id]} alt={t('Your rough work')} className="h-14 rounded-lg border border-black/10 dark:border-white/15" />
-              <span className="text-sm text-[var(--text-secondary)]">{t('Rough work attached — AI will read your steps.')}</span>
-              <button onClick={() => setPhotos(({ [q.id]: _drop, ...rest }) => rest)} className="ml-auto rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10" aria-label={t('Remove photo')}><X className="size-4" /></button>
+              <img src={photos[q.id]} alt={t('Your rough work')} className="h-14 rounded-lg border border-line-strong" />
+              <span className="min-w-0 flex-1 text-sm text-muted">{t('Rough work attached — AI will read your steps.')}</span>
+              <button type="button" onClick={() => setPhotos(({ [q.id]: _drop, ...rest }) => rest)} className="grid size-10 place-items-center rounded-xl text-muted transition hover:bg-surface-3 hover:text-ink" aria-label={t('Remove photo')}><X className="size-4" /></button>
             </>
           ) : photoCount >= MAX_PHOTOS ? (
-            <span className="text-sm text-[var(--text-secondary)]">{t("You've attached {n} photos, the most the AI reads per test.", { n: MAX_PHOTOS })}</span>
+            <span className="text-sm text-muted">{t("You've attached {n} photos, the most the AI reads per test.", { n: MAX_PHOTOS })}</span>
           ) : (
-            <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">
-              <Camera className="size-4" /> {photoBusy > 0 ? t('Adding photo…') : t('Add a photo of your rough work (optional)')}
+            <label className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-dashed border-line-strong px-3.5 py-2 text-sm font-medium text-brand-700 transition hover:border-brand-400 hover:bg-brand-50 has-[:focus-visible]:ring-4 has-[:focus-visible]:ring-brand-500/30 dark:text-brand-300 dark:hover:bg-brand-500/10">
+              {photoBusy > 0 ? <Loader2 className="size-4 shrink-0 animate-spin" /> : <Camera className="size-4 shrink-0" />}
+              {photoBusy > 0 ? t('Adding photo…') : t('Add a photo of your rough work (optional)')}
               <input type="file" accept="image/*" className="sr-only" disabled={photoBusy > 0} onChange={(e) => {
                 const f = e.target.files?.[0]
                 e.target.value = ''
@@ -194,26 +226,27 @@ export function ClassicTest() {
       </Card>
 
       {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="secondary" icon={ArrowLeft} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>{t('Back')}</Button>
+      <TestActions>
+        <Button variant="secondary" size="lg" icon={ArrowLeft} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>{t('Back')}</Button>
         {idx < questions.length - 1 ? (
-          <Button onClick={() => setIdx(idx + 1)}>{t('Next')} <ArrowRight className="size-4" /></Button>
+          <Button size="lg" className="flex-1 sm:flex-none" onClick={() => setIdx(idx + 1)}>{t('Next')} <ArrowRight className="size-4" /></Button>
         ) : (
-          <Button icon={Send} onClick={() => setConfirm(true)}>{t('Submit')}</Button>
+          <Button size="lg" className="flex-1 sm:flex-none" icon={Send} onClick={() => setConfirm(true)}>{t('Submit')}</Button>
         )}
-      </div>
+      </TestActions>
 
       <Modal open={confirm} onClose={() => setConfirm(false)} title={answered === questions.length ? t('Nice — every question answered! 🎉') : t('Submit your answers?')}>
-        <p className="text-sm text-[var(--text-secondary)]">
-          {t('You answered')} <strong className="text-[var(--text-primary)]">{answered}</strong> {t('of {total} questions.', { total: questions.length })}
+        <p className="text-sm text-muted">
+          {t('You answered')} <strong className="text-ink">{answered}</strong> {t('of {total} questions.', { total: questions.length })}
           {answered < needed
             ? ` ${t('Answer at least {n} so we have enough to go on.', { n: needed })}`
             : answered < questions.length && ` ${t('Questions you skip are left out.')}`}
         </p>
-        <div className="mt-6 flex justify-end gap-2">
+        <ProgressBar className="mt-4" value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        <ModalActions>
           <Button variant="secondary" onClick={() => setConfirm(false)}>{t('Keep going')}</Button>
           <Button icon={answered === questions.length ? PartyPopper : CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>{t('Submit & see results')}</Button>
-        </div>
+        </ModalActions>
       </Modal>
     </div>
   )
@@ -363,11 +396,11 @@ export function AdaptiveTest() {
 
   if (p.done || !q) {
     return (
-      <Card className="mx-auto max-w-lg p-10 text-center">
+      <Card className="mx-auto max-w-lg px-6 py-10 text-center sm:p-10">
         {finishFailed && !busy ? (
           <>
             <p className="text-lg font-semibold">{t('Your answers are saved')}</p>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("We couldn't build your report just now.")}</p>
+            <p className="mt-1 text-sm text-muted">{t("We couldn't build your report just now.")}</p>
             {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}
             <div className="mt-5"><Button onClick={finish}>{t('Try again')}</Button></div>
           </>
@@ -382,32 +415,31 @@ export function AdaptiveTest() {
 
   return (
     <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium">{t('Question {n}', { n: p.answered + 1 })} <span className="text-[var(--text-secondary)]">· {t('up to {n}', { n: p.max_questions })}</span></p>
-          <p className="text-xs text-[var(--text-secondary)]">{t('Not an exam: the questions adapt to you, and it ends once it has seen enough.')}</p>
+      <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-sm font-semibold">{t('Question {n}', { n: p.answered + 1 })} <span className="font-medium text-muted">· {t('up to {n}', { n: p.max_questions })}</span></p>
+          <div className="flex items-center gap-1.5" role="img" aria-label={t('Current difficulty: {level}', { level: t(p.current_level) })}>
+            <Gauge className="size-4 text-muted" />
+            {LEVELS.map((l, i) => (
+              <span key={l} title={t(l)} className={clsx('h-2 w-5 rounded-full transition sm:w-6', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-surface-3')} />
+            ))}
+            <span className="ml-0.5 text-xs font-medium capitalize text-muted">{t(p.current_level)}</span>
+          </div>
         </div>
-        <div className="flex items-center gap-2" aria-label={t('Current difficulty: {level}', { level: t(p.current_level) })}>
-          <Gauge className="size-4 text-[var(--text-secondary)]" />
-          {LEVELS.map((l, i) => (
-            <span key={l} title={t(l)} className={clsx('h-2 w-6 rounded-full transition', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-black/10 dark:bg-white/10')} />
-          ))}
-          <span className="text-xs capitalize text-[var(--text-secondary)]">{t(p.current_level)}</span>
-        </div>
+        <ProgressBar className="mt-3" value={p.answered / p.max_questions} label={t('Progress')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        <p className="mt-2.5 text-xs text-muted">{t('Not an exam: the questions adapt to you, and it ends once it has seen enough.')}</p>
       </div>
-      <ProgressBar value={p.answered / p.max_questions} label={t('Progress')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
       <Toast message={levelUp ?? milestone} />
 
-      <Card className="mt-6 p-6 sm:p-8">
+      <Card className="mt-4 p-5 sm:p-8">
         <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} allowUnsure onHint={() => { hintedNow.current = true }} />
       </Card>
 
       {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}
-      <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={finish} disabled={busy || p.answered < Math.min(p.min_questions, p.max_questions)}>{t('Finish early')}</Button>
-        <Button size="lg" onClick={submitAnswer} disabled={!selected} loading={busy}>{t('Confirm answer')} <ArrowRight
- className="size-4" /></Button>
-      </div>
+      <TestActions>
+        <Button variant="ghost" size="lg" onClick={finish} disabled={busy || p.answered < Math.min(p.min_questions, p.max_questions)}>{t('Finish early')}</Button>
+        <Button size="lg" className="flex-1 sm:flex-none" onClick={submitAnswer} disabled={!selected} loading={busy}>{t('Confirm answer')} <ArrowRight className="size-4" /></Button>
+      </TestActions>
     </div>
   )
 }

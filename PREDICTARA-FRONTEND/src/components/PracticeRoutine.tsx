@@ -88,22 +88,22 @@ export function PracticeRoutine({ moduleId, conceptId, question: q, initialHelp 
         onHint={() => { if (help === 'none') setHelp('hint') }} />
 
       {firstStep && !result && (
-        <div className="mt-4 animate-bounce-in"><Alert tone="info">
-          <p className="flex items-center gap-1.5 font-medium"><CircleHelp className="size-4" /> {t("Here's how to start:")}</p>
+        <div className="mt-4 animate-bounce-in"><Alert tone="info" icon={CircleHelp}>
+          <p className="font-semibold">{t("Here's how to start:")}</p>
           <p className="mt-1">{firstStep}</p>
           <p className="mt-1 text-xs">{t('Carry on from here and choose your answer.')}</p>
         </Alert></div>
       )}
       {cue && !result && (
-        <div className="mt-4 animate-bounce-in"><Alert tone="warning">
-          <p className="flex items-center gap-1.5 font-medium"><Lightbulb className="size-4" /> {t('Not quite. Have another go!')}</p>
+        <div className="mt-4 animate-bounce-in"><Alert tone="warning" icon={Lightbulb}>
+          <p className="font-semibold">{t('Not quite. Have another go!')}</p>
           <p className="mt-1">{t('A common slip here: {cue}', { cue })}</p>
         </Alert></div>
       )}
       {result && (
         <div className="mt-4 animate-bounce-in">
           <Alert tone={result.is_correct ? 'success' : 'warning'}>
-            <p className="font-medium">{result.is_correct ? cheerRight(q.id) : t("Here's how it works:")}</p>
+            <p className="font-semibold">{result.is_correct ? cheerRight(q.id) : t("Here's how it works:")}</p>
             {result.is_correct && result.help_level === 'on_own' && <p className="mt-1 text-sm">{t('On your own, first time. That one is yours.')}</p>}
             {result.is_correct && result.help_level === 'after_hint' && <p className="mt-1 text-sm">{t('Right with a hint. Next time, try it without one.')}</p>}
             {result.rationale && <p className="mt-1">{result.rationale}</p>}
@@ -111,21 +111,21 @@ export function PracticeRoutine({ moduleId, conceptId, question: q, initialHelp 
           </Alert>
           {!result.is_correct && initialHelp !== 'solution' && !fresh && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
-              <Button variant="secondary" icon={Sparkles} onClick={similar}>{t('Try a similar question')}</Button>
-              <span className="text-sm text-[var(--text-secondary)]">{t('See if you can do one on your own now.')}</span>
+              <Button variant="soft" icon={Sparkles} className="w-full sm:w-auto" onClick={similar}>{t('Try a similar question')}</Button>
+              <span className="text-sm text-muted">{t('See if you can do one on your own now.')}</span>
             </div>
           )}
-          {freshNote && <p className="mt-2 text-sm text-[var(--text-secondary)]">{freshNote}</p>}
+          {freshNote && <p className="mt-2 text-sm text-muted">{freshNote}</p>}
         </div>
       )}
       {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
       {!result && (
         <div className="mt-5 flex justify-end">
-          <Button onClick={check} loading={busy} disabled={!selected}>{selected === UNSURE ? t('Show me how to start') : tryNumber === 2 ? t('Check again') : t('Check answer')}</Button>
+          <Button size="lg" className="w-full sm:w-auto" onClick={check} loading={busy} disabled={!selected}>{selected === UNSURE ? t('Show me how to start') : tryNumber === 2 ? t('Check again') : t('Check answer')}</Button>
         </div>
       )}
       {fresh && (
-        <div className="mt-6 border-t border-black/5 pt-6 dark:border-white/10">
+        <div className="mt-6 border-t border-line pt-6">
           <PracticeRoutine key={fresh.id} moduleId={moduleId} conceptId={conceptId} question={fresh} initialHelp="solution" seen={[...seen, q.id]} />
         </div>
       )}

@@ -8,6 +8,7 @@ import {
   Copy,
   Eye,
   MessageSquare,
+  Pencil,
   Plus,
   RefreshCw,
   Send,
@@ -20,7 +21,7 @@ import {
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, Input, Modal, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
+import { Alert, Avatar, Button, Card, CardHeader, EmptyState, ErrorState, IconChip, Input, Modal, ModalActions, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
 import { ApiError, del, post, put, qs } from '../../lib/api'
 import { FamilyCodeModal } from '../../components/FamilyCode'
 import { useAuth } from '../../lib/auth'
@@ -51,20 +52,20 @@ export function ClassesPage() {
           Make a class, then give students its join code or add them yourself.
         </EmptyState></Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {classes.map((c) => (
-            <Link key={c.id} to={`/teacher/classes/${c.id}`}>
-              <Card className="group h-full p-5 transition hover:-translate-y-0.5 hover:shadow-lg">
+            <Link key={c.id} to={`/teacher/classes/${c.id}`} className="group block rounded-2xl">
+              <Card className="h-full p-5 transition group-hover:-translate-y-0.5 group-hover:border-line-strong group-hover:shadow-raised">
                 <div className="flex items-start gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 font-semibold text-white">{c.name.slice(0, 2).toUpperCase()}</span>
+                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 font-semibold text-white shadow-sm">{c.name.slice(0, 2).toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{c.name}</p>
-                    <p className="text-sm text-[var(--text-secondary)]">Grade {c.grade_level} · {c.subject}</p>
+                    <p className="text-sm text-muted">Grade {c.grade_level} · {c.subject}</p>
                   </div>
-                  <ArrowRight className="size-5 text-[var(--text-secondary)] transition group-hover:translate-x-1" />
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface-3 text-muted transition group-hover:bg-brand-600 group-hover:text-white"><ArrowRight className="size-4" /></span>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  <Pill><Users className="mr-1 size-3" />{c.student_count} student{c.student_count === 1 ? '' : 's'}</Pill>
+                  <Pill tone="brand"><Users className="mr-1 size-3" />{c.student_count} student{c.student_count === 1 ? '' : 's'}</Pill>
                   {c.teacher_name && <Pill>{c.mine ? 'Your class' : c.teacher_name}</Pill>}
                   {c.join_code && <Pill className="font-mono">Code {c.join_code}</Pill>}
                 </div>
@@ -129,10 +130,10 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
           </Select>
         )}
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="flex justify-end gap-2 pt-2">
+        <ModalActions className="mt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" loading={busy}>{existing ? 'Save' : 'Create class'}</Button>
-        </div>
+        </ModalActions>
       </form>
     </Modal>
   )
@@ -177,19 +178,19 @@ export function ClassDetailPage() {
 
   return (
     <div>
-      <Link to="/teacher/classes" className="mb-3 inline-flex items-center gap-1 text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)]"><ArrowLeft className="size-4" /> All classes</Link>
+      <Link to="/teacher/classes" className="-ml-2 mb-3 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted transition hover:bg-surface-3 hover:text-ink"><ArrowLeft className="size-4" /> All classes</Link>
       <PageHeader eyebrow={`Grade ${k.grade_level} · ${k.subject}`} title={k.name}
         subtitle={k.teacher_name ? `Class teacher: ${k.mine ? 'you' : k.teacher_name}` : 'No class teacher set'}
         action={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button variant="secondary" icon={MessageSquare} onClick={() => setDialog('message')} disabled={data.students.length === 0}>Message parents</Button>
             <Button variant="secondary" icon={Send} onClick={() => setDialog('progress')} disabled={data.students.length === 0}>Send progress update</Button>
-            {k.can_manage && <Button variant="ghost" onClick={() => setDialog('edit')}>Edit</Button>}
-          </div>
+            {k.can_manage && <Button variant="ghost" icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}
+          </>
         } />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
 
-      <div className="grid gap-6 xl:grid-cols-[1fr_22rem]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           {/* Roster */}
           <Card>
@@ -199,9 +200,9 @@ export function ClassDetailPage() {
               <EmptyState icon={UserPlus} title="No students yet">Share the join code, or add students from your school.</EmptyState>
             ) : (
               <div className="mt-4 overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-secondary)]">
-                    <tr className="border-b border-black/5 dark:border-white/10">
+                <table className="w-full min-w-[44rem] text-sm">
+                  <thead className="bg-surface-2 text-left text-xs uppercase tracking-wide text-muted">
+                    <tr className="border-b border-line">
                       <th className="px-5 py-2 font-medium">Student</th>
                       <th className="px-3 py-2 font-medium">Latest score</th>
                       <th className="px-3 py-2 font-medium">Topics to work on</th>
@@ -212,17 +213,17 @@ export function ClassDetailPage() {
                   </thead>
                   <tbody>
                     {data.students.map((s) => (
-                      <tr key={s.id} className="border-b border-black/5 last:border-0 dark:border-white/5">
-                        <td className="px-5 py-3"><Link to={`/students/${s.id}`} className="font-medium hover:underline">{s.full_name}</Link><p className="text-xs text-[var(--text-secondary)]">{s.skill_checks} skill check{s.skill_checks === 1 ? '' : 's'}</p></td>
+                      <tr key={s.id} className="border-b border-line last:border-0">
+                        <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={s.full_name} size="sm" /><div className="min-w-0"><Link to={`/students/${s.id}`} className="whitespace-nowrap font-semibold hover:underline">{s.full_name}</Link><p className="whitespace-nowrap text-xs text-muted">{s.skill_checks} skill check{s.skill_checks === 1 ? '' : 's'}</p></div></div></td>
                         <td className="px-3 py-3 tabular">{s.latest_report_id ? <Link to={`/report/${s.latest_report_id}`} className="hover:underline">{pct(s.latest_accuracy)}</Link> : '—'}</td>
                         <td className="px-3 py-3">{s.latest_report_id ? (s.weak_topics === 0 ? <StatusBadge status="good" label="None" /> : <StatusBadge status={s.weak_topics > 2 ? 'serious' : 'warning'} label={String(s.weak_topics)} />) : '—'}</td>
                         <td className="px-3 py-3 tabular">{data.assignments.length ? `${s.assignments_done} of ${data.assignments.length}` : '—'}</td>
-                        <td className="px-3 py-3 text-[var(--text-secondary)]">{s.last_active ? timeAgo(s.last_active) : 'Not yet'}</td>
+                        <td className="px-3 py-3 text-muted">{s.last_active ? timeAgo(s.last_active) : 'Not yet'}</td>
                         <td className="px-5 py-3">
                           <div className="flex justify-end gap-1">
-                            <button onClick={() => setCodeFor(s.id)} title="Family code for parents" aria-label={`Family code for ${s.full_name}'s parents`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><KeyRound className="size-4" /></button>
-                            <Link to={`/messages?student=${s.id}`} title="Message parents" aria-label={`Message ${s.full_name}'s parents`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><MessageSquare className="size-4" /></Link>
-                            {k.can_manage && <button onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><UserMinus className="size-4" /></button>}
+                            <button type="button" onClick={() => setCodeFor(s.id)} title="Family code for parents" aria-label={`Family code for ${s.full_name}'s parents`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><KeyRound className="size-4" /></button>
+                            <Link to={`/messages?student=${s.id}`} title="Message parents" aria-label={`Message ${s.full_name}'s parents`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><MessageSquare className="size-4" /></Link>
+                            {k.can_manage && <button type="button" onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"><UserMinus className="size-4" /></button>}
                           </div>
                         </td>
                       </tr>
@@ -252,9 +253,9 @@ export function ClassDetailPage() {
           {k.join_code && (
             <Card className="p-5">
               <p className="text-sm font-medium">Join code</p>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Students in your school type this on their Home page to join.</p>
+              <p className="mt-1 text-sm text-muted">Students in your school type this on their Home page to join.</p>
               <div className="mt-4 flex items-center gap-2">
-                <span className="flex-1 rounded-xl bg-black/[0.04] py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] dark:bg-white/[0.06]">{k.join_code}</span>
+                <span className="min-w-0 flex-1 rounded-xl bg-gradient-to-br from-brand-50 to-violet-50 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] text-brand-800 ring-1 ring-inset ring-brand-500/20 dark:from-brand-500/15 dark:to-violet-500/10 dark:text-brand-100">{k.join_code}</span>
                 <Button variant="secondary" size="sm" icon={Copy} onClick={copyCode}>{copied ? 'Copied' : 'Copy'}</Button>
               </div>
               {k.can_manage && <Button variant="ghost" size="sm" className="mt-2" icon={RefreshCw} loading={codeBusy} onClick={newCode}>Make a new code</Button>}
@@ -263,7 +264,7 @@ export function ClassDetailPage() {
           {k.can_manage && (
             <Card className="p-5">
               <p className="text-sm font-medium">Delete class</p>
-              <p className="mt-1 text-sm text-[var(--text-secondary)]">Students keep their accounts and results. The set work for this class is removed.</p>
+              <p className="mt-1 text-sm text-muted">Students keep their accounts and results. The set work for this class is removed.</p>
               <Button variant="secondary" size="sm" className="mt-3" icon={Trash2} onClick={() => setDialog('delete')}>Delete this class</Button>
             </Card>
           )}
@@ -299,33 +300,33 @@ function AssignmentRow({ a, students, canManage, onChanged }: { a: ClassAssignme
   }
 
   return (
-    <li className="rounded-xl border border-black/[0.06] p-4 dark:border-white/10">
+    <li className="rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 dark:bg-brand-900/40 dark:text-brand-300"><Icon className="size-4" /></span>
-        <div className="min-w-0 flex-1">
-          <p className="font-medium">{a.title}</p>
+        <IconChip icon={Icon} tone={a.kind === 'lesson' ? 'aqua' : 'brand'} />
+        <div className="min-w-0 flex-1 basis-48">
+          <p className="font-semibold">{a.title}</p>
           <div className="mt-1 flex flex-wrap gap-2">
             <Pill>{a.kind === 'lesson' ? 'Lesson' : 'Skill check'}</Pill>
-            {a.due_at && <Pill className={a.overdue && a.done < a.students ? 'text-[var(--status-critical)]' : ''}>Due {dateShort(a.due_at)}{a.overdue ? ' (past)' : ''}</Pill>}
+            {a.due_at && <Pill tone={a.overdue && a.done < a.students ? 'danger' : 'neutral'}>Due {dateShort(a.due_at)}{a.overdue ? ' (past)' : ''}</Pill>}
           </div>
-          {a.note && <p className="mt-2 text-sm text-[var(--text-secondary)]">“{a.note}”</p>}
+          {a.note && <p className="mt-2 text-sm text-muted">“{a.note}”</p>}
         </div>
-        <div className="w-40 shrink-0 text-right">
+        <div className="w-full shrink-0 sm:w-40 sm:text-right">
           <p className="text-sm tabular"><strong>{a.done}</strong> of {a.students} done</p>
           <ProgressBar value={a.students ? a.done / a.students : 0} className="mt-1.5" color="var(--status-good)" label={`${a.title} done`} />
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between">
-        <button onClick={() => setOpen((o) => !o)} className="text-sm font-medium text-brand-600 hover:underline dark:text-brand-300" aria-expanded={open}>
+        <button type="button" onClick={() => setOpen((o) => !o)} className="min-h-9 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300" aria-expanded={open}>
           {open ? 'Hide students' : notDone.length ? `Who hasn't finished (${notDone.length})` : 'See students'}
         </button>
-        {canManage && <button onClick={remove} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10" aria-label={`Remove ${a.title}`} title="Remove"><Trash2 className="size-4" /></button>}
+        {canManage && <button type="button" onClick={remove} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300" aria-label={`Remove ${a.title}`} title="Remove"><Trash2 className="size-4" /></button>}
       </div>
       {open && (
-        <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+        <ul className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
           {students.map((s) => {
             const st = STATUS_LABEL[a.by_student[s.id] ?? 'not_started']
-            return <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-black/[0.03] px-3 py-2 text-sm dark:bg-white/[0.04]"><span className="truncate">{s.full_name}</span><StatusBadge status={st.status} label={st.label} /></li>
+            return <li key={s.id} className="flex items-center justify-between gap-2 rounded-lg bg-surface-2 px-3 py-2 text-sm"><span className="truncate">{s.full_name}</span><StatusBadge status={st.status} label={st.label} /></li>
           })}
         </ul>
       )}
@@ -342,9 +343,9 @@ function DeleteClass({ k, onClose, onDeleted }: { k: ClassInfo; onClose: () => v
   }
   return (
     <Modal open onClose={onClose} title={`Delete ${k.name}?`}>
-      <p className="text-sm text-[var(--text-secondary)]">The {k.student_count} student{k.student_count === 1 ? '' : 's'} keep their accounts, results and messages. Only the class and its set work go.</p>
+      <p className="text-sm text-muted">The {k.student_count} student{k.student_count === 1 ? '' : 's'} keep their accounts, results and messages. Only the class and its set work go.</p>
       {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
-      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="danger" icon={Trash2} loading={busy} onClick={go}>Delete class</Button></div>
+      <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button variant="danger" icon={Trash2} loading={busy} onClick={go}>Delete class</Button></ModalActions>
     </Modal>
   )
 }
@@ -370,21 +371,21 @@ function AddStudents({ classId, onClose, onDone }: { classId: string; onClose: (
   return (
     <Modal open onClose={onClose} title="Add students">
       {loading && !data ? <Spinner /> : error ? <Alert tone="error">{error.message}</Alert> : all.length === 0 ? (
-        <p className="text-sm text-[var(--text-secondary)]">Every student in your school is already in this class.</p>
+        <p className="text-sm text-muted">Every student in your school is already in this class.</p>
       ) : (
         <>
           <Input placeholder="Search by name or section" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search students" />
-          <div className="mt-2 flex justify-between text-xs text-[var(--text-secondary)]">
+          <div className="mt-2 flex justify-between text-xs text-muted">
             <span>{picked.size} chosen</span>
-            <button className="font-medium text-brand-600 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set(shown.map((s) => s.id)))}>Choose all shown</button>
+            <button className="font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set(shown.map((s) => s.id)))}>Choose all shown</button>
           </div>
           <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
             {shown.map((s) => (
               <li key={s.id}>
-                <label className={clsx('flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm', picked.has(s.id) ? 'bg-brand-50 dark:bg-brand-900/30' : 'hover:bg-black/[0.03] dark:hover:bg-white/[0.04]')}>
+                <label className={clsx('flex cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm', picked.has(s.id) ? 'bg-brand-50 dark:bg-brand-900/30' : 'hover:bg-surface-2')}>
                   <input type="checkbox" checked={picked.has(s.id)} onChange={() => toggle(s.id)} className="size-4 accent-[var(--color-brand-600)]" />
                   <span className="flex-1 truncate">{s.full_name}</span>
-                  <span className="text-xs text-[var(--text-secondary)]">Grade {s.grade_level}{s.section ? ` · ${s.section}` : ''}</span>
+                  <span className="text-xs text-muted">Grade {s.grade_level}{s.section ? ` · ${s.section}` : ''}</span>
                 </label>
               </li>
             ))}
@@ -392,7 +393,7 @@ function AddStudents({ classId, onClose, onDone }: { classId: string; onClose: (
         </>
       )}
       {saveError && <div className="mt-3"><Alert tone="error">{saveError}</Alert></div>}
-      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={UserPlus} loading={busy} disabled={picked.size === 0} onClick={save}>Add {picked.size || ''}</Button></div>
+      <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={UserPlus} loading={busy} disabled={picked.size === 0} onClick={save}>Add {picked.size || ''}</Button></ModalActions>
     </Modal>
   )
 }
@@ -443,10 +444,10 @@ function AssignForm({ k, onClose, onDone }: { k: ClassInfo; onClose: () => void;
         <div className="grid grid-cols-2 gap-2">
           {([['skill_check', Brain, 'Skill check', 'Find out what they know'], ['lesson', BookOpenCheck, 'Lesson', 'Learn and practise one topic']] as const).map(([v, Icon, label, desc]) => (
             <button type="button" key={v} onClick={() => setKind(v)} aria-pressed={kind === v}
-              className={clsx('rounded-xl border-2 p-3 text-left transition', kind === v ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-900/20' : 'border-black/[0.06] hover:border-black/15 dark:border-white/10')}>
+              className={clsx('rounded-xl border-2 p-3 text-left transition', kind === v ? 'border-brand-500 bg-brand-50/60 dark:bg-brand-900/20' : 'border-line hover:border-black/15')}>
               <Icon className="size-5 text-brand-600 dark:text-brand-300" />
               <p className="mt-1.5 text-sm font-semibold">{label}</p>
-              <p className="text-xs text-[var(--text-secondary)]">{desc}</p>
+              <p className="text-xs text-muted">{desc}</p>
             </button>
           ))}
         </div>
@@ -465,10 +466,10 @@ function AssignForm({ k, onClose, onDone }: { k: ClassInfo; onClose: () => void;
         </div>
         <Textarea label="Note for students (optional)" rows={2} maxLength={2000} placeholder="For example: Do this before Friday's class." value={note} onChange={(e) => setNote(e.target.value)} />
         {error && <Alert tone="error">{error}</Alert>}
-        <div className="flex justify-end gap-2">
+        <ModalActions className="mt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" icon={CalendarClock} loading={busy} disabled={!chapterId || (kind === 'lesson' && !topicId)}>Set work</Button>
-        </div>
+        </ModalActions>
       </form>
     </Modal>
   )
@@ -487,10 +488,10 @@ function ClassMessage({ k, count, onClose, onDone }: { k: ClassInfo; count: numb
   }
   return (
     <Modal open onClose={onClose} title={`Message the parents of ${k.name}`}>
-      <p className="mb-3 text-sm text-[var(--text-secondary)]">Each of the {count} student{count === 1 ? '' : 's'}' parents gets this in their Messages. They can reply to you.</p>
+      <p className="mb-3 text-sm text-muted">Each of the {count} student{count === 1 ? '' : 's'}' parents gets this in their Messages. They can reply to you.</p>
       <Textarea label="Message" rows={4} maxLength={2000} placeholder="For example: We start fractions next week. A few minutes of practice at home each day really helps." value={body} onChange={(e) => setBody(e.target.value)} autoFocus />
       {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
-      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} disabled={!body.trim()} onClick={send}>Send to parents</Button></div>
+      <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} disabled={!body.trim()} onClick={send}>Send to parents</Button></ModalActions>
     </Modal>
   )
 }
@@ -507,10 +508,10 @@ function ProgressUpdate({ k, count, onClose, onDone }: { k: ClassInfo; count: nu
   }
   return (
     <Modal open onClose={onClose} title="Send a progress update">
-      <p className="text-sm text-[var(--text-secondary)]">Predictara writes a short update for each of the {count} student{count === 1 ? '' : 's'} from their last 7 days: practice done, lessons finished, strong and weak topics from their latest <em>reviewed</em> report, and any set work still to do. It goes to their parents' Messages.</p>
-      <p className="mt-3 rounded-xl bg-black/[0.03] p-3 text-sm italic dark:bg-white/[0.04]"><Eye className="mr-1 inline size-4" />Example: “This week Aarav answered 12 practice questions and finished 1 lesson. Latest skill check (18 Dec): 70% correct. Doing well in: Like Fractions. Needs practice in: Equivalent Fractions. Still to do: Skill check: Fractions, due 26 Dec.”</p>
+      <p className="text-sm text-muted">Predictara writes a short update for each of the {count} student{count === 1 ? '' : 's'} from their last 7 days: practice done, lessons finished, strong and weak topics from their latest <em>reviewed</em> report, and any set work still to do. It goes to their parents' Messages.</p>
+      <p className="mt-3 rounded-xl bg-surface-2 p-3 text-sm italic"><Eye className="mr-1 inline size-4" />Example: “This week Aarav answered 12 practice questions and finished 1 lesson. Latest skill check (18 Dec): 70% correct. Doing well in: Like Fractions. Needs practice in: Equivalent Fractions. Still to do: Skill check: Fractions, due 26 Dec.”</p>
       {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
-      <div className="mt-5 flex justify-end gap-2"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} onClick={send}>Send {count} update{count === 1 ? '' : 's'}</Button></div>
+      <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button icon={Send} loading={busy} onClick={send}>Send {count} update{count === 1 ? '' : 's'}</Button></ModalActions>
     </Modal>
   )
 }

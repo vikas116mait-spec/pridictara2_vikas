@@ -44,7 +44,7 @@ const BAND: Record<NonNullable<Measure['band']>, { label: string; color: string 
 function Measures({ items }: { items: Measure[] }) {
   const { t } = useT()
   return (
-    <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-x-6 gap-y-4 md:grid-cols-2">
       {items.map((m) => {
         const info = MEASURES[m.key]
         if (!info) return null
@@ -54,11 +54,11 @@ function Measures({ items }: { items: Measure[] }) {
             <div className="flex items-baseline justify-between gap-3 text-sm">
               <span className="font-medium">{t(info.label)}</span>
               {m.value == null
-                ? <span className="text-xs text-[var(--text-secondary)]">{t('Not enough answers yet')}</span>
-                : <span className="tabular"><strong>{m.value}</strong><span className="text-[var(--text-secondary)]">/100 · {t(band!.label)}</span></span>}
+                ? <span className="text-xs text-muted">{t('Not enough answers yet')}</span>
+                : <span className="tabular"><strong>{m.value}</strong><span className="text-muted">/100 · {t(band!.label)}</span></span>}
             </div>
             <ProgressBar value={(m.value ?? 0) / 100} color={band?.color ?? 'var(--text-secondary)'} className="mt-1" label={t(info.label)} />
-            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+            <p className="mt-0.5 text-xs text-muted">
               {t(info.hint)}{m.whole > 0 ? ` (${t(info.counts, { part: m.part, whole: m.whole })})` : ''}
             </p>
           </li>
@@ -146,10 +146,10 @@ function Bars({ items, labels }: { items: Tally[]; labels: Record<string, { labe
         <li key={x.key}>
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="font-medium">{t(labels[x.key]?.label ?? x.key)}</span>
-            <span className="tabular text-[var(--text-secondary)]">{t('{right} of {total}', { right: x.right, total: x.total })} · {pct(acc(x))}</span>
+            <span className="tabular text-muted">{t('{right} of {total}', { right: x.right, total: x.total })} · {pct(acc(x))}</span>
           </div>
           <ProgressBar value={acc(x)} color={tone(acc(x))} className="mt-1" label={t(labels[x.key]?.label ?? x.key)} />
-          {labels[x.key]?.hint && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{t(labels[x.key].hint!)}</p>}
+          {labels[x.key]?.hint && <p className="mt-0.5 text-xs text-muted">{t(labels[x.key].hint!)}</p>}
         </li>
       ))}
     </ul>
@@ -158,7 +158,7 @@ function Bars({ items, labels }: { items: Tally[]; labels: Record<string, { labe
 
 function Panel({ icon: Icon, title, children, className }: { icon: typeof Brain; title: string; children: ReactNode; className?: string }) {
   return (
-    <div className={clsx('avoid-break rounded-2xl border border-black/[0.06] p-4 dark:border-white/10', className)}>
+    <div className={clsx('avoid-break rounded-2xl border border-line p-4', className)}>
       <p className="mb-3 flex items-center gap-2 text-sm font-semibold"><Icon className="size-4 text-brand-600 dark:text-brand-300" />{title}</p>
       {children}
     </div>
@@ -167,10 +167,10 @@ function Panel({ icon: Icon, title, children, className }: { icon: typeof Brain;
 
 function Tile({ value, label, sub, color }: { value: number; label: string; sub: string; color: string }) {
   return (
-    <div className="rounded-xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
+    <div className="rounded-xl bg-surface-2 p-3">
       <p className="text-2xl font-bold tabular" style={{ color }}>{value}</p>
       <p className="text-sm font-medium">{label}</p>
-      <p className="text-xs text-[var(--text-secondary)]">{sub}</p>
+      <p className="text-xs text-muted">{sub}</p>
     </div>
   )
 }
@@ -199,11 +199,11 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
         {(p.measures?.length ?? 0) > 0 && (
           <Panel icon={ListChecks} title={isOwner ? t('You on each measure') : t('Judged on each measure')}>
             <Measures items={p.measures!} />
-            <p className="mt-3 text-xs text-[var(--text-secondary)]">{t('Each measure is out of 100 and comes only from this test\'s answers and timing. Strong is 75 or more, getting there 50 or more.')}</p>
+            <p className="mt-3 text-xs text-muted">{t('Each measure is out of 100 and comes only from this test\'s answers and timing. Strong is 75 or more, getting there 50 or more.')}</p>
           </Panel>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {(p.thinking?.length ?? 0) > 0 && <Panel icon={Brain} title={t('Thinking skills')}><Bars items={p.thinking!} labels={THINKING} /></Panel>}
           {(p.difficulty?.length ?? 0) > 0 && <Panel icon={Target} title={t('Easy to hard')}><Bars items={p.difficulty!} labels={DIFF} /></Panel>}
         </div>
@@ -215,16 +215,16 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
             <Tile value={p.speed.hasty} label={t('Very quick, wrong')} sub={t('Under a third of the expected time')} color="var(--status-serious)" />
             <Tile value={p.speed.stuck} label={t('Longer, wrong')} sub={t('A third of the expected time or more')} color="var(--status-critical)" />
           </div>
-          <p className="mt-3 text-xs text-[var(--text-secondary)]">{t('The expected time is set for each question from its difficulty (about 75 s easy, 110 s medium, 140 s hard). Timing shows speed only, not effort or intent.')}</p>
+          <p className="mt-3 text-xs text-muted">{t('The expected time is set for each question from its difficulty (about 75 s easy, 110 s medium, 140 s hard). Timing shows speed only, not effort or intent.')}</p>
           {p.pace?.avg_seconds != null && p.pace.expected_seconds != null && (
-            <p className="mt-3 text-sm text-[var(--text-secondary)]">{t('Average time per question: {s}s (about {e}s expected).', { s: p.pace.avg_seconds, e: p.pace.expected_seconds })}</p>
+            <p className="mt-3 text-sm text-muted">{t('Average time per question: {s}s (about {e}s expected).', { s: p.pace.avg_seconds, e: p.pace.expected_seconds })}</p>
           )}
         </Panel>
 
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {c && (
             <Panel icon={RefreshCw} title={t('Checking answers')}>
-              {c.changed === 0 ? <p className="text-sm text-[var(--text-secondary)]">{t('No answers were changed in this test.')}</p> : (
+              {c.changed === 0 ? <p className="text-sm text-muted">{t('No answers were changed in this test.')}</p> : (
                 <ul className="space-y-1.5 text-sm">
                   <li className="flex justify-between"><span>{t('Answers changed')}</span><strong className="tabular">{c.changed}</strong></li>
                   <li className="flex justify-between"><span>{t('Wrong → right')}</span><strong className="tabular text-[var(--status-good)]">{c.to_correct}</strong></li>
@@ -239,14 +239,14 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
               <div className="space-y-3">
                 {[{ k: 'first', label: t('First half'), v: f.first_half, s: f.first_half_seconds }, { k: 'second', label: t('Second half'), v: f.second_half, s: f.second_half_seconds }].map((x) => (
                   <div key={x.k}>
-                    <div className="flex justify-between text-sm"><span className="font-medium">{x.label}</span><span className="tabular text-[var(--text-secondary)]">{pct(x.v)}{x.s != null ? ` · ${t('{s}s avg', { s: x.s })}` : ''}</span></div>
+                    <div className="flex justify-between text-sm"><span className="font-medium">{x.label}</span><span className="tabular text-muted">{pct(x.v)}{x.s != null ? ` · ${t('{s}s avg', { s: x.s })}` : ''}</span></div>
                     <ProgressBar value={x.v} color={tone(x.v)} className="mt-1" label={x.label} />
                   </div>
                 ))}
               </div>
-            ) : <p className="text-sm text-[var(--text-secondary)]">{t('Too few questions to compare the start and the end of the test.')}</p>}
+            ) : <p className="text-sm text-muted">{t('Too few questions to compare the start and the end of the test.')}</p>}
             {p.foundations && p.on_level && (
-              <p className="mt-3 text-sm text-[var(--text-secondary)]">{t('Building blocks: {a} of {b} right · This class level: {c} of {d} right', { a: p.foundations.right, b: p.foundations.total, c: p.on_level.right, d: p.on_level.total })}</p>
+              <p className="mt-3 text-sm text-muted">{t('Building blocks: {a} of {b} right · This class level: {c} of {d} right', { a: p.foundations.right, b: p.foundations.total, c: p.on_level.right, d: p.on_level.total })}</p>
             )}
           </Panel>
         </div>
@@ -262,13 +262,13 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
         )}
 
         <Panel icon={TriangleAlert} title={t('Types of mistakes')}>
-          {totalMistakes === 0 ? <p className="text-sm text-[var(--text-secondary)]">{t('No mistakes to sort in this test.')}</p> : (
+          {totalMistakes === 0 ? <p className="text-sm text-muted">{t('No mistakes to sort in this test.')}</p> : (
             <ul className="space-y-3">
               {mistakes.map(([k, n]) => (
                 <li key={k}>
-                  <div className="flex justify-between text-sm"><span className="font-medium">{t(MISTAKES[k]?.label ?? k)}</span><span className="tabular text-[var(--text-secondary)]">{n}</span></div>
+                  <div className="flex justify-between text-sm"><span className="font-medium">{t(MISTAKES[k]?.label ?? k)}</span><span className="tabular text-muted">{n}</span></div>
                   <ProgressBar value={n / totalMistakes} color="var(--status-serious)" className="mt-1" label={t(MISTAKES[k]?.label ?? k)} />
-                  {MISTAKES[k] && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{t(MISTAKES[k].hint)}</p>}
+                  {MISTAKES[k] && <p className="mt-0.5 text-xs text-muted">{t(MISTAKES[k].hint)}</p>}
                 </li>
               ))}
             </ul>

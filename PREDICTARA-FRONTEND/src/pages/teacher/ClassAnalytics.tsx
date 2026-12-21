@@ -2,7 +2,7 @@ import { Activity, BarChart3, CircleAlert, FileText, Grid3x3, HeartHandshake, La
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Heatmap, MasteryBars, WeeklyBars } from '../../components/charts'
-import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, Input, Modal, PageHeader, Pill, RiskBadge, Select, Spinner, StatTile, Textarea } from '../../components/ui'
+import { Alert, Avatar, Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, Input, Modal, ModalActions, PageHeader, Pill, RiskBadge, Select, Spinner, StatTile, Textarea } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
 import { ERROR_LABELS, humanize, pct, timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
@@ -54,18 +54,18 @@ export default function ClassAnalytics() {
         action={<Link to="/teacher/weekly"><Button variant="secondary" icon={FileText}>Weekly progress report</Button></Link>} />
 
       {/* Filters: one row above everything they scope */}
-      <div className="mb-6 flex flex-wrap items-end gap-3">
+      <FilterBar>
         <ClassPicker value={classId} onChange={setClassId} />
-        <div className="w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
-        <div className="w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
-        <div className="w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>
           {chapters.data?.chapters.map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.name}</option>)}
         </Select></div>
-        <div className="w-44"><Select label="Trend window" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>{[4, 8, 12, 26].map((w) => <option key={w} value={w}>Last {w} weeks</option>)}</Select></div>
-      </div>
+        <div className="col-span-2 sm:w-44"><Select label="Trend window" value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}>{[4, 8, 12, 26].map((w) => <option key={w} value={w}>Last {w} weeks</option>)}</Select></div>
+      </FilterBar>
 
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile icon={Users} label="Students assessed" value={d.total_students_evaluated} />
         <StatTile icon={Activity} tone="violet" label="Diagnostics this week" value={d.weekly_evaluations_count} sub={`${d.total_reports} in total`} />
         <StatTile icon={HeartHandshake} tone="orange" label="Need intervention" value={d.students_requiring_intervention.length} />
@@ -78,7 +78,7 @@ export default function ClassAnalytics() {
         <div className="space-y-6">
           <Card>
             <CardHeader icon={TrendingUp} title="Improvement" subtitle="First diagnostic against the latest, and what retakes after practice measured" />
-            <div className="grid grid-cols-2 gap-4 p-5 pt-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 p-5 pt-3 sm:gap-4 lg:grid-cols-4">
               <Figure label="Students with 2+ diagnostics" value={d.improvement.students_with_two_or_more} sub={`${d.improvement.students_improved} improved`} />
               <Figure label="Class accuracy, first → latest" value={d.improvement.avg_first_accuracy == null ? '—' : `${pct(d.improvement.avg_first_accuracy)} → ${pct(d.improvement.avg_latest_accuracy)}`} sub="Average over those students" />
               <Figure label="Mastery change on retake" value={signed(d.improvement.avg_mastery_change_on_retake)} sub={`${d.improvement.retakes} retake${d.improvement.retakes === 1 ? '' : 's'} · ${d.improvement.concepts_remeasured} concepts re-measured`} />
@@ -91,7 +91,7 @@ export default function ClassAnalytics() {
             <div className="p-5 pt-3">{hm.data && hm.data.students.length ? <Heatmap {...hm.data} /> : <Spinner />}</div>
           </Card>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader icon={Activity} title="Diagnostics per week" />
               <div className="p-5 pt-3">{tr.data && <WeeklyBars data={tr.data.weeks} dataKey="evaluations" name="Diagnostics" />}</div>
@@ -102,7 +102,7 @@ export default function ClassAnalytics() {
             </Card>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader icon={Target} title="Class average by concept" subtitle="The dashed line marks mastery (75%)" />
               <div className="p-5 pt-3">{avgByConcept.length ? <MasteryBars items={avgByConcept} /> : <Spinner />}</div>
@@ -110,13 +110,13 @@ export default function ClassAnalytics() {
             <Card>
               <CardHeader title="Recurring mistake patterns" subtitle="Across all diagnostics in scope" />
               <ul className="space-y-3 p-5 pt-4">
-                {d.recurring_misconceptions.length === 0 && <p className="text-sm text-[var(--text-secondary)]">None recorded.</p>}
+                {d.recurring_misconceptions.length === 0 && <p className="text-sm text-muted">None recorded.</p>}
                 {d.recurring_misconceptions.map((m) => {
                   const max = d.recurring_misconceptions[0].occurrences
                   return (
                     <li key={m.misconception}>
                       <div className="flex justify-between text-sm"><span>{ERROR_LABELS[m.misconception] ?? humanize(m.misconception)}</span><span className="tabular font-medium">{m.occurrences}</span></div>
-                      <div className="mt-1 h-2 rounded-full bg-black/[0.05] dark:bg-white/10"><div className="h-2 rounded-full bg-[var(--series-1)]" style={{ width: `${(m.occurrences / max) * 100}%` }} /></div>
+                      <div className="mt-1 h-2 rounded-full bg-surface-3"><div className="h-2 rounded-full bg-[var(--series-1)]" style={{ width: `${(m.occurrences / max) * 100}%` }} /></div>
                     </li>
                   )
                 })}
@@ -124,19 +124,19 @@ export default function ClassAnalytics() {
             </Card>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader icon={Layers} title="Module effectiveness" subtitle="Mastery of the module's concept before and after students completed it" />
-              {d.module_effectiveness.length === 0 ? <p className="p-5 pt-3 text-sm text-[var(--text-secondary)]">No modules completed yet.</p> : (
+              {d.module_effectiveness.length === 0 ? <p className="p-5 pt-3 text-sm text-muted">No modules completed yet.</p> : (
                 <div className="overflow-x-auto p-3 pt-1">
                   <table className="w-full text-left text-sm">
-                    <thead className="text-xs text-[var(--text-secondary)]"><tr><th className="px-2 py-2 font-medium">Module</th><th className="px-2 py-2 font-medium">Completed</th><th className="px-2 py-2 font-medium">Before → after</th><th className="px-2 py-2 font-medium">Change</th></tr></thead>
-                    <tbody className="divide-y divide-black/5 dark:divide-white/5">
+                    <thead className="text-xs text-muted"><tr><th className="px-2 py-2 font-medium">Module</th><th className="px-2 py-2 font-medium">Completed</th><th className="px-2 py-2 font-medium">Before → after</th><th className="px-2 py-2 font-medium">Change</th></tr></thead>
+                    <tbody className="divide-y divide-line">
                       {d.module_effectiveness.map((m) => (
                         <tr key={m.module_id}>
                           <td className="px-2 py-2">{m.concept_name}</td>
                           <td className="px-2 py-2 tabular">{m.students_completed}</td>
-                          <td className="px-2 py-2 tabular">{m.students_measured ? `${pct(m.avg_mastery_before)} → ${pct(m.avg_mastery_after)}` : <span className="text-[var(--text-secondary)]">Not re-assessed yet</span>}</td>
+                          <td className="px-2 py-2 tabular">{m.students_measured ? `${pct(m.avg_mastery_before)} → ${pct(m.avg_mastery_after)}` : <span className="text-muted">Not re-assessed yet</span>}</td>
                           <td className="px-2 py-2 tabular font-medium">{m.students_measured ? `${signed(m.avg_change)} (${m.students_improved}/${m.students_measured} improved)` : '—'}</td>
                         </tr>
                       ))}
@@ -148,46 +148,49 @@ export default function ClassAnalytics() {
             <Card>
               <CardHeader icon={CircleAlert} title="Possible misconceptions to check" subtitle="From the concept graph's library, raised only after repeated errors" />
               <ul className="space-y-3 p-5 pt-3">
-                {d.candidate_misconceptions.length === 0 && <p className="text-sm text-[var(--text-secondary)]">None raised.</p>}
+                {d.candidate_misconceptions.length === 0 && <p className="text-sm text-muted">None raised.</p>}
                 {d.candidate_misconceptions.map((m) => (
                   <li key={m.id} className="text-sm">
-                    <p><span className="font-medium">{m.misconception}</span> <span className="text-[var(--text-secondary)]">· {m.student_count} student{m.student_count === 1 ? '' : 's'}</span></p>
-                    {m.follow_up && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">Follow-up: {m.follow_up}</p>}
+                    <p><span className="font-medium">{m.misconception}</span> <span className="text-muted">· {m.student_count} student{m.student_count === 1 ? '' : 's'}</span></p>
+                    {m.follow_up && <p className="mt-0.5 text-xs text-muted">Follow-up: {m.follow_up}</p>}
                   </li>
                 ))}
               </ul>
             </Card>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader icon={HeartHandshake} title="Students needing support" subtitle="Based on each student's latest diagnostic" />
-              <ul className="divide-y divide-black/5 p-2 dark:divide-white/5">
+              <ul className="divide-y divide-line p-2">
                 {d.students_requiring_intervention.map((s) => (
-                  <li key={s.student_id} className="flex items-center gap-3 px-3 py-3">
-                    <div className="min-w-0 flex-1">
-                      <Link to={`/students/${s.student_id}`} className="font-medium hover:underline">{s.student_name}</Link>
-                      <p className="truncate text-xs text-[var(--text-secondary)]">{s.weak_concepts.map(conceptName).join(', ') || 'No weak concepts'}</p>
-                      {s.recommended_modules.length > 0 && <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">Assign: {s.recommended_modules.map((m) => m.concept_name).join(' → ')}</p>}
-                      {s.needs_further_intervention && <Pill className="mt-1">Gap still open after practice: {s.persistent_gaps.map(conceptName).join(', ')}</Pill>}
+                  <li key={s.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">
+                    <Avatar name={s.student_name} size="sm" />
+                    <div className="min-w-0 flex-1 basis-40">
+                      <Link to={`/students/${s.student_id}`} className="font-semibold hover:underline">{s.student_name}</Link>
+                      <p className="truncate text-xs text-muted">{s.weak_concepts.map(conceptName).join(', ') || 'No weak concepts'}</p>
+                      {s.recommended_modules.length > 0 && <p className="mt-0.5 truncate text-xs text-muted">Assign: {s.recommended_modules.map((m) => m.concept_name).join(' → ')}</p>}
+                      {s.needs_further_intervention && <Pill tone="danger" className="mt-1">Gap still open after practice: {s.persistent_gaps.map(conceptName).join(', ')}</Pill>}
                     </div>
-                    <RiskBadge level={s.risk_level} />
-                    <Button size="sm" variant="secondary" onClick={() => setLogFor({ ...s, concept: s.persistent_gaps[0] ?? s.weak_concepts[0] ?? '' })}>Log action</Button>
+                    <div className="ml-11 flex items-center gap-2 sm:ml-0">
+                      <RiskBadge level={s.risk_level} />
+                      <Button size="sm" variant="secondary" onClick={() => setLogFor({ ...s, concept: s.persistent_gaps[0] ?? s.weak_concepts[0] ?? '' })}>Log action</Button>
+                    </div>
                   </li>
                 ))}
               </ul>
             </Card>
             <Card>
               <CardHeader title="Recent interventions" />
-              <ul className="divide-y divide-black/5 p-2 dark:divide-white/5">
-                {d.recent_interventions.length === 0 && <p className="px-3 py-4 text-sm text-[var(--text-secondary)]">No interventions logged yet.</p>}
+              <ul className="divide-y divide-line p-2">
+                {d.recent_interventions.length === 0 && <p className="px-3 py-4 text-sm text-muted">No interventions logged yet.</p>}
                 {d.recent_interventions.map((iv) => (
                   <li key={iv.id} className="px-3 py-3 text-sm">
                     <p><span className="font-medium">{iv.student_name}</span> · {conceptName(iv.concept_id)}</p>
-                    <p className="text-[var(--text-secondary)]">{iv.observation}{iv.action_taken ? ` — ${iv.action_taken}` : ''}</p>
-                    {iv.recommended_module_name && <p className="text-xs text-[var(--text-secondary)]">Module assigned: {iv.recommended_module_name}</p>}
-                    <p className="mt-1 text-xs text-[var(--text-secondary)]">{iv.teacher_name} · {timeAgo(iv.created_at)}{iv.mastery_before != null && <> · mastery at the time {pct(iv.mastery_before)}</>}</p>
-                    <p className="mt-0.5 text-xs">{iv.mastery_after != null ? <span className="font-medium">Since then: {pct(iv.mastery_after)} ({signed(iv.improvement)}{iv.mastery_after_source === 'measured' ? ', measured in a later diagnostic' : ''})</span> : <span className="text-[var(--text-secondary)]">Not re-assessed since.</span>}</p>
+                    <p className="text-muted">{iv.observation}{iv.action_taken ? ` — ${iv.action_taken}` : ''}</p>
+                    {iv.recommended_module_name && <p className="text-xs text-muted">Module assigned: {iv.recommended_module_name}</p>}
+                    <p className="mt-1 text-xs text-muted">{iv.teacher_name} · {timeAgo(iv.created_at)}{iv.mastery_before != null && <> · mastery at the time {pct(iv.mastery_before)}</>}</p>
+                    <p className="mt-0.5 text-xs">{iv.mastery_after != null ? <span className="font-medium">Since then: {pct(iv.mastery_after)} ({signed(iv.improvement)}{iv.mastery_after_source === 'measured' ? ', measured in a later diagnostic' : ''})</span> : <span className="text-muted">Not re-assessed since.</span>}</p>
                   </li>
                 ))}
               </ul>
@@ -203,10 +206,10 @@ export default function ClassAnalytics() {
 
 function Figure({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
-    <div>
-      <p className="text-xs text-[var(--text-secondary)]">{label}</p>
-      <p className="mt-1 text-xl font-semibold tabular">{value}</p>
-      {sub && <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{sub}</p>}
+    <div className="min-w-0 rounded-xl bg-surface-2 p-3.5 ring-1 ring-inset ring-line">
+      <p className="text-xs font-medium text-muted">{label}</p>
+      <p className="mt-1 text-xl font-bold tabular">{value}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted">{sub}</p>}
     </div>
   )
 }
@@ -249,10 +252,10 @@ function InterventionModal({ target, onClose, onSaved, conceptName }: {
         <Input label="Action taken (optional)" value={action} onChange={(e) => setAction(e.target.value)} />
         {error && <Alert tone="error">{error}</Alert>}
       </div>
-      <div className="mt-5 flex justify-end gap-2">
+      <ModalActions className="mt-5">
         <Button variant="secondary" onClick={onClose}>Cancel</Button>
         <Button loading={busy} disabled={!observation.trim() || !c} onClick={save}>Save</Button>
-      </div>
+      </ModalActions>
     </Modal>
   )
 }

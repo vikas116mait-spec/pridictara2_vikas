@@ -42,23 +42,25 @@ export function FollowupSteps({ f }: { f: FollowupBrief }) {
     recheck: s?.recheck ? `${score(s.recheck, t)}${s.recheck_early ? ` · ${t('early')}` : ''}` : f.recheck_due_at && f.stage === 'recheck' ? t('Due {date}', { date: dateShort(f.recheck_due_at) }) : null,
   }
   return (
-    <ol className="grid grid-cols-5 gap-1.5">
+    <div className="-mx-1 overflow-x-auto px-1 pb-1">
+    <ol className="grid min-w-[32rem] grid-cols-5 gap-1.5">
       {STEPS.map((step, i) => {
         const done = at > i || f.stage === 'done'
         const current = at === i && f.stage !== 'done'
         return (
-          <li key={step.id} className={clsx('rounded-xl border p-2 text-xs', current ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-black/[0.06] dark:border-white/10')}>
+          <li key={step.id} className={clsx('rounded-xl border p-2.5 text-xs', current ? 'border-brand-500 bg-brand-50 dark:bg-brand-500/10' : 'border-line')}>
             <p className="flex items-center gap-1 font-semibold">
               <span className={clsx('grid size-4 place-items-center rounded-full text-[10px] text-white', done ? 'bg-[var(--status-good)]' : current ? 'bg-brand-500' : 'bg-black/20 dark:bg-white/20')}>
                 {done ? <Check className="size-3" /> : i + 1}
               </span>
               {t(step.label)}
             </p>
-            <p className="mt-1 text-[var(--text-secondary)]">{result[step.id] ?? (done ? '—' : '')}</p>
+            <p className="mt-1 text-muted">{result[step.id] ?? (done ? '—' : '')}</p>
           </li>
         )
       })}
     </ol>
+    </div>
   )
 }
 
@@ -84,17 +86,17 @@ export function FollowupCard({ f, showStudent = false, link = true }: { f: Follo
   const { t } = useT()
   const outcome = f.summary?.outcome ? OUTCOME[f.summary.outcome] : null
   return (
-    <div className="avoid-break rounded-2xl border border-black/[0.06] p-4 dark:border-white/10">
+    <div className="avoid-break rounded-2xl border border-line p-4">
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <p className="font-semibold">{showStudent && f.student_name ? `${f.student_name} · ` : ''}{f.title}</p>
         <FollowupStatusBadge status={f.status} />
         {f.verdict && <StatusBadge status={f.verdict === 'dismissed' ? 'neutral' : 'warning'} label={t(VERDICT[f.verdict])} />}
         {outcome && <StatusBadge status={outcome.status} label={t(outcome.label)} />}
-        <span className="text-xs text-[var(--text-secondary)]">{t('Started {date}', { date: dateShort(f.created_at) })}</span>
+        <span className="text-xs text-muted">{t('Started {date}', { date: dateShort(f.created_at) })}</span>
         {link && <Link to={`/followup/${f.id}`} className="no-print ml-auto inline-flex items-center gap-1 text-sm font-medium text-brand-600 dark:text-brand-300">{t('Open')} <ArrowRight className="size-4" /></Link>}
       </div>
       <FollowupSteps f={f} />
-      {outcome && <p className="mt-2 text-sm text-[var(--text-secondary)]">{t(outcome.text)}</p>}
+      {outcome && <p className="mt-2 text-sm text-muted">{t(outcome.text)}</p>}
     </div>
   )
 }
@@ -124,11 +126,11 @@ export function MyFollowups() {
         {open.map((f) => {
           const waiting = f.status === 'waiting_week'
           return (
-            <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-black/[0.06] p-3 dark:border-white/10">
-              <span className="grid size-9 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300">{waiting ? <Hourglass className="size-4" /> : <ClipboardCheck className="size-4" />}</span>
+            <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line p-3.5">
+              <span className="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">{waiting ? <Hourglass className="size-4" /> : <ClipboardCheck className="size-4" />}</span>
               <div className="min-w-0 flex-1">
                 <p className="font-medium">{f.title}</p>
-                <p className="text-xs text-[var(--text-secondary)]">{waiting ? t('One more question on {date}, to see what you remember.', { date: dateShort(f.recheck_due_at) }) : t(FOLLOWUP_STATUS[f.status].label)}</p>
+                <p className="text-xs text-muted">{waiting ? t('One more question on {date}, to see what you remember.', { date: dateShort(f.recheck_due_at) }) : t(FOLLOWUP_STATUS[f.status].label)}</p>
               </div>
               {!waiting && <Link to={`/followup/${f.id}`}><Button size="sm" icon={ArrowRight}>{f.status === 'not_started' ? t('Start') : t('Continue')}</Button></Link>}
             </li>
@@ -168,7 +170,7 @@ export function CheckFinding({ activityId, studentId, reportId, conceptId, exist
   return (
     <div className="no-print">
       <Button size="sm" variant="secondary" icon={Repeat2} loading={busy} onClick={assign}>{t('Check this finding')}</Button>
-      <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('Two quick questions for the student, a short lesson if needed, and a recheck a week later.')}</p>
+      <p className="mt-1 text-xs text-muted">{t('Two quick questions for the student, a short lesson if needed, and a recheck a week later.')}</p>
       {error && <p className="mt-1 text-xs text-[var(--status-critical)]">{error}</p>}
     </div>
   )

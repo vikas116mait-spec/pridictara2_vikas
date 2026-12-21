@@ -22,7 +22,10 @@ interface Msg {
   source?: string
 }
 
-const TutorContext = createContext<{ open: (ctx?: TutorContextInput) => void } | null>(null)
+const TutorContext = createContext<{ open: (ctx?: TutorContextInput) => void; launcher: boolean } | null>(null)
+
+/** Tests have their own "Get a hint" per question, and follow-ups are done alone: no tutor button there. */
+const isQuietPage = (pathname: string) => pathname.startsWith('/test/') || pathname.startsWith('/followup/')
 
 // eslint-disable-next-line react-refresh/only-export-components
 export function useTutor() {
@@ -33,7 +36,24 @@ export function useTutor() {
 
 const SUGGESTIONS = ['Explain this simply', 'Give me a hint', 'Why was my answer wrong?', 'Show me a similar example']
 
-export function TutorProvider({ children, showLauncher = true, raised = false }: { children: ReactNode; showLauncher?: boolean; raised?: boolean }) {
+/**
+ * The tutor button for the phone and tablet top bar. The floating button is desktop-only: on a phone it sat on top of
+ * page content (such as the Join button for a class code).
+ */
+export function TutorTopBarButton() {
+  const { t } = useT()
+  const ctx = useContext(TutorContext)
+  const { pathname } = useLocation()
+  if (!ctx?.launcher || isQuietPage(pathname)) return null
+  return (
+    <button type="button" onClick={() => ctx.open({})}
+      className="inline-flex h-9 items-center gap-1.5 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-3.5 text-sm font-semibold text-white shadow-md shadow-brand-600/25 transition active:scale-95">
+      <Sparkles className="size-4" aria-hidden /> <span className="max-[359px]:sr-only">{t('Ask Tutor')}</span>
+    </button>
+  )
+}
+
+export function TutorProvider({ children, showLauncher = true }: { children: ReactNode; showLauncher?: boolean }) {
   const { t } = useT()
   const [isOpen, setOpen] = useState(false)
   const [ctx, setCtx] = useState<TutorContextInput>({})
@@ -42,9 +62,7 @@ export function TutorProvider({ children, showLauncher = true, raised = false }:
   const [busy, setBusy] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
-  // Tests have their own "Get a hint" link per question; the floating button would cover the answer buttons.
-  // Follow-ups too: the check and the recheck are done alone, and the lesson has its own hints.
-  const inTest = pathname.startsWith('/test/') || pathname.startsWith('/followup/')
+  const inTest = isQuietPage(pathname)
 
   // A new page is a new conversation: never carry one question's context (or chat) over to another.
   useEffect(() => {
@@ -110,56 +128,56 @@ export function TutorProvider({ children, showLauncher = true, raised = false }:
   const topic = ctx.question_title ?? ctx.concept_name
 
   return (
-    <TutorContext.Provider value={{ open }}>
+    <TutorContext.Provider value={{ open, launcher: showLauncher }}>
       {children}
       {showLauncher && !inTest && <button
+        type="button"
         onClick={() => open({})}
         className={clsx(
-          'fixed right-5 z-40 flex items-center gap-2 rounded-full bg-gradient-to-r from-brand-600 to-violet-600 px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-brand-600/30 transition hover:scale-105',
-          // Above the phone bottom bar when there is one.
-          raised ? 'bottom-24 lg:bottom-5' : 'bottom-5',
+          'fixed bottom-6 right-6 z-40 hidden items-center gap-2 rounded-full bg-gradient-to-br from-brand-600 to-violet-600 px-5 py-3.5 text-sm font-semibold text-white shadow-xl shadow-brand-600/30 ring-1 ring-white/25 transition hover:scale-105 active:scale-95 lg:flex',
           isOpen && 'pointer-events-none opacity-0',
         )}
-        aria-label={t('Open AI tutor')}
       >
-        <Sparkles className="size-4" /> {t('Ask Tutor')}
+        <Sparkles className="size-4" aria-hidden /> {t('Ask Tutor')}
       </button>}
 
       {/* The clipping layer keeps the closed drawer, parked off-screen, from widening the page on phones. */}
-      <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      <div className={clsx('fixed inset-0 z-50 overflow-hidden', !isOpen && 'pointer-events-none')}>
+      <div className={clsx('absolute inset-0 bg-slate-950/30 backdrop-blur-[1px] transition-opacity duration-300', isOpen ? 'opacity-100' : 'opacity-0')} onClick={() => setOpen(false)} aria-hidden />
       <aside
         className={clsx(
-          'pointer-events-auto absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-black/10 bg-[var(--surface-1)] shadow-2xl transition-[transform,visibility] duration-300 dark:border-white/10',
-          isOpen ? 'visible translate-x-0' : 'invisible translate-x-full',
+          'absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-surface shadow-pop transition-[transform,visibility] duration-300 ease-out',
+          isOpen ? 'pointer-events-auto visible translate-x-0' : 'invisible translate-x-full',
         )}
         aria-hidden={!isOpen}
         aria-label={t('AI tutor')}
+        onKeyDown={(e) => { if (e.key === 'Escape') setOpen(false) }}
       >
-        <header className="flex items-center justify-between border-b border-black/5 px-5 py-4 dark:border-white/10">
-          <div className="flex items-center gap-3">
-            <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 text-white">
+        <header className="flex items-center justify-between gap-3 border-b border-line px-5 pb-4 pt-[max(1rem,env(safe-area-inset-top))]">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-md shadow-brand-600/25">
               <Bot className="size-5" />
             </span>
-            <div>
+            <div className="min-w-0">
               <p className="font-semibold">{t('Predictara Tutor')}</p>
-              <p className="text-xs text-[var(--text-secondary)]">{topic ? t('About: {topic}', { topic }) : t('Ask anything about your topics')}</p>
+              <p className="truncate text-xs text-muted">{topic ? t('About: {topic}', { topic }) : t('Ask anything about your topics')}</p>
             </div>
           </div>
-          <button onClick={() => setOpen(false)} className="rounded-lg p-2 hover:bg-black/5 dark:hover:bg-white/10" aria-label={t('Close tutor')}>
+          <button onClick={() => setOpen(false)} className="grid size-10 shrink-0 place-items-center rounded-full text-muted transition hover:bg-surface-3 hover:text-ink" aria-label={t('Close tutor')}>
             <X className="size-5" />
           </button>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4" aria-live="polite">
+        <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5" aria-live="polite">
           {messages.length === 0 && (
-            <div className="rounded-2xl bg-gradient-to-br from-brand-50 to-violet-50 p-4 text-sm dark:from-brand-900/30 dark:to-violet-900/20">
-              <p className="font-medium">{t("Hi! I'm your study buddy. 👋")}</p>
-              <p className="mt-1 text-[var(--text-secondary)]">
+            <div className="rounded-2xl bg-gradient-to-br from-brand-50 to-violet-50 p-4 text-sm ring-1 ring-inset ring-brand-500/10 dark:from-brand-500/15 dark:to-violet-500/10">
+              <p className="font-semibold">{t("Hi! I'm your study buddy. 👋")}</p>
+              <p className="mt-1 leading-relaxed text-muted">
                 {t("I give hints during tests and full explanations once you've answered. Try one of these:")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {SUGGESTIONS.map((s) => (
-                  <button key={s} onClick={() => send(t(s))} className="rounded-full border border-black/10 bg-[var(--surface-1)] px-3 py-1 text-xs hover:border-brand-500 dark:border-white/15">
+                  <button key={s} onClick={() => send(t(s))} className="min-h-9 rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-xs font-medium transition hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-200">
                     {t(s)}
                   </button>
                 ))}
@@ -170,17 +188,17 @@ export function TutorProvider({ children, showLauncher = true, raised = false }:
             <div key={i} className={clsx('flex animate-fade-up', m.role === 'student' ? 'justify-end' : 'justify-start')}>
               <div
                 className={clsx(
-                  'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm',
-                  m.role === 'student' ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-black/[0.04] dark:bg-white/[0.07]',
+                  'max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed',
+                  m.role === 'student' ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-surface-3',
                 )}
               >
                 {m.role === 'tutor' ? <Markdown>{m.content}</Markdown> : m.content}
-                {m.source === 'fallback' && <p className="mt-1 text-[10px] uppercase tracking-wide text-[var(--text-secondary)]">{t('offline hint mode')}</p>}
+                {m.source === 'fallback' && <p className="mt-1 text-[10px] uppercase tracking-wide text-muted">{t('offline hint mode')}</p>}
               </div>
             </div>
           ))}
           {busy && (
-            <div className="flex gap-1 px-2" aria-label={t('Tutor is typing')}>
+            <div className="flex w-fit gap-1 rounded-2xl rounded-bl-md bg-surface-3 px-4 py-3" aria-label={t('Tutor is typing')}>
               {[0, 1, 2].map((i) => (
                 <span key={i} className="size-2 animate-bounce rounded-full bg-brand-400" style={{ animationDelay: `${i * 120}ms` }} />
               ))}
@@ -189,17 +207,16 @@ export function TutorProvider({ children, showLauncher = true, raised = false }:
           <div ref={endRef} />
         </div>
 
-        <form onSubmit={onSubmit} className="flex gap-2 border-t border-black/5 p-4 dark:border-white/10">
+        <form onSubmit={onSubmit} className="flex gap-2 border-t border-line p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             maxLength={1000}
             placeholder={t('Ask a question…')}
-            className="flex-1 rounded-xl border border-black/10 bg-transparent px-3 py-2 text-sm outline-none focus:border-brand-500 dark:border-white/15"
+            className="min-h-11 flex-1 rounded-xl border border-line-strong bg-surface px-3.5 text-base outline-none transition placeholder:text-subtle focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 sm:text-sm"
             aria-label={t('Message')}
           />
-          <button type="submit" disabled={busy || !input.trim()} className="grid size-10 place-items-center rounded-xl bg-brand-600 text-white disabled:opacity-50" aria-label={t('Send')}>
-
+          <button type="submit" disabled={busy || !input.trim()} className="grid size-11 shrink-0 place-items-center rounded-xl bg-brand-600 text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-50" aria-label={t('Send')}>
             <Send className="size-4" />
           </button>
         </form>
