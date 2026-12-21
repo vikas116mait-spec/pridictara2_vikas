@@ -139,7 +139,7 @@ Without this step, chapters that have no approved questions yet use generated pl
 ## Demo accounts
 
 Available only when `SEED_DEMO_DATA=true` (the default for `./dev.sh local`). The password for all of them
-is `Predictara@123`, and the login page has a button for each role.
+is `Predictara@123`; type the email and password on the login page.
 
 | Role | Email |
 |---|---|

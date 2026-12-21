@@ -284,10 +284,6 @@ class PipelineResponse(BaseModel):
 # -------------------------------------------------------------
 # Users & authentication
 # -------------------------------------------------------------
-class DemoLoginRequest(BaseModel):
-    role: str = Field(max_length=20)
-
-
 class LoginRequest(BaseModel):
     email: str = Field(max_length=255)
     password: str

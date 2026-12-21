@@ -1,19 +1,12 @@
-import { Brain, GraduationCap, LineChart, ShieldCheck, Sparkles, UserRound, Users } from 'lucide-react'
+import { Brain, LineChart, Sparkles } from 'lucide-react'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Alert, Button, Input, Select } from '../components/ui'
 import { ApiError } from '../lib/api'
 import { useApi } from '../lib/hooks'
 
-interface AuthConfig { demo_roles?: string[]; self_registration: boolean; school_code_required: boolean }
+interface AuthConfig { self_registration: boolean; school_code_required: boolean }
 import { HOME_BY_ROLE, useAuth } from '../lib/auth'
-
-const DEMOS = [
-  { role: 'Student', icon: GraduationCap },
-  { role: 'Teacher', icon: UserRound },
-  { role: 'Parent', icon: Users },
-  { role: 'Admin', icon: ShieldCheck },
-]
 
 function Shell({ children }: { children: ReactNode }) {
   return (
@@ -53,15 +46,13 @@ function Shell({ children }: { children: ReactNode }) {
 }
 
 export function LoginPage() {
-  const { login, demoLogin } = useAuth()
+  const { login } = useAuth()
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  // The server decides which demo accounts are offered (DEMO_LOGIN_ROLES).
   const config = useApi<AuthConfig>('/auth/config').data
-  const demos = DEMOS.filter((d) => config?.demo_roles?.includes(d.role.toUpperCase()))
 
   async function signIn(attempt: () => ReturnType<typeof login>) {
     setBusy(true)
@@ -97,22 +88,6 @@ export function LoginPage() {
       {config?.self_registration !== false && <p className="mt-4 text-center text-sm text-[var(--text-secondary)]">
         New here? <Link to="/register" className="font-medium text-brand-600 hover:underline dark:text-brand-300">Create a student account</Link>
       </p>}
-
-      {demos.length > 0 && <div className="mt-8">
-        <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Try a demo account</p>
-        <div className="grid grid-cols-2 gap-2">
-          {demos.map(({ role, icon: Icon }) => (
-            <button
-              key={role}
-              onClick={() => signIn(() => demoLogin(role))}
-              disabled={busy}
-              className="flex items-center gap-2 rounded-xl border border-black/10 px-3 py-2 text-sm transition hover:border-brand-500 hover:bg-brand-50 disabled:opacity-50 dark:border-white/15 dark:hover:bg-brand-900/20"
-            >
-              <Icon className="size-4 text-brand-600 dark:text-brand-300" /> {role}
-            </button>
-          ))}
-        </div>
-      </div>}
     </Shell>
   )
 }

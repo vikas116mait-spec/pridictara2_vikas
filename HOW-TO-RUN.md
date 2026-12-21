@@ -19,7 +19,7 @@ The first run installs everything automatically and takes a few minutes.
 ## Sign in
 
 - **Live:** `admin@predictara.edu`, with the admin password you were given (change it after signing in).
-- **Local:** click a demo button on the login page (Student, Teacher, Parent, Admin). Password: `Predictara@123`.
+- **Local:** sign in with a demo account from the [README](README.md#demo-accounts) (e.g. `alex.johnson@predictara.edu`). Password: `Predictara@123`.
 
 ## Stop
 

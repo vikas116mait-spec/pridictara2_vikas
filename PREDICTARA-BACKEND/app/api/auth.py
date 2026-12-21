@@ -7,7 +7,6 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, in_scope, require_admin, school_user_ids
 from app.core.config import settings
 from app.core.database import get_db, iso
-from app.core.init_db import DEMO_USERS
 from app.core.rate_limit import SlidingWindowLimiter
 from app.core.security import burn_password_check, create_access_token, hash_password, verify_password
 from app.models.db_models import (
@@ -24,7 +23,6 @@ from app.models.db_models import (
 )
 from app.models.schemas import (
     AdminUserCreateRequest,
-    DemoLoginRequest,
     LoginRequest,
     ParentLinkRequest,
     PasswordChangeRequest,
@@ -66,8 +64,6 @@ def _token(user: UserDB) -> str:
 def auth_config(db: Session = Depends(get_db)):
     """Public settings the sign-in pages need."""
     return {
-        "demo_logins": bool(settings.demo_login_roles),
-        "demo_roles": settings.demo_login_roles,
         "self_registration": settings.ALLOW_SELF_REGISTRATION,
         "school_code_required": settings.REGISTRATION_REQUIRES_SCHOOL_CODE,
     }
@@ -135,20 +131,6 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     login_email_limiter.reset(email_key)
-    return user_response(user, token=_token(user))
-
-
-@router.post("/auth/demo-login", response_model=UserResponse)
-def demo_login(payload: DemoLoginRequest, db: Session = Depends(get_db)):
-    """One-click sign-in to a demo account, only for the roles listed in DEMO_LOGIN_ROLES. No password is involved."""
-    role = payload.role.strip().upper()
-    if role not in settings.demo_login_roles:
-        raise HTTPException(status_code=403, detail="Demo sign-in is not available for this role")
-    demo = next(u for u in DEMO_USERS if u["role"] == role)
-    # The role is checked again, in case an admin has since changed what this account may do.
-    user = db.query(UserDB).filter_by(id=demo["id"], role=role).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="This demo account does not exist")
     return user_response(user, token=_token(user))
 
 

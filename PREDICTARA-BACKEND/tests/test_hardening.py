@@ -170,7 +170,13 @@ def test_wrong_guesses_from_elsewhere_do_not_lock_out_the_owner(client, monkeypa
 
 
 def test_auth_config_and_bad_text(client):
-    assert client.get(f"{API}/auth/config").json()["demo_logins"] is True
+    assert "demo_roles" not in client.get(f"{API}/auth/config").json()
     r = client.post(f"{API}/auth/register", content=b'{"email":"u@example.com","password":"a-good-passphrase","full_name":"\\ud800"}',
                     headers={"Content-Type": "application/json"})
     assert r.status_code == 422
+
+
+def test_no_passwordless_demo_sign_in(client):
+    for role in ("STUDENT", "TEACHER", "PARENT", "ADMIN"):
+        r = client.post(f"{API}/auth/demo-login", json={"role": role})
+        assert r.status_code in (404, 405) and "token" not in r.text

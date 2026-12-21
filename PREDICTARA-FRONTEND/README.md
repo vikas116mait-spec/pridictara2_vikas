@@ -25,7 +25,7 @@ npm run dev        # http://localhost:3000
 ```
 
 In development Vite proxies `/api` to `http://localhost:8000` (override with `BACKEND_URL=...`), so no
-CORS setup is needed. Sign in with a demo account from the login page (password `Predictara@123`).
+CORS setup is needed. Sign in with a demo account listed in the root README (password `Predictara@123`).
 
 ## Build & deploy
 
