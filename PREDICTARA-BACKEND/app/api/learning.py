@@ -21,7 +21,7 @@ from app.services.graph import (
     canonical_id,
     concept_exists,
     concept_metadata,
-    linked_records,
+    linked_records_by_type,
     seed_alias_of,
     upstream_map,
 )
@@ -34,7 +34,7 @@ from app.services.question_bank import (
     find_practice_question,
     find_question,
     grade,
-    practice_set,
+    practice_sets,
     to_public,
 )
 from app.services.sessions import open_question_ids
@@ -83,10 +83,15 @@ def _worked_examples_from_history(db: Session, user_id: str, concept_ids: List[s
         .filter(AssessmentSessionDB.id.in_([sid for _, sid in attempts]))
         .all()
     )
+    evidence_of: Dict[str, list] = {}
+    for ev in db.query(AttemptEvidenceDB.attempt_id, AttemptEvidenceDB.question_id, AttemptEvidenceDB.is_correct).filter(
+        AttemptEvidenceDB.attempt_id.in_([aid for aid, _ in attempts])
+    ):
+        evidence_of.setdefault(ev.attempt_id, []).append(ev)
     seen = set()
     for attempt_id, session_id in attempts:
         questions = {q.get("id"): q for q in (sessions.get(session_id) or [])}
-        evidence = db.query(AttemptEvidenceDB).filter_by(attempt_id=attempt_id).all()
+        evidence = evidence_of.get(attempt_id, [])
         for ev in sorted(evidence, key=lambda e: e.is_correct):  # wrong answers first
             q = questions.get(ev.question_id) or {}
             cid = canonical_id(q.get("concept_id"))
@@ -236,10 +241,11 @@ def get_modules_catalog(
             CurriculumRecordDB.id.in_(ids), CurriculumRecordDB.record_type == "concept")
     } if ids else {}
     meta = concept_metadata(db, ids)
-    interventions = linked_records(db, ids, "intervention")
-    resources = linked_records(db, ids, "resource")
+    linked = linked_records_by_type(db, ids, ("intervention", "resource"))
+    interventions, resources = linked["intervention"], linked["resource"]
     history = _worked_examples_from_history(db, target_user, ids)
     helped = help_record(db, target_user, ids)
+    practice = practice_sets(db, ids)
     completions: Dict[str, ModuleCompletionDB] = {}
     for c in db.query(ModuleCompletionDB).filter_by(user_id=target_user):
         completions[f"mod_{canonical_id(c.concept_id)}"] = c
@@ -276,7 +282,7 @@ def get_modules_catalog(
             "resources": links,
             "video_activity": next((r for r in links if r["kind"] == "video"), None),
             "worked_examples": examples[:3],
-            "practice_questions": [to_public(q) for q in practice_set(db, cid, name)],
+            "practice_questions": [to_public(q) for q in practice.get(cid, [])],
             "completion_status": comp.status if comp else "pending",
             "progress_percent": comp.progress_percent if comp else 0,
             "completed_at": iso(comp.completed_at) if comp else None,

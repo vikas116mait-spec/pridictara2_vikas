@@ -1,3 +1,4 @@
+import functools
 import hashlib
 from datetime import UTC, datetime, timedelta
 from typing import Any, Dict, Optional
@@ -12,15 +13,29 @@ _BCRYPT_MAX_BYTES = 72
 
 
 def hash_password(password: str) -> str:
-    return bcrypt.hashpw(password.encode("utf-8")[:_BCRYPT_MAX_BYTES], bcrypt.gensalt()).decode("utf-8")
+    salt = bcrypt.gensalt(rounds=settings.PASSWORD_HASH_ROUNDS)
+    return bcrypt.hashpw(password.encode("utf-8")[:_BCRYPT_MAX_BYTES], salt).decode("utf-8")
 
 
-_DUMMY_HASH = bcrypt.hashpw(b"timing-equalizer", bcrypt.gensalt()).decode("utf-8")
+@functools.cache
+def _dummy_hash() -> bytes:
+    # Made on first use rather than at import: one hash takes seconds on a small server, and every start paid it.
+    return hash_password("timing-equalizer").encode("utf-8")
 
 
 def burn_password_check(password: str) -> None:
     """Spend the same time as a real check, so login timing does not reveal whether an email exists."""
-    bcrypt.checkpw(password.encode("utf-8")[:_BCRYPT_MAX_BYTES], _DUMMY_HASH.encode("utf-8"))
+    bcrypt.checkpw(password.encode("utf-8")[:_BCRYPT_MAX_BYTES], _dummy_hash())
+
+
+def needs_rehash(password_hash: Optional[str]) -> bool:
+    """True for a bcrypt hash made at a cost other than PASSWORD_HASH_ROUNDS. Only ask after a right password."""
+    if not password_hash or not password_hash.startswith("$2"):
+        return False
+    try:
+        return int(password_hash.split("$")[2]) != settings.PASSWORD_HASH_ROUNDS
+    except (IndexError, ValueError):
+        return False
 
 
 def verify_password(password: str, password_hash: Optional[str]) -> bool:

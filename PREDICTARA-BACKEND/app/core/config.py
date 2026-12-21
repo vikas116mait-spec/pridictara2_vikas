@@ -3,6 +3,7 @@ import os
 import secrets
 from typing import List
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -32,10 +33,20 @@ class Settings(BaseSettings):
     JWT_SECRET: str = ""
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 720
+    # bcrypt cost for password hashes; each step doubles the time. OWASP's minimum is 10. With 0.1 CPU (Render's
+    # free plan) one hash took about 1.5 s at 10 and 6.6 s at 12 in a test. A hash made at another cost is remade
+    # at the account's next sign-in.
+    PASSWORD_HASH_ROUNDS: int = Field(10, ge=10, le=14)
 
     # Login brute-force protection: failed attempts allowed per email (and per IP) per window.
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_MAX_FAILURES_PER_IP: int = 30
+    # Failed sign-ins allowed per account per LOGIN_ACCOUNT_WINDOW_SECONDS from all addresses together. The limits
+    # above are per address, and addresses can be changed or faked, so this caps password guessing on any one account.
+    LOGIN_MAX_FAILURES_PER_ACCOUNT: int = 30
+    LOGIN_ACCOUNT_WINDOW_SECONDS: int = 3600
+    # Wrong class codes a student may try per hour.
+    JOIN_CODE_MAX_FAILURES: int = 10
     # Wrong family codes allowed per hour, per address (parent sign-up) or per parent account (adding a child).
     FAMILY_CODE_MAX_FAILURES: int = 10
     LOGIN_WINDOW_SECONDS: int = 900

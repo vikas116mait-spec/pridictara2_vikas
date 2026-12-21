@@ -262,3 +262,14 @@ def test_deleting_a_class(client, setup):
     assert client.delete(f"{API}/classes/{kid}", headers=setup["other_teacher"]).status_code == 403
     assert client.delete(f"{API}/classes/{kid}", headers=setup["teacher"]).status_code == 200
     assert client.get(f"{API}/classes/{kid}", headers=setup["teacher"]).status_code == 404
+
+
+def test_wrong_class_codes_are_throttled(client, headers, monkeypatch):
+    from app.api import classes
+    from app.core.rate_limit import SharedSlidingWindowLimiter
+
+    monkeypatch.setattr(classes, "join_code_limiter", SharedSlidingWindowLimiter(f"jc_{uuid.uuid4().hex[:6]}", 2, 3600))
+    for code in ("ZZZZZ1", "ZZZZZ2"):
+        assert client.post(f"{API}/classes/join", json={"code": code}, headers=headers["student"]).status_code == 404
+    r = client.post(f"{API}/classes/join", json={"code": "ZZZZZ3"}, headers=headers["student"])
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) > 0

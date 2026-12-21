@@ -1,7 +1,11 @@
 """Family codes (parents link themselves), bulk import from Excel/CSV, and the Hindi language switch."""
 
 import io
+import random
+import re
+import string
 import uuid
+import zipfile
 
 import pytest
 
@@ -252,6 +256,76 @@ def test_import_will_not_take_over_an_account_from_another_role(client, headers)
     rows = _upload(client, headers, content).json()["rows"]
     assert "belongs to another account" in rows[0]["errors"][0]
     assert "non-parent account" in rows[1]["errors"][0]
+
+
+def test_import_refuses_an_email_used_for_a_student_in_one_row_and_a_parent_in_another(client, headers):
+    tag = uuid.uuid4().hex[:5]
+    content = _csv("Student name,Grade,Student email,Parent email",
+                   f"First {tag},6,shared.{tag}@example.com,",
+                   f"Second {tag},6,,shared.{tag}@example.com",
+                   f"Third {tag},6,,third.{tag}@example.com",
+                   f"Fourth {tag},6,third.{tag}@example.com,")
+    r = _upload(client, headers, content, dry_run=False)
+    assert r.status_code == 200, r.text  # this used to fail at the database with a duplicate email
+    rows = r.json()["rows"]
+    assert not rows[0]["errors"] and rows[1]["errors"] == ["Parent email is the student email in row 2"]
+    assert not rows[2]["errors"] and rows[3]["errors"] == ["Student email is the parent email in row 4"]
+    assert re.fullmatch(r"[a-z]+-[a-z]+-\d{4}", rows[0]["password"])  # two words and a number
+
+
+def test_import_queries_do_not_grow_with_the_number_of_rows(client, headers):
+    from sqlalchemy import event
+
+    from app.core.database import engine
+
+    statements = []
+
+    def count(*_):
+        statements.append(1)
+
+    def run(n):
+        name = "".join(random.choice(string.ascii_lowercase) for _ in range(10))  # a login ID no one has yet
+        tag = uuid.uuid4().hex[:5]
+        lines = ["Student name,Grade,Section,Class name,Parent email,Parent phone"]
+        lines += [f"{name} Kid{i},6,A,6Q {tag},p{i}.{tag}@example.com,98765 4321{i % 10}" for i in range(n)]
+        statements.clear()
+        event.listen(engine, "before_cursor_execute", count)
+        try:
+            r = _upload(client, headers, _csv(*lines), dry_run=False)
+        finally:
+            event.remove(engine, "before_cursor_execute", count)
+        assert r.status_code == 200 and r.json()["summary"]["new_students"] == n, r.text
+        return len(statements)
+
+    few, many = run(3), run(30)
+    assert many <= few + 2, (few, many)
+
+
+def test_import_refuses_an_excel_file_that_unpacks_to_too_much(client, headers):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("xl/worksheets/sheet1.xml", b"<" * (26 * 1024 * 1024))
+    assert len(buf.getvalue()) < 1024 * 1024  # small to upload, big once unpacked
+    assert _upload(client, headers, buf.getvalue(), name="big.xlsx").status_code == 413
+
+
+def test_import_reads_only_as_far_as_it_needs(client, headers, monkeypatch):
+    from app.api import imports
+
+    over = _upload(client, headers, _csv("Student name,Grade", *[f"Pupil {i},6" for i in range(imports.MAX_ROWS + 200)]))
+    assert over.status_code == 422 and f"At most {imports.MAX_ROWS}" in over.text
+
+    monkeypatch.setattr(imports, "BLANK_RUN_END", 5)
+    monkeypatch.setattr(imports, "MAX_SCAN_ROWS", 40)
+    tag = uuid.uuid4().hex[:5]
+    # A long run of blank rows ends the list (like formatted, empty rows below it).
+    content = _csv("Student name,Grade", f"Kept {tag},6", "", "", "", "", "", f"Ignored {tag},6")
+    rows = _upload(client, headers, content).json()["rows"]
+    assert [r["student_name"] for r in rows] == [f"Kept {tag}"]
+    # Rows spread over more lines than are looked at are refused rather than half read.
+    spread = ["Student name,Grade"] + [line for i in range(15) for line in (f"Spread{i} {tag},6", "", "")]
+    r = _upload(client, headers, _csv(*spread))
+    assert r.status_code == 422 and "too many rows" in r.text
 
 
 # -------------------------------------------------------------

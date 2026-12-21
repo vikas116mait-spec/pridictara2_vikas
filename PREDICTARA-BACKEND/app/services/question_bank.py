@@ -149,12 +149,23 @@ def practice_set(db: Session, concept_id: str, concept_name: str) -> List[Questi
     bank practice questions. A difficulty with no real question is left out; there are no filler questions, so a
     topic with no practice yet returns an empty list.
     """
-    real: Dict[str, List[Question]] = {}
-    seed_mod = LEARNING_MODULES_DB.get(seed_alias_of(concept_id) or "")
-    hand_written = [canonical(q) for q in seed_mod.practice_questions] if seed_mod else []
-    for q in hand_written + bank_questions(db, [concept_id], practice=True):
-        real.setdefault(q.difficulty, []).append(q)
-    return [_rng.choice(real[d]) for d in DIFFICULTIES if real.get(d)]
+    return practice_sets(db, [concept_id]).get(concept_id, [])
+
+
+def practice_sets(db: Session, concept_ids: List[str]) -> Dict[str, List[Question]]:
+    """practice_set for several concepts at once, with two database queries in all rather than two per concept."""
+    bank: Dict[str, List[Question]] = {}
+    for q in bank_questions(db, list(dict.fromkeys(concept_ids)), practice=True):
+        bank.setdefault(q.concept_id, []).append(q)
+    out: Dict[str, List[Question]] = {}
+    for concept_id in concept_ids:
+        real: Dict[str, List[Question]] = {}
+        seed_mod = LEARNING_MODULES_DB.get(seed_alias_of(concept_id) or "")
+        hand_written = [canonical(q) for q in seed_mod.practice_questions] if seed_mod else []
+        for q in hand_written + bank.get(concept_id, []):
+            real.setdefault(q.difficulty, []).append(q)
+        out[concept_id] = [_rng.choice(real[d]) for d in DIFFICULTIES if real.get(d)]
+    return out
 
 
 def find_question(

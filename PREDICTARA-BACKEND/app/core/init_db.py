@@ -64,16 +64,22 @@ def _seed_school(db: Session) -> SchoolDB:
 
 
 def _seed_demo_users(db: Session, school: SchoolDB) -> None:
+    existing = {u.email: u for u in db.query(UserDB).filter(UserDB.email.in_([du["email"] for du in DEMO_USERS]))}
     for du in DEMO_USERS:
-        user = db.query(UserDB).filter_by(email=du["email"]).first()
+        user = existing.get(du["email"])
         if not user:
             db.add(UserDB(**du, school_id=school.id, password_hash=hash_password(settings.DEMO_USER_PASSWORD)))
         elif not user.password_hash or not user.password_hash.startswith("$2"):
             # Upgrade demo accounts created before passwords were enforced.
             user.password_hash = hash_password(settings.DEMO_USER_PASSWORD)
     db.flush()
+    linked = set(
+        db.query(ParentStudentLinkDB.parent_id, ParentStudentLinkDB.student_id)
+        .filter(ParentStudentLinkDB.parent_id.in_([p for p, _ in DEMO_PARENT_LINKS]))
+        .all()
+    )
     for parent_id, student_id in DEMO_PARENT_LINKS:
-        if not db.query(ParentStudentLinkDB).filter_by(parent_id=parent_id, student_id=student_id).first():
+        if (parent_id, student_id) not in linked:
             db.add(ParentStudentLinkDB(parent_id=parent_id, student_id=student_id))
 
 
@@ -186,6 +192,14 @@ def _seed_curriculum_files(db: Session, existing_chapters: set, existing_records
                                                        "class_level", "subject")}))
                 existing_chapters.add(ch["id"])
     db.flush()
+    # The placeholders the files may replace, fetched in one query. Looking each existing record up on its own
+    # cost one database round trip per record (about 1,500) on every start, which is minutes when the database
+    # is far from the server.
+    starters = {
+        rec.id: rec
+        for rec in db.query(CurriculumRecordDB).filter(CurriculumRecordDB.verified_by == STARTER_AUTHOR)
+        if _is_untouched_starter(rec)
+    }
     for book in books:
         for item in book.get("records", []):
             rid = item["id"]
@@ -197,8 +211,8 @@ def _seed_curriculum_files(db: Session, existing_chapters: set, existing_records
             values.setdefault("status", "draft")
             values.setdefault("verified_by", "Predictara content team (AI-written, unreviewed)")
             if rid in existing_records:
-                rec = db.get(CurriculumRecordDB, rid)
-                if rec is not None and r_type == "concept" and _is_untouched_starter(rec):
+                rec = starters.pop(rid, None)
+                if rec is not None and r_type == "concept":
                     for k, v in values.items():
                         setattr(rec, k, v)
                 continue
@@ -216,29 +230,33 @@ def _repair_graph_links(db: Session) -> None:
     seeded before the fix. A link a teacher has edited since (its source or target changed) is left alone.
     """
     db.flush()
+    ids = [edge_id(link) for old, new, _ in EDGE_FIXES for link in (old, new)]
+    rows = {r.id: r for r in db.query(CurriculumRecordDB).filter(CurriculumRecordDB.id.in_(ids))}
     for old, new, relation in EDGE_FIXES:
-        row = db.get(CurriculumRecordDB, edge_id(old))
+        row = rows.get(edge_id(old))
         if row is None or row.record_type != "edge" or (row.source_or_target or "").strip() != old:
             continue
-        if db.get(CurriculumRecordDB, edge_id(new)) is None:
-            db.add(CurriculumRecordDB(
+        if edge_id(new) not in rows:
+            rows[edge_id(new)] = CurriculumRecordDB(
                 id=edge_id(new), record_type="edge", chapter_id=row.chapter_id, prefix=row.prefix, name=row.name,
                 description=row.description, source_or_target=new, relation=relation or row.relation,
                 evidence_or_trigger=row.evidence_or_trigger, intervention_or_followup=row.intervention_or_followup,
                 domain=row.domain, class_level=row.class_level, subject=row.subject, status=row.status,
                 verified_by=row.verified_by, verification_notes="Link corrected to the topics its name describes.",
-            ))
+            )
+            db.add(rows[edge_id(new)])
         db.delete(row)
         logger.info("Corrected graph link %s to %s", old, new)
 
 
 def _rename_old_book_chapters(db: Session) -> None:
     """Adds " (old book)" to the old Class 7 Mathematics chapters, unless a teacher renamed them."""
-    for ch in ADDITIONAL_CHAPTERS:
-        if ch.get("old_name"):
-            row = db.get(ChapterDB, ch["id"])
-            if row is not None and row.name == ch["old_name"]:
-                row.name = ch["name"]
+    renamed = [ch for ch in ADDITIONAL_CHAPTERS if ch.get("old_name")]
+    rows = {r.id: r for r in db.query(ChapterDB).filter(ChapterDB.id.in_([ch["id"] for ch in renamed]))}
+    for ch in renamed:
+        row = rows.get(ch["id"])
+        if row is not None and row.name == ch["old_name"]:
+            row.name = ch["name"]
 
 
 def seed_database() -> None:

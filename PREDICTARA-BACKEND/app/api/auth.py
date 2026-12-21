@@ -1,14 +1,18 @@
+import logging
 import uuid
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from sqlalchemy import update
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.deps import get_current_user, in_scope, require_admin, school_user_ids
 from app.core.config import settings
 from app.core.database import get_db, iso
-from app.core.rate_limit import SharedSlidingWindowLimiter
-from app.core.security import burn_password_check, create_access_token, hash_password, verify_password
+from app.core.rate_limit import SharedSlidingWindowLimiter, hit_counters, read_counters
+from app.core.security import burn_password_check, create_access_token, hash_password, needs_rehash, verify_password
 from app.models.db_models import (
     AssessmentAttemptDB,
     AssessmentSessionDB,
@@ -41,11 +45,14 @@ from app.models.schemas import (
 )
 
 router = APIRouter(tags=["auth & users"])
+logger = logging.getLogger("predictara.auth")
 
 # Failed-login counters (per email and per client IP).
 # Kept in the database, so the limits hold across server instances and restarts (Render, Vercel).
 login_email_limiter = SharedSlidingWindowLimiter("login_email", settings.LOGIN_MAX_FAILURES, settings.LOGIN_WINDOW_SECONDS)
 login_ip_limiter = SharedSlidingWindowLimiter("login_ip", settings.LOGIN_MAX_FAILURES_PER_IP, settings.LOGIN_WINDOW_SECONDS)
+login_account_limiter = SharedSlidingWindowLimiter("login_account", settings.LOGIN_MAX_FAILURES_PER_ACCOUNT,
+                                                   settings.LOGIN_ACCOUNT_WINDOW_SECONDS)
 
 
 def _too_many_attempts(retry_after: int) -> HTTPException:
@@ -66,6 +73,27 @@ def client_ip(request: Request) -> str:
 
 def _token(user: UserDB) -> str:
     return create_access_token(user.id, user.role, user.password_hash)
+
+
+def _remake_hash(db: Session, user: UserDB, password: str) -> None:
+    """
+    Re-hashes a right password whose hash was made at another cost, so later sign-ins take the configured time.
+    Tokens carry a fingerprint of the hash, so this signs the account's other sessions out once. Skipped if the
+    password changed in the meantime; a failure here does not stop the sign-in.
+    """
+    old_hash, new_hash = user.password_hash, hash_password(password)
+    try:
+        done = db.execute(
+            update(UserDB).where(UserDB.id == user.id, UserDB.password_hash == old_hash)
+            .values(password_hash=new_hash).execution_options(synchronize_session=False)
+        ).rowcount
+        db.commit()
+    except SQLAlchemyError:
+        db.rollback()
+        logger.warning("Could not update the password hash of user %s", user.id, exc_info=True)
+        return
+    if done:
+        set_committed_value(user, "password_hash", new_hash)
 
 
 @router.get("/auth/config")
@@ -123,9 +151,12 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
     # The per-account counter is kept per client address, so someone guessing from elsewhere cannot lock
     # the real owner out of their account.
     email_key = f"{email}|{ip}"
-    for limiter, key in ((login_email_limiter, email_key), (login_ip_limiter, ip)):
-        if limiter.is_limited(key):
-            raise _too_many_attempts(limiter.retry_after(key))
+    # The account-wide counter is not reset by a right password, so a guesser gains nothing from the owner signing in.
+    checks = ((login_email_limiter, email_key), (login_ip_limiter, ip), (login_account_limiter, email))
+    counts = read_counters(checks)
+    for limiter, key in checks:
+        if len(counts[limiter, key]) >= limiter.max_events:
+            raise _too_many_attempts(limiter.retry_after_events(counts[limiter, key]))
 
     user = db.query(UserDB).filter_by(email=email).first()
     if user is None:
@@ -134,14 +165,16 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
     else:
         ok = verify_password(payload.password, user.password_hash)
     if not ok:
-        login_email_limiter.hit(email_key)
-        login_ip_limiter.hit(ip)
+        hit_counters(checks)
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    login_email_limiter.reset(email_key)
+    if counts[login_email_limiter, email_key]:
+        login_email_limiter.reset(email_key)
     # Checked only after the password is right, so it tells a stranger nothing about the account.
     if payload.role and payload.role.strip().upper() != user.role:
         raise HTTPException(status_code=403, detail=f"This is a {user.role.lower()} account. Choose \"{user.role.title()}\" above and sign in again.")
+    if needs_rehash(user.password_hash):
+        _remake_hash(db, user, payload.password)
     return user_response(user, token=_token(user))
 
 

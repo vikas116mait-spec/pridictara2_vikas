@@ -188,21 +188,29 @@ def chapter_concepts(db: Session, chapter_id: str) -> List[CurriculumRecordDB]:
     )
 
 
-def linked_records(db: Session, concept_ids: Iterable[str], record_type: str) -> Dict[str, List[CurriculumRecordDB]]:
-    """CIG records of one type (misconception, intervention, mastery_rule, resource) grouped by the concept they name."""
+def linked_records_by_type(
+    db: Session, concept_ids: Iterable[str], record_types: Iterable[str]
+) -> Dict[str, Dict[str, List[CurriculumRecordDB]]]:
+    """linked_records for several record types with one query: {record type: {concept id: [records]}}."""
+    types = list(dict.fromkeys(record_types))
     wanted = set(concept_ids)
-    out: Dict[str, List[CurriculumRecordDB]] = {cid: [] for cid in wanted}
-    if not wanted:
+    out: Dict[str, Dict[str, List[CurriculumRecordDB]]] = {t: {cid: [] for cid in wanted} for t in types}
+    if not wanted or not types:
         return out
     prefixes = {record_prefix(cid) for cid in wanted}
-    rows = db.query(CurriculumRecordDB).filter(CurriculumRecordDB.record_type == record_type).order_by(CurriculumRecordDB.id)
+    rows = db.query(CurriculumRecordDB).filter(CurriculumRecordDB.record_type.in_(types)).order_by(CurriculumRecordDB.id)
     for rec in rows:
         targets = parse_targets(rec.source_or_target)
         if not targets or not ({record_prefix(t) for t in targets} & prefixes):
             continue
         for cid in targets & wanted:
-            out[cid].append(rec)
+            out[rec.record_type][cid].append(rec)
     return out
+
+
+def linked_records(db: Session, concept_ids: Iterable[str], record_type: str) -> Dict[str, List[CurriculumRecordDB]]:
+    """CIG records of one type (misconception, intervention, mastery_rule, resource) grouped by the concept they name."""
+    return linked_records_by_type(db, concept_ids, (record_type,))[record_type]
 
 
 def concept_metadata(db: Session, concept_ids: Iterable[str]) -> Dict[str, dict]:
@@ -223,8 +231,8 @@ def concept_metadata(db: Session, concept_ids: Iterable[str]) -> Dict[str, dict]
         }
     cig_downstream = downstream_map(db, cig_ids)
     cig_upstream = upstream_map(db, cig_ids)
-    misconceptions = linked_records(db, cig_ids, "misconception")
-    rules = linked_records(db, cig_ids, "mastery_rule")
+    linked = linked_records_by_type(db, cig_ids, ("misconception", "mastery_rule"))
+    misconceptions, rules = linked["misconception"], linked["mastery_rule"]
     for cid in ids:
         seed = CONCEPTS_DB.get(cid)
         if seed:

@@ -31,7 +31,9 @@ else:
 
 engine = create_engine(db_url, echo=False, **_engine_options)
 
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# expire_on_commit=False: rows loaded in a request stay usable after a commit. With the default, every row read
+# after a commit was fetched again, one database round trip each (about 0.2 s against the hosted database).
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine, expire_on_commit=False)
 
 Base = declarative_base()
 
@@ -39,6 +41,13 @@ Base = declarative_base()
 def utcnow() -> datetime:
     """Current UTC time as a naive datetime (columns are stored as naive UTC)."""
     return datetime.now(UTC).replace(tzinfo=None)
+
+
+def chunked(items, size: int = 500):
+    """Slices of a list, so an IN (...) list stays well under the database's limit on query parameters."""
+    items = list(items)
+    for i in range(0, len(items), size):
+        yield items[i:i + size]
 
 
 def iso(dt):

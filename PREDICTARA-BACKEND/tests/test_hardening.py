@@ -231,3 +231,49 @@ def test_teacher_without_a_school_cannot_see_school_students(client):
     # The platform admin (no school) still sees everyone.
     admin_h = {"Authorization": f"Bearer {login(client, DEMO['admin'])['token']}"}
     assert client.get(f"{API}/student/dashboard/{student['id']}", headers=admin_h).status_code == 200
+
+
+def test_sign_in_remakes_a_hash_made_at_another_cost(client):
+    import bcrypt
+
+    from app.core.config import settings
+    from app.core.database import SessionLocal
+    from app.models.db_models import UserDB
+
+    email = f"cost_{uuid.uuid4().hex[:6]}@example.com"
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "a-good-passphrase", "full_name": "C"}).status_code == 201
+    prefix = f"$2b${settings.PASSWORD_HASH_ROUNDS:02d}$"
+    db = SessionLocal()
+    user = db.query(UserDB).filter_by(email=email).one()
+    assert user.password_hash.startswith(prefix)
+    user.password_hash = bcrypt.hashpw(b"a-good-passphrase", bcrypt.gensalt(rounds=11)).decode()  # an older, costlier hash
+    db.commit()
+    db.close()
+
+    token = login(client, email, "a-good-passphrase")["token"]
+    db = SessionLocal()
+    stored = db.query(UserDB).filter_by(email=email).one().password_hash
+    db.close()
+    assert stored.startswith(prefix)
+    assert client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code == 200
+    login(client, email, "a-good-passphrase")
+    db = SessionLocal()
+    assert db.query(UserDB).filter_by(email=email).one().password_hash == stored  # remade once, not every time
+    db.close()
+
+
+def test_guessing_one_account_from_many_addresses_is_capped(client, monkeypatch):
+    from app.api import auth
+    from app.core.config import settings
+    from app.core.rate_limit import SharedSlidingWindowLimiter
+
+    monkeypatch.setattr(settings, "TRUST_FORWARDED_FOR", True)
+    monkeypatch.setattr(auth, "login_account_limiter", SharedSlidingWindowLimiter(f"acct_{uuid.uuid4().hex[:6]}", 3, 3600))
+    email = f"many_{uuid.uuid4().hex[:6]}@example.com"
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "M"}).status_code == 201
+    for i in range(3):
+        r = client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"}, headers={"X-Forwarded-For": f"203.0.113.{i}"})
+        assert r.status_code == 401
+    # Each address is under its own limit, but the account has had its share: even the right password waits.
+    r = client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers={"X-Forwarded-For": "203.0.113.99"})
+    assert r.status_code == 429 and int(r.headers["retry-after"]) > 0

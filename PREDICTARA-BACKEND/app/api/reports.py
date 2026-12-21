@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, defer
 
 from app.api.assessment import filter_reports_for_role
 from app.api.deps import ensure_can_view_student, get_current_user, request_language
@@ -171,7 +171,13 @@ def _graded_items(db: Session, attempt) -> list:
             # Adaptive tests: the order the questions were answered in; otherwise the order they were shown.
             order = [a.get("question_id") for a in ((row[1] or {}).get("answers") or [])] or list(questions)
     rank = {qid: i for i, qid in enumerate(order)}
-    evidence = db.query(AttemptEvidenceDB).filter_by(attempt_id=attempt.id).all()
+    # The answer review never shows the photos of rough work, which can be megabytes each: leave them out.
+    evidence = (
+        db.query(AttemptEvidenceDB)
+        .options(defer(AttemptEvidenceDB.rough_work_image_base64), defer(AttemptEvidenceDB.ocr_raw_transcription))
+        .filter_by(attempt_id=attempt.id)
+        .all()
+    )
     evidence.sort(key=lambda e: rank.get(e.question_id, len(rank)))
     first_choices, help_used = {}, {}
     if attempt.report is not None:
@@ -293,9 +299,12 @@ def _score_history(db: Session, report: DiagnosticReportDB) -> list:
 @router.get("/user/{user_id}/history")
 def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     ensure_can_view_student(db, viewer, user_id)
-    attempts = (
-        db.query(AssessmentAttemptDB)
-        .filter_by(user_id=user_id)
+    # Each attempt with the few report fields shown, in one query (not one more query per attempt).
+    rows = (
+        db.query(AssessmentAttemptDB, DiagnosticReportDB.id, DiagnosticReportDB.weak_concepts,
+                 DiagnosticReportDB.prerequisite_gaps, DiagnosticReportDB.moderator_status)
+        .outerjoin(DiagnosticReportDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
+        .filter(AssessmentAttemptDB.user_id == user_id)
         .order_by(AssessmentAttemptDB.started_at.desc())
         .all()
     )
@@ -304,16 +313,16 @@ def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), d
         "attempts": [
             {
                 "attempt_id": att.id,
-                "report_id": att.report.id if att.report else None,
+                "report_id": report_id,
                 "status": att.status,
                 "started_at": iso(att.started_at),
                 "is_reassessment": bool(att.is_reassessment),
                 "total_time_spent_seconds": att.total_time_spent_seconds,
-                "weak_concepts": att.report.weak_concepts if att.report else [],
-                "prerequisite_gaps": att.report.prerequisite_gaps if att.report else [],
-                "moderator_status": att.report.moderator_status if att.report else None,
+                "weak_concepts": (weak or []) if report_id else [],
+                "prerequisite_gaps": (gaps or []) if report_id else [],
+                "moderator_status": status if report_id else None,
             }
-            for att in attempts
+            for att, report_id, weak, gaps, status in rows
         ],
     }
 
@@ -322,12 +331,15 @@ def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), d
 def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     """Progress, mastery, gaps, module completion, practice accuracy and next recommended activity."""
     ensure_can_view_student(db, viewer, user_id)
-    attempts = (
-        db.query(AssessmentAttemptDB)
-        .filter_by(user_id=user_id)
+    rows = (
+        db.query(AssessmentAttemptDB, DiagnosticReportDB.id)
+        .outerjoin(DiagnosticReportDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
+        .filter(AssessmentAttemptDB.user_id == user_id)
         .order_by(AssessmentAttemptDB.completed_at.desc())
         .all()
     )
+    attempts = [a for a, _ in rows]
+    report_of = {a.id: report_id for a, report_id in rows}
     latest_report = (
         db.query(DiagnosticReportDB)
         .filter_by(student_id=user_id)
@@ -364,14 +376,14 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
             next_action = {"type": "practice", "concept_id": remaining[0]}
         elif gaps and not (attempts and attempts[0].is_reassessment):
             next_activity = "Take the skill check again to see how much you have improved"
-            latest_attempt = db.query(AssessmentAttemptDB).filter_by(id=latest_report.attempt_id).first()
+            latest_attempt = db.get(AssessmentAttemptDB, latest_report.attempt_id)
             target = _retake_target(latest_attempt)
             if target:
                 next_action = {"type": "reassess", **target}
         else:
             next_activity = "Move on to the next chapter"
 
-    student = db.query(UserDB).filter_by(id=user_id).first()
+    student = db.get(UserDB, user_id)  # usually the viewer, already loaded
     return {
         "user_id": user_id,
         "student_name": student.full_name if student else None,
@@ -419,7 +431,7 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
         "assessment_history": [
             {
                 "id": a.id,
-                "report_id": a.report.id if a.report else None,
+                "report_id": report_of.get(a.id),
                 "chapter_id": a.selected_chapter_id,
                 "assessment_id": a.assessment_id,
                 "mode": a.diagnostic_mode or "chapter",

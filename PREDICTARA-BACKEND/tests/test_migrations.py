@@ -39,7 +39,9 @@ def test_legacy_database_is_adopted_and_upgraded(tmp_path):
     _run(UPGRADE, db_path)
 
     con = sqlite3.connect(db_path)
-    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0009_followups"
+    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0010_query_indexes"
+    indexes = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='index'")}
+    assert {"ix_assessment_attempts_user_id", "ix_attempt_evidence_attempt_id", "ix_users_school_id"} <= indexes
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"assessment_sessions", "parent_student_links", "classes", "class_members", "assignments", "messages",
             "message_reads", "contact_channels", "family_codes"} <= tables

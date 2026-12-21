@@ -12,7 +12,7 @@ import threading
 import time
 from collections import defaultdict, deque
 from datetime import timedelta
-from typing import Deque, Dict, List
+from typing import Deque, Dict, List, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -153,6 +153,18 @@ class SharedSlidingWindowLimiter(SlidingWindowLimiter):
         super().reset(key)
         self._shared(key, lambda ev, now: [] if ev else None, lambda: None)
 
+    def _memory_events(self, key: str) -> List[float]:
+        with self._lock:
+            return list(self._prune(key, time.time()))
+
+    def _live(self, row, now: float) -> List[float]:
+        if row is None or not isinstance(row.payload, dict):
+            return []
+        return [t for t in row.payload.get("t", []) if isinstance(t, (int, float)) and t > now - self.window]
+
+    def retry_after_events(self, events: List[float]) -> int:
+        return int(min(events) + self.window - time.time()) + 1 if events else 0
+
     def clear(self) -> None:
         """Forgets every shared counter (of all shared limiters: the keys are hashed). Meant for tests and admin resets."""
         super().clear()
@@ -167,3 +179,58 @@ class SharedSlidingWindowLimiter(SlidingWindowLimiter):
             db.rollback()
         finally:
             db.close()
+
+
+Check = Tuple[SharedSlidingWindowLimiter, str]
+
+
+def read_counters(checks: Sequence[Check]) -> Dict[Check, List[float]]:
+    """
+    The recent events of several shared counters, read with one database query instead of one session each (each
+    session is several round trips to the database). Falls back to the in-memory counters if it cannot be reached.
+    """
+    from app.core.database import SessionLocal
+    from app.models.db_models import LLMCacheDB
+
+    keyed = {limiter._row_key(key): (limiter, key) for limiter, key in checks}
+    try:
+        db = SessionLocal()
+        try:
+            rows = {r.key: r for r in db.query(LLMCacheDB).filter(LLMCacheDB.key.in_(list(keyed)))}
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.warning("Shared rate limiters fell back to memory: %s", type(exc).__name__)
+        return {(limiter, key): limiter._memory_events(key) for limiter, key in checks}
+    now = time.time()
+    return {(limiter, key): limiter._live(rows.get(row_key), now) for row_key, (limiter, key) in keyed.items()}
+
+
+def hit_counters(checks: Sequence[Check]) -> None:
+    """Records one event on each of several shared counters, in one transaction."""
+    from app.core.database import SessionLocal, utcnow
+    from app.models.db_models import LLMCacheDB
+
+    keyed = {limiter._row_key(key): (limiter, key) for limiter, key in checks}
+    try:
+        db = SessionLocal()
+        try:
+            now = time.time()
+            rows = {r.key: r for r in db.query(LLMCacheDB).filter(LLMCacheDB.key.in_(list(keyed)))}
+            for row_key, (limiter, _key) in keyed.items():
+                row = rows.get(row_key)
+                events = limiter._live(row, now) + [now]
+                expires = utcnow() + timedelta(seconds=limiter.window)
+                if row is None:
+                    db.add(LLMCacheDB(key=row_key, purpose=SharedSlidingWindowLimiter.PURPOSE, payload={"t": events},
+                                      hits=0, expires_at=expires))
+                else:
+                    row.payload = {"t": events}
+                    row.expires_at = expires
+            db.commit()
+        finally:
+            db.close()
+    except Exception as exc:
+        logger.warning("Shared rate limiters fell back to memory: %s", type(exc).__name__)
+        for limiter, key in checks:
+            SlidingWindowLimiter.hit(limiter, key)

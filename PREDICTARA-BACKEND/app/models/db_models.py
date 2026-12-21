@@ -41,7 +41,7 @@ class UserDB(Base):
     __tablename__ = "users"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    school_id = Column(String(36), ForeignKey("schools.id"), nullable=True)
+    school_id = Column(String(36), ForeignKey("schools.id"), nullable=True, index=True)
     email = Column(String(255), unique=True, nullable=False)
     full_name = Column(String(255), nullable=False)
     role = Column(String(50), nullable=False)  # 'STUDENT' | 'TEACHER' | 'ADMIN' | 'PARENT'
@@ -124,7 +124,7 @@ class AssessmentAttemptDB(Base):
     __tablename__ = "assessment_attempts"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    user_id = Column(String(36), ForeignKey("users.id"), nullable=True)
+    user_id = Column(String(36), ForeignKey("users.id"), nullable=True, index=True)
     session_id = Column(String(36), nullable=True, index=True)
     assessment_id = Column(String(100), default="diag_class6_math_01")
     diagnostic_mode = Column(String(50), default="chapter")
@@ -146,7 +146,7 @@ class AttemptEvidenceDB(Base):
     __tablename__ = "attempt_evidence"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    attempt_id = Column(String(36), ForeignKey("assessment_attempts.id"), nullable=False)
+    attempt_id = Column(String(36), ForeignKey("assessment_attempts.id"), nullable=False, index=True)
     question_id = Column(String(100), nullable=False)
     concept_id = Column(String(100), nullable=False)
     selected_option_id = Column(String(100), nullable=False)

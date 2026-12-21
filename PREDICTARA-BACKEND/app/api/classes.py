@@ -14,13 +14,17 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import STAFF_ROLES, can_manage_class, class_in_scope, get_current_user, in_scope, require_staff
+from app.core.config import settings
 from app.core.database import get_db, iso, utcnow
+from app.core.rate_limit import SharedSlidingWindowLimiter
 from app.models.db_models import (
     AssessmentAttemptDB,
     AssignmentDB,
+    ChapterDB,
     ClassDB,
     ClassMemberDB,
     CurriculumRecordDB,
@@ -31,6 +35,9 @@ from app.models.db_models import (
 from app.services.graph import canonical_id, concept_exists, find_chapter
 
 router = APIRouter(tags=["classes"])
+
+# Wrong class codes per student per hour: codes are short enough to type, so guessing must be slowed down.
+join_code_limiter = SharedSlidingWindowLimiter("join_code", settings.JOIN_CODE_MAX_FAILURES, 3600)
 
 KINDS = ("skill_check", "lesson")
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, which are easy to mix up
@@ -123,53 +130,92 @@ def _names(db: Session, ids) -> Dict[str, str]:
     return {u.id: u.full_name for u in db.query(UserDB).filter(UserDB.id.in_(ids))}
 
 
-def _target_name(db: Session, a: AssignmentDB) -> str:
-    if a.concept_id:
-        rec = db.query(CurriculumRecordDB.name).filter_by(id=a.concept_id).first()
-        return rec[0] if rec else a.concept_id
-    if a.chapter_id:
-        ch = find_chapter(db, a.chapter_id)
-        return f"Ch {ch.number}: {ch.name}" if ch else a.chapter_id
-    return ""
-
-
-def assignment_status(db: Session, a: AssignmentDB, student_ids: List[str]) -> Dict[str, dict]:
-    """
-    {student id: {"status": "done" | "started" | "not_started", "done_at"}} for one assignment, from what the
-    students actually did. A skill check counts once finished after the assignment was set; a lesson counts when
-    completed (even before, since the topic is then already learned).
-    """
-    out = {sid: {"status": "not_started", "done_at": None} for sid in student_ids}
-    if not student_ids:
-        return out
-    if a.kind == "skill_check":
-        q = db.query(AssessmentAttemptDB.user_id, AssessmentAttemptDB.completed_at).filter(
-            AssessmentAttemptDB.user_id.in_(student_ids), AssessmentAttemptDB.completed_at >= a.created_at)
+def _target_names(db: Session, assignments: List[AssignmentDB]) -> Dict[str, str]:
+    """{assignment id: what it covers ("Ch 7: Fractions" or a topic name)}, with at most two queries for all."""
+    concept_ids = {a.concept_id for a in assignments if a.concept_id}
+    chapter_refs = {a.chapter_id.lower() for a in assignments if not a.concept_id and a.chapter_id}
+    concepts = dict(
+        db.query(CurriculumRecordDB.id, CurriculumRecordDB.name).filter(CurriculumRecordDB.id.in_(concept_ids)).all()
+    ) if concept_ids else {}
+    chapters: Dict[str, ChapterDB] = {}
+    if chapter_refs:
+        rows = db.query(ChapterDB).filter(
+            func.lower(ChapterDB.id).in_(chapter_refs) | func.lower(ChapterDB.prefix).in_(chapter_refs)).all()
+        for ch in sorted(rows, key=lambda c: c.id):  # an id match wins over a prefix match
+            chapters.setdefault(ch.prefix.lower(), ch)
+        for ch in rows:
+            chapters[ch.id.lower()] = ch
+    out = {}
+    for a in assignments:
         if a.concept_id:
-            q = q.filter(AssessmentAttemptDB.selected_concept_id == a.concept_id)
+            out[a.id] = concepts.get(a.concept_id) or a.concept_id
+        elif a.chapter_id:
+            ch = chapters.get(a.chapter_id.lower())
+            out[a.id] = f"Ch {ch.number}: {ch.name}" if ch else a.chapter_id
         else:
-            q = q.filter(AssessmentAttemptDB.selected_chapter_id == a.chapter_id)
-        for sid, when in q:
-            row = out[sid]
-            if row["done_at"] is None or when < row["done_at"]:
-                out[sid] = {"status": "done", "done_at": when}
-    else:
-        concept = canonical_id(a.concept_id)
-        rows = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(student_ids)).all()
-        for m in rows:
-            if canonical_id(m.concept_id) != concept:
-                continue
-            if m.status == "completed":
-                out[m.user_id] = {"status": "done", "done_at": m.completed_at or m.updated_at}
-            elif out[m.user_id]["status"] != "done" and (m.progress_percent or 0) > 0:
-                out[m.user_id] = {"status": "started", "done_at": None}
+            out[a.id] = ""
     return out
 
 
-def _assignment_view(db: Session, a: AssignmentDB, statuses: Optional[Dict[str, dict]] = None) -> dict:
+def _target_name(db: Session, a: AssignmentDB) -> str:
+    return _target_names(db, [a])[a.id]
+
+
+def assignment_statuses(db: Session, assignments: List[AssignmentDB], student_ids: List[str]) -> Dict[str, Dict[str, dict]]:
+    """
+    {assignment id: {student id: {"status": "done" | "started" | "not_started", "done_at"}}}, from what the
+    students actually did. A skill check counts once finished after the assignment was set; a lesson counts when
+    completed (even before, since the topic is then already learned). At most two queries however many assignments.
+    """
+    out = {a.id: {sid: {"status": "not_started", "done_at": None} for sid in student_ids} for a in assignments}
+    if not student_ids or not assignments:
+        return out
+    checks = [a for a in assignments if a.kind == "skill_check"]
+    if checks:
+        attempts = db.query(
+            AssessmentAttemptDB.user_id, AssessmentAttemptDB.completed_at,
+            AssessmentAttemptDB.selected_concept_id, AssessmentAttemptDB.selected_chapter_id,
+        ).filter(
+            AssessmentAttemptDB.user_id.in_(student_ids),
+            AssessmentAttemptDB.completed_at >= min(a.created_at for a in checks),
+        ).all()
+        for a in checks:
+            st = out[a.id]
+            for sid, when, concept, chapter in attempts:
+                if when is None or when < a.created_at:
+                    continue
+                if (concept != a.concept_id) if a.concept_id else (chapter != a.chapter_id):
+                    continue
+                row = st[sid]
+                if row["done_at"] is None or when < row["done_at"]:
+                    st[sid] = {"status": "done", "done_at": when}
+    lessons = [a for a in assignments if a.kind != "skill_check"]
+    if lessons:
+        rows = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(student_ids)).all()
+        for a in lessons:
+            concept = canonical_id(a.concept_id)
+            st = out[a.id]
+            for m in rows:
+                if canonical_id(m.concept_id) != concept:
+                    continue
+                if m.status == "completed":
+                    st[m.user_id] = {"status": "done", "done_at": m.completed_at or m.updated_at}
+                elif st[m.user_id]["status"] != "done" and (m.progress_percent or 0) > 0:
+                    st[m.user_id] = {"status": "started", "done_at": None}
+    return out
+
+
+def assignment_status(db: Session, a: AssignmentDB, student_ids: List[str]) -> Dict[str, dict]:
+    """assignment_statuses for one assignment: {student id: {"status", "done_at"}}."""
+    return assignment_statuses(db, [a], student_ids)[a.id]
+
+
+def _assignment_view(db: Session, a: AssignmentDB, statuses: Optional[Dict[str, dict]] = None,
+                     target_name: Optional[str] = None) -> dict:
     view = {
         "id": a.id, "class_id": a.class_id, "title": a.title, "kind": a.kind, "chapter_id": a.chapter_id,
-        "concept_id": a.concept_id, "target_name": _target_name(db, a), "note": a.note,
+        "concept_id": a.concept_id, "target_name": target_name if target_name is not None else _target_name(db, a),
+        "note": a.note,
         "due_at": iso(a.due_at), "created_at": iso(a.created_at),
         "overdue": bool(a.due_at and a.due_at < utcnow()),
     }
@@ -180,13 +226,22 @@ def _assignment_view(db: Session, a: AssignmentDB, statuses: Optional[Dict[str, 
     return view
 
 
-def _class_view(db: Session, klass: ClassDB, user: UserDB, teacher_names: Optional[Dict[str, str]] = None) -> dict:
+def _member_counts(db: Session, class_ids: List[str]) -> Dict[str, int]:
+    if not class_ids:
+        return {}
+    return dict(db.query(ClassMemberDB.class_id, func.count(ClassMemberDB.id))
+                .filter(ClassMemberDB.class_id.in_(class_ids)).group_by(ClassMemberDB.class_id).all())
+
+
+def _class_view(db: Session, klass: ClassDB, user: UserDB, teacher_names: Optional[Dict[str, str]] = None,
+                member_counts: Optional[Dict[str, int]] = None) -> dict:
     teacher_names = teacher_names if teacher_names is not None else _names(db, [klass.teacher_id])
+    member_counts = member_counts if member_counts is not None else _member_counts(db, [klass.id])
     staff = user.role in STAFF_ROLES
     return {
         "id": klass.id, "name": klass.name, "grade_level": klass.grade_level, "subject": klass.subject,
         "teacher_id": klass.teacher_id, "teacher_name": teacher_names.get(klass.teacher_id),
-        "student_count": db.query(ClassMemberDB).filter_by(class_id=klass.id).count(),
+        "student_count": member_counts.get(klass.id, 0),
         # The join code is for staff to hand out; students don't need to see it again.
         "join_code": klass.join_code if staff else None,
         "can_manage": staff and can_manage_class(user, klass),
@@ -211,7 +266,8 @@ def list_classes(user: UserDB = Depends(get_current_user), db: Session = Depends
     else:
         classes = []
     names = _names(db, [c.teacher_id for c in classes])
-    views = [_class_view(db, c, user, names) for c in classes]
+    counts = _member_counts(db, [c.id for c in classes])
+    views = [_class_view(db, c, user, names, counts) for c in classes]
     views.sort(key=lambda v: (not v["mine"],))
     return {"classes": views}
 
@@ -272,23 +328,30 @@ def class_detail(class_id: str, user: UserDB = Depends(get_current_user), db: Se
         if klass is None or not db.query(ClassMemberDB).filter_by(class_id=class_id, student_id=user.id).first():
             raise HTTPException(status_code=404, detail="Class not found")
         assignments = db.query(AssignmentDB).filter_by(class_id=class_id).order_by(AssignmentDB.created_at.desc()).all()
+        statuses = assignment_statuses(db, assignments, [user.id])
+        targets = _target_names(db, assignments)
         return {"class": _class_view(db, klass, user),
-                "assignments": [{**_assignment_view(db, a), **assignment_status(db, a, [user.id])[user.id]} for a in assignments]}
+                "assignments": [{**_assignment_view(db, a, target_name=targets[a.id]), **statuses[a.id][user.id]}
+                                for a in assignments]}
     if user.role not in STAFF_ROLES:
         raise HTTPException(status_code=404, detail="Class not found")
 
     klass = class_in_scope(db, user, class_id)
     members = _member_ids(db, class_id)
     users = {u.id: u for u in db.query(UserDB).filter(UserDB.id.in_(members))} if members else {}
-    latest: Dict[str, DiagnosticReportDB] = {}
+    latest: Dict[str, object] = {}
     counts: Dict[str, int] = {}
     if members:
-        for r in db.query(DiagnosticReportDB).filter(DiagnosticReportDB.student_id.in_(members)).order_by(
-                DiagnosticReportDB.created_at.desc()):
+        # Only the columns the roster shows: a whole report row carries the full written reports and matrices.
+        for r in db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.id, DiagnosticReportDB.created_at,
+                          DiagnosticReportDB.evidence_summary, DiagnosticReportDB.weak_concepts,
+                          DiagnosticReportDB.prerequisite_gaps).filter(
+                DiagnosticReportDB.student_id.in_(members)).order_by(DiagnosticReportDB.created_at.desc()):
             counts[r.student_id] = counts.get(r.student_id, 0) + 1
             latest.setdefault(r.student_id, r)
     assignments = db.query(AssignmentDB).filter_by(class_id=class_id).order_by(AssignmentDB.created_at.desc()).all()
-    statuses = {a.id: assignment_status(db, a, members) for a in assignments}
+    statuses = assignment_statuses(db, assignments, members)
+    targets = _target_names(db, assignments)
     roster = []
     for sid in members:
         u = users.get(sid)
@@ -308,7 +371,7 @@ def class_detail(class_id: str, user: UserDB = Depends(get_current_user), db: Se
         "class": _class_view(db, klass, user),
         "students": roster,
         "assignments": [
-            {**_assignment_view(db, a, statuses[a.id]),
+            {**_assignment_view(db, a, statuses[a.id], targets[a.id]),
              "by_student": {sid: s["status"] for sid, s in statuses[a.id].items()}}
             for a in assignments
         ],
@@ -360,9 +423,13 @@ def join_class(payload: JoinRequest, user: UserDB = Depends(get_current_user), d
     """A student joins a class of their own school with the code their teacher gave them."""
     if user.role != "STUDENT":
         raise HTTPException(status_code=403, detail="Only students join classes with a code")
+    if join_code_limiter.is_limited(user.id):
+        raise HTTPException(status_code=429, detail="Too many wrong codes. Please try again in an hour.",
+                            headers={"Retry-After": str(max(join_code_limiter.retry_after(user.id), 1))})
     klass = db.query(ClassDB).filter_by(join_code=payload.code.strip().upper()).first()
     # Same message for a wrong code and another school's code, so codes can't be probed across schools.
     if klass is None or klass.school_id != user.school_id:
+        join_code_limiter.hit(user.id)
         raise HTTPException(status_code=404, detail="No class with that code. Check it with your teacher.")
     if not db.query(ClassMemberDB).filter_by(class_id=klass.id, student_id=user.id).first():
         db.add(ClassMemberDB(class_id=klass.id, student_id=user.id))
@@ -427,10 +494,13 @@ def my_assignments(user: UserDB = Depends(get_current_user), db: Session = Depen
     if not class_ids:
         return {"assignments": []}
     classes = {c.id: c for c in db.query(ClassDB).filter(ClassDB.id.in_(class_ids))}
+    assignments = db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)).all()
+    statuses = assignment_statuses(db, assignments, [user.id])
+    targets = _target_names(db, assignments)
     out = []
-    for a in db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)):
-        status = assignment_status(db, a, [user.id])[user.id]
-        out.append({**_assignment_view(db, a), "class_name": classes[a.class_id].name,
+    for a in assignments:
+        status = statuses[a.id][user.id]
+        out.append({**_assignment_view(db, a, target_name=targets[a.id]), "class_name": classes[a.class_id].name,
                     "grade_level": classes[a.class_id].grade_level, "status": status["status"],
                     "done_at": iso(status["done_at"])})
     far = "9999"

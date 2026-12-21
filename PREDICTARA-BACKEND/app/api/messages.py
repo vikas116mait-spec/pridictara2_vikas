@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.classes import assignment_status
+from app.api.classes import assignment_statuses
 from app.api.deps import STAFF_ROLES, class_in_scope, get_current_user, in_scope, student_ids_in_scope
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
@@ -163,8 +163,9 @@ def progress_text(db: Session, student: UserDB) -> str:
 
     class_ids = [c for (c,) in db.query(ClassMemberDB.class_id).filter_by(student_id=student.id)]
     if class_ids:
-        pending = [a for a in db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids))
-                   if assignment_status(db, a, [student.id])[student.id]["status"] != "done"]
+        assignments = db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)).all()
+        statuses = assignment_statuses(db, assignments, [student.id])
+        pending = [a for a in assignments if statuses[a.id][student.id]["status"] != "done"]
         if pending:
             pending.sort(key=lambda a: a.due_at or utcnow() + timedelta(days=3650))
             a = pending[0]
@@ -219,11 +220,13 @@ def unread_count(user: UserDB = Depends(get_current_user), db: Session = Depends
 def read_thread(student_id: str, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     student = _thread_student(db, user, student_id)
     messages = db.query(MessageDB).filter_by(student_id=student_id).order_by(MessageDB.created_at).all()
+    # Built before the commit: committing expires every loaded row, and reading one afterwards fetches it again.
+    body = {"student_id": student_id, "student_name": student.full_name,
+            "has_parent": db.query(ParentStudentLinkDB.id).filter_by(student_id=student_id).first() is not None,
+            "messages": [_view(m, user) for m in messages]}
     _mark_read(db, user, student_id)
     db.commit()
-    return {"student_id": student_id, "student_name": student.full_name,
-            "has_parent": db.query(ParentStudentLinkDB).filter_by(student_id=student_id).first() is not None,
-            "messages": [_view(m, user) for m in messages]}
+    return body
 
 
 @router.post("/messages/thread/{student_id}", status_code=201)

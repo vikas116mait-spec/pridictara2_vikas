@@ -4,11 +4,12 @@ linked to that student. The code is the only thing that grants a parent access, 
 guessed (8 characters from 32, about a trillion codes), wrong guesses are throttled, and staff can replace it.
 """
 import secrets
-from typing import Optional
+from typing import Dict, Iterable, List, Optional
 
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.core.database import chunked
 from app.core.rate_limit import SharedSlidingWindowLimiter
 from app.models.db_models import FamilyCodeDB, ParentStudentLinkDB, UserDB
 
@@ -34,6 +35,35 @@ def _new_code(db: Session) -> str:
         code = "".join(secrets.choice(ALPHABET) for _ in range(LENGTH))
         if not db.query(FamilyCodeDB).filter_by(code=code).first():
             return code
+
+
+def _new_codes(db: Session, count: int) -> List[str]:
+    """`count` different codes no student has yet, checked with one query per round instead of one per code."""
+    codes: List[str] = []
+    while len(codes) < count:
+        batch = set()
+        while len(batch) < count - len(codes):
+            code = "".join(secrets.choice(ALPHABET) for _ in range(LENGTH))
+            if code not in codes:
+                batch.add(code)
+        used = set()
+        for part in chunked(batch):
+            used.update(c for (c,) in db.query(FamilyCodeDB.code).filter(FamilyCodeDB.code.in_(part)))
+        codes.extend(batch - used)
+    return codes
+
+
+def ensure_codes(db: Session, student_ids: Iterable[str]) -> Dict[str, str]:
+    """ensure_code for many students at once: {student id: code}. New codes are added, not flushed. The caller commits."""
+    ids = list(dict.fromkeys(student_ids))
+    codes: Dict[str, str] = {}
+    for part in chunked(ids):
+        codes.update(db.query(FamilyCodeDB.student_id, FamilyCodeDB.code).filter(FamilyCodeDB.student_id.in_(part)).all())
+    missing = [sid for sid in ids if sid not in codes]
+    for sid, code in zip(missing, _new_codes(db, len(missing)), strict=True):
+        db.add(FamilyCodeDB(student_id=sid, code=code))
+        codes[sid] = code
+    return codes
 
 
 def ensure_code(db: Session, student_id: str) -> str:
