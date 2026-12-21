@@ -17,6 +17,11 @@ from typing import Deque, Dict, List, Sequence, Tuple
 logger = logging.getLogger(__name__)
 
 
+def _now_and_then(now: float) -> bool:
+    """True on about 2% of writes: when to drop counters that have run out, so the table does not grow."""
+    return int(now * 1000) % 50 == 0
+
+
 class SlidingWindowLimiter:
     def __init__(self, max_events: int, window_seconds: int):
         self.max_events = max_events
@@ -97,8 +102,7 @@ class SharedSlidingWindowLimiter(SlidingWindowLimiter):
                 events = [t for t in row.payload.get("t", []) if isinstance(t, (int, float)) and t > now - self.window]
             new = change(events, now)
             if new is not None:
-                # Now and then, drop counters that have run out, so the table does not grow.
-                if int(now * 1000) % 50 == 0:
+                if _now_and_then(now):
                     db.query(LLMCacheDB).filter(LLMCacheDB.purpose == self.PURPOSE, LLMCacheDB.expires_at < utcnow()).delete()
                 if new:
                     expires = utcnow() + timedelta(seconds=self.window)
@@ -207,7 +211,12 @@ def read_counters(checks: Sequence[Check]) -> Dict[Check, List[float]]:
 
 
 def hit_counters(checks: Sequence[Check]) -> None:
-    """Records one event on each of several shared counters, in one transaction."""
+    """
+    Records one event on each of several shared counters, in one transaction. If another request made one of these
+    counters at the same moment, each is recorded on its own instead, so one clash does not lose the others.
+    """
+    from sqlalchemy.exc import IntegrityError
+
     from app.core.database import SessionLocal, utcnow
     from app.models.db_models import LLMCacheDB
 
@@ -227,9 +236,17 @@ def hit_counters(checks: Sequence[Check]) -> None:
                 else:
                     row.payload = {"t": events}
                     row.expires_at = expires
+            if _now_and_then(now):
+                db.query(LLMCacheDB).filter(
+                    LLMCacheDB.purpose == SharedSlidingWindowLimiter.PURPOSE, LLMCacheDB.expires_at < utcnow(),
+                    LLMCacheDB.key.notin_(list(keyed)),
+                ).delete(synchronize_session=False)
             db.commit()
         finally:
             db.close()
+    except IntegrityError:
+        for limiter, key in checks:
+            limiter.hit(key)  # its own transaction, falling back to memory if that fails too
     except Exception as exc:
         logger.warning("Shared rate limiters fell back to memory: %s", type(exc).__name__)
         for limiter, key in checks:

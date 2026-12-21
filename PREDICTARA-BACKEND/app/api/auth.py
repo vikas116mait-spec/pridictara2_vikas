@@ -2,7 +2,7 @@ import logging
 import uuid
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -53,6 +53,8 @@ login_email_limiter = SharedSlidingWindowLimiter("login_email", settings.LOGIN_M
 login_ip_limiter = SharedSlidingWindowLimiter("login_ip", settings.LOGIN_MAX_FAILURES_PER_IP, settings.LOGIN_WINDOW_SECONDS)
 login_account_limiter = SharedSlidingWindowLimiter("login_account", settings.LOGIN_MAX_FAILURES_PER_ACCOUNT,
                                                    settings.LOGIN_ACCOUNT_WINDOW_SECONDS)
+# Addresses each account signed in from in the last 30 days (one event marks an email|address pair as known).
+login_known_address = SharedSlidingWindowLimiter("login_known", 1, 30 * 24 * 3600)
 
 
 def _too_many_attempts(retry_after: int) -> HTTPException:
@@ -78,8 +80,8 @@ def _token(user: UserDB) -> str:
 def _remake_hash(db: Session, user: UserDB, password: str) -> None:
     """
     Re-hashes a right password whose hash was made at another cost, so later sign-ins take the configured time.
-    Tokens carry a fingerprint of the hash, so this signs the account's other sessions out once. Skipped if the
-    password changed in the meantime; a failure here does not stop the sign-in.
+    Tokens carry a fingerprint of the hash, so this signs the account's other sessions out once. A failure here
+    does not stop the sign-in.
     """
     old_hash, new_hash = user.password_hash, hash_password(password)
     try:
@@ -88,12 +90,19 @@ def _remake_hash(db: Session, user: UserDB, password: str) -> None:
             .values(password_hash=new_hash).execution_options(synchronize_session=False)
         ).rowcount
         db.commit()
+        if not done:
+            # The hash changed meanwhile, usually because an overlapping sign-in remade it first. The token must
+            # carry the stored hash's fingerprint, and only if this password matches it (it may have been changed).
+            current = db.query(UserDB.password_hash).filter(UserDB.id == user.id).scalar()
+            db.rollback()
+            if not verify_password(password, current):
+                raise HTTPException(status_code=401, detail="Invalid email or password")
+            new_hash = current
     except SQLAlchemyError:
         db.rollback()
         logger.warning("Could not update the password hash of user %s", user.id, exc_info=True)
         return
-    if done:
-        set_committed_value(user, "password_hash", new_hash)
+    set_committed_value(user, "password_hash", new_hash)
 
 
 @router.get("/auth/config")
@@ -144,18 +153,23 @@ def user_summary(u: UserDB) -> dict:
 # Login / registration / own account
 # -------------------------------------------------------------
 @router.post("/auth/login", response_model=UserResponse)
-def login_user(payload: LoginRequest, request: Request, db: Session = Depends(get_db)):
+def login_user(payload: LoginRequest, request: Request, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     """Authenticates with email and password and returns a bearer token. Repeated failures are throttled."""
     email = payload.email.strip().lower()
     ip = client_ip(request)
-    # The per-account counter is kept per client address, so someone guessing from elsewhere cannot lock
-    # the real owner out of their account.
+    # The per-email counter is kept per client address, so wrong guesses from one place lock out only that place.
     email_key = f"{email}|{ip}"
-    # The account-wide counter is not reset by a right password, so a guesser gains nothing from the owner signing in.
+    # The account-wide counter caps guessing from many addresses at once. A right password does not reset it, so a
+    # guesser gains nothing when the owner signs in. When it is full, addresses the owner signed in from in the last
+    # 30 days may still try (within their own per-address limit), so a stranger cannot lock the owner out of the
+    # places they normally use.
     checks = ((login_email_limiter, email_key), (login_ip_limiter, ip), (login_account_limiter, email))
-    counts = read_counters(checks)
+    known = (login_known_address, email_key)
+    counts = read_counters(checks + (known,))
     for limiter, key in checks:
         if len(counts[limiter, key]) >= limiter.max_events:
+            if limiter is login_account_limiter and counts[known]:
+                continue
             raise _too_many_attempts(limiter.retry_after_events(counts[limiter, key]))
 
     user = db.query(UserDB).filter_by(email=email).first()
@@ -168,13 +182,15 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
         hit_counters(checks)
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
-    if counts[login_email_limiter, email_key]:
+    if counts[login_email_limiter, email_key] or login_email_limiter._memory_events(email_key):
         login_email_limiter.reset(email_key)
     # Checked only after the password is right, so it tells a stranger nothing about the account.
     if payload.role and payload.role.strip().upper() != user.role:
         raise HTTPException(status_code=403, detail=f"This is a {user.role.lower()} account. Choose \"{user.role.title()}\" above and sign in again.")
     if needs_rehash(user.password_hash):
         _remake_hash(db, user, payload.password)
+    if not counts[known]:
+        background_tasks.add_task(login_known_address.check_and_hit, email_key)  # after the reply, so no wait
     return user_response(user, token=_token(user))
 
 

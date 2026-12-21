@@ -277,3 +277,123 @@ def test_guessing_one_account_from_many_addresses_is_capped(client, monkeypatch)
     # Each address is under its own limit, but the account has had its share: even the right password waits.
     r = client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers={"X-Forwarded-For": "203.0.113.99"})
     assert r.status_code == 429 and int(r.headers["retry-after"]) > 0
+
+
+def test_the_owner_can_still_sign_in_from_a_known_address_when_the_account_limit_is_full(client, monkeypatch):
+    from app.api import auth
+    from app.core.config import settings
+    from app.core.rate_limit import SharedSlidingWindowLimiter
+
+    monkeypatch.setattr(settings, "TRUST_FORWARDED_FOR", True)
+    monkeypatch.setattr(auth, "login_account_limiter", SharedSlidingWindowLimiter(f"acct_{uuid.uuid4().hex[:6]}", 3, 3600))
+    email = f"owner_{uuid.uuid4().hex[:6]}@example.com"
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "O"}).status_code == 201
+    home = {"X-Forwarded-For": "198.51.100.7"}
+    assert client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers=home).status_code == 200
+    for i in range(3):  # a stranger guessing from three other addresses fills the account-wide limit
+        r = client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"}, headers={"X-Forwarded-For": f"203.0.113.{i}"})
+        assert r.status_code == 401
+    elsewhere = client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers={"X-Forwarded-For": "203.0.113.99"})
+    assert elsewhere.status_code == 429
+    assert client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers=home).status_code == 200
+
+
+def _store_hash(user_id, value):
+    from app.core.database import SessionLocal
+    from app.models.db_models import UserDB
+
+    db = SessionLocal()
+    db.get(UserDB, user_id).password_hash = value
+    db.commit()
+    db.close()
+
+
+def test_overlapping_sign_ins_both_get_a_working_token():
+    """If another sign-in remade the hash first, this one takes that hash; if the password changed meanwhile, it fails."""
+    import bcrypt
+    import pytest
+    from fastapi import HTTPException
+
+    from app.api.auth import _remake_hash
+    from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.db_models import UserDB
+
+    old = bcrypt.hashpw(b"a-good-passphrase", bcrypt.gensalt(rounds=11)).decode()
+    db = SessionLocal()
+    user = UserDB(id=f"usr_{uuid.uuid4().hex[:12]}", email=f"overlap_{uuid.uuid4().hex[:6]}@example.com", full_name="O",
+                  role="STUDENT", password_hash=old, grade_level=6, section="A")
+    db.add(user)
+    db.commit()
+    uid = user.id
+    db.close()
+
+    db = SessionLocal()
+    user = db.get(UserDB, uid)  # this sign-in has read the old hash ...
+    winner = hash_password("a-good-passphrase")
+    _store_hash(uid, winner)  # ... and an overlapping one remakes it first
+    _remake_hash(db, user, "a-good-passphrase")
+    assert user.password_hash == winner  # so the token's fingerprint matches what is stored
+    db.close()
+
+    _store_hash(uid, old)
+    db = SessionLocal()
+    user = db.get(UserDB, uid)
+    _store_hash(uid, hash_password("a-new-passphrase"))  # the password was changed meanwhile
+    with pytest.raises(HTTPException) as refused:
+        _remake_hash(db, user, "a-good-passphrase")
+    assert refused.value.status_code == 401
+    db.close()
+
+
+def test_failed_sign_ins_still_clear_out_expired_counters(monkeypatch):
+    from datetime import timedelta
+
+    from app.core import rate_limit
+    from app.core.database import SessionLocal, utcnow
+    from app.models.db_models import LLMCacheDB
+
+    stale = f"stale_{uuid.uuid4().hex}"
+    db = SessionLocal()
+    db.add(LLMCacheDB(key=stale, purpose="rate_limit", payload={"t": []}, hits=0, expires_at=utcnow() - timedelta(minutes=1)))
+    db.commit()
+    db.close()
+    monkeypatch.setattr(rate_limit, "_now_and_then", lambda now: True)
+    limiter = rate_limit.SharedSlidingWindowLimiter(f"clean_{uuid.uuid4().hex[:6]}", 5, 600)
+    rate_limit.hit_counters([(limiter, "a"), (limiter, "b")])
+    db = SessionLocal()
+    assert db.get(LLMCacheDB, stale) is None
+    assert db.get(LLMCacheDB, limiter._row_key("a")) is not None
+    db.close()
+
+
+def test_a_clash_between_two_failed_sign_ins_loses_no_counter():
+    import time
+    from datetime import timedelta
+
+    from sqlalchemy import event, insert
+
+    from app.core import rate_limit
+    from app.core.database import SessionLocal, engine, utcnow
+    from app.models.db_models import LLMCacheDB
+
+    limiter = rate_limit.SharedSlidingWindowLimiter(f"clash_{uuid.uuid4().hex[:6]}", 5, 600)
+    shared_key = limiter._row_key("same-address")
+    done = []
+
+    def other_request_first(session, flush_context, instances):
+        if not done:  # another failed sign-in creates the same counter just before this one saves
+            done.append(1)
+            with engine.begin() as conn:
+                conn.execute(insert(LLMCacheDB).values(key=shared_key, purpose="rate_limit", payload={"t": [time.time()]},
+                                                       hits=0, expires_at=utcnow() + timedelta(minutes=10)))
+
+    event.listen(SessionLocal, "before_flush", other_request_first)
+    try:
+        rate_limit.hit_counters([(limiter, "same-address"), (limiter, "someone@example.com")])
+    finally:
+        event.remove(SessionLocal, "before_flush", other_request_first)
+    db = SessionLocal()
+    assert len(db.get(LLMCacheDB, shared_key).payload["t"]) == 2  # the other request's event and this one
+    assert len(db.get(LLMCacheDB, limiter._row_key("someone@example.com")).payload["t"]) == 1  # still in the database
+    db.close()

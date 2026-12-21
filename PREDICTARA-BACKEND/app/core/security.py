@@ -24,7 +24,11 @@ def _dummy_hash() -> bytes:
 
 
 def burn_password_check(password: str) -> None:
-    """Spend the same time as a real check, so login timing does not reveal whether an email exists."""
+    """
+    Spend the same time as a real check, so login timing does not reveal whether an email exists. Hashes made
+    before the cost went from 12 to 10 take longer until their next sign-in remakes them; while self-registration
+    is on, sign-up already says whether an email is taken.
+    """
     bcrypt.checkpw(password.encode("utf-8")[:_BCRYPT_MAX_BYTES], _dummy_hash())
 
 

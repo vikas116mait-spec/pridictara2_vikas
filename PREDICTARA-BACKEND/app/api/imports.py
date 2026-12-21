@@ -104,7 +104,7 @@ def _read_xlsx(data: bytes) -> List[List[str]]:
     try:
         with zipfile.ZipFile(io.BytesIO(data)) as zf:
             unzipped = sum(info.file_size for info in zf.infolist())
-    except zipfile.BadZipFile as exc:
+    except Exception as exc:  # a damaged zip raises more than BadZipFile, e.g. NotImplementedError or UnicodeDecodeError
         raise HTTPException(status_code=422, detail=unreadable) from exc
     if unzipped > MAX_UNZIPPED:
         raise HTTPException(status_code=413, detail="This Excel file holds too much. Copy just the students into a new workbook and upload that.")

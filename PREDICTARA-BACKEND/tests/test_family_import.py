@@ -309,6 +309,16 @@ def test_import_refuses_an_excel_file_that_unpacks_to_too_much(client, headers):
     assert _upload(client, headers, buf.getvalue(), name="big.xlsx").status_code == 413
 
 
+def test_import_turns_a_damaged_excel_file_away_politely(client, headers):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr("xl/workbook.xml", "<workbook/>")
+    data = bytearray(buf.getvalue())
+    at = data.find(b"PK\x01\x02")  # the zip's directory entry
+    data[at + 6:at + 8] = (101).to_bytes(2, "little")  # says it needs zip version 10.1, which Python refuses
+    assert _upload(client, headers, bytes(data), name="damaged.xlsx").status_code == 422
+
+
 def test_import_reads_only_as_far_as_it_needs(client, headers, monkeypatch):
     from app.api import imports
 
