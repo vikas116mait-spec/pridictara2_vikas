@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { useT } from '../lib/i18n'
 
 // -------------------------------------------------------------
 // Layout primitives
@@ -105,7 +106,7 @@ export function Button({
 const fieldClass =
   'w-full rounded-xl border border-black/10 bg-[var(--surface-1)] px-3 py-2 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-white/15'
 
-export function Input({ label, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string }) {
+export function Input({ label, hint, className, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: string; hint?: string; ref?: React.Ref<HTMLInputElement> }) {
   return (
     <label className="block">
       {label && <span className="mb-1 block text-sm font-medium">{label}</span>}
@@ -138,15 +139,17 @@ export function Textarea({ label, className, ...rest }: React.TextareaHTMLAttrib
 // -------------------------------------------------------------
 // Feedback & states
 // -------------------------------------------------------------
-export function Spinner({ label = 'Loading…' }: { label?: string }) {
+export function Spinner({ label }: { label?: string }) {
+  const { t } = useT()
   return (
     <div className="flex items-center justify-center gap-2 py-16 text-[var(--text-secondary)]" role="status">
-      <Loader2 className="size-5 animate-spin" /> {label}
+      <Loader2 className="size-5 animate-spin" /> {label ?? t('Loading…')}
     </div>
   )
 }
 
 export function ErrorState({ error, onRetry }: { error: { message: string } | null; onRetry?: () => void }) {
+  const { t } = useT()
   if (!error) return null
   return (
     <Card className="flex items-center justify-between gap-4 border-red-500/30 p-4" role="alert">
@@ -156,7 +159,7 @@ export function ErrorState({ error, onRetry }: { error: { message: string } | nu
       </div>
       {onRetry && (
         <Button variant="secondary" size="sm" onClick={onRetry}>
-          Retry
+          {t('Retry')}
         </Button>
       )}
     </Card>
@@ -254,14 +257,16 @@ export const MASTERY_STATUS: Record<string, { status: StatusKey; label: string }
 }
 
 export function MasteryBadge({ status }: { status: string }) {
+  const { t } = useT()
   const m = MASTERY_STATUS[status] ?? MASTERY_STATUS.insufficient_evidence
-  return <StatusBadge status={m.status} label={m.label} />
+  return <StatusBadge status={m.status} label={t(m.label)} />
 }
 
 const RISK: Record<string, StatusKey> = { LOW: 'good', MODERATE: 'warning', HIGH: 'serious', CRITICAL: 'critical' }
 export function RiskBadge({ level }: { level?: string | null }) {
+  const { t } = useT()
   if (!level) return null
-  return <StatusBadge status={RISK[level] ?? 'neutral'} label={`${level.charAt(0)}${level.slice(1).toLowerCase()} risk`} />
+  return <StatusBadge status={RISK[level] ?? 'neutral'} label={t(`${level.charAt(0)}${level.slice(1).toLowerCase()} risk`)} />
 }
 
 export function Pill({ children, className }: { children: ReactNode; className?: string }) {

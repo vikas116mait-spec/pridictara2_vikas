@@ -375,8 +375,17 @@ def _number_seeds(rng: random.Random) -> str:
     return f"{a}, {b}, {c} and {rng.randint(1, den - 1)}/{den}"
 
 
+HINDI_RULES = (
+    "LANGUAGE\n"
+    "- Write prompt, options, why and solution_steps in simple, everyday Hindi in Devanagari script, the way a "
+    "Hindi-medium NCERT textbook for this class would. Short sentences; common words a child knows.\n"
+    "- Keep numbers as 0-9 digits (not Devanagari digits), fractions as 3/4 and units as km, kg, cm, ₹.\n"
+    "- working and answer may use digits and symbols; answer must still be written exactly as the correct option.\n\n"
+)
+
+
 def build_test_prompt(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str],
-                      rng: Optional[random.Random] = None) -> str:
+                      rng: Optional[random.Random] = None, language: str = "en") -> str:
     """
     The prompt for one batch of a student's test. Each slot is {concept, category, difficulty} plus, optionally,
     misconceptions (known mistakes for the concept) and student_note (how this student did on it before).
@@ -401,7 +410,8 @@ def build_test_prompt(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subje
         "student, following the NCERT syllabus. The check must show exactly which ideas the student understands, so "
         "every question tests one idea clearly and every wrong option reveals one specific mistake.\n\n"
         "Write exactly one multiple-choice question for each slot below, and return it with its slot number.\n\n"
-        "SLOTS\n" + "\n".join(lines) + "\n\n"
+        + (HINDI_RULES if language == "hi" else "")
+        + "SLOTS\n" + "\n".join(lines) + "\n\n"
         "HOW TO WRITE EACH QUESTION (in this order)\n"
         f"1. prompt: complete on its own, 1-3 short sentences a Class {grade} student reads easily, with concrete "
         "numbers, objects or situations. Never ask about study habits, opinions or which method someone prefers.\n"
@@ -438,10 +448,11 @@ def _answer_matches(answer: str, correct_text: str) -> bool:
     return bool(x) and bool(y) and (x in y or y in x)
 
 
-def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
+def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str],
+                 language: str = "en") -> Dict[int, Question]:
     """Writes and checks one batch. Only questions the blind check agrees with are returned."""
     wanted = dict(slots)
-    prompt = build_test_prompt(slots, grade, subject, avoid)
+    prompt = build_test_prompt(slots, grade, subject, avoid, language=language)
     parsed = _call("test_questions", prompt, FRESH_SCHEMA, max_tokens=10000, temperature=0.9, thinking=0,
                    timeout=FRESH_WRITE_TIMEOUT)
     seen = {_same_key(p) for p in avoid}
@@ -478,7 +489,8 @@ def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: s
     return out
 
 
-def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
+def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: List[str],
+               language: str = "en") -> Dict[int, Question]:
     """
     Writes one new question per slot ({concept, category, difficulty}, optionally misconceptions and student_note).
     Returns {slot index: question}; slots that
@@ -486,7 +498,7 @@ def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: Lis
     """
     def run(batch: List[Tuple[int, Dict[str, Any]]]) -> Dict[int, Question]:
         try:
-            return _fresh_batch(batch, grade, subject, avoid)
+            return _fresh_batch(batch, grade, subject, avoid, language)
         except AIUnavailable as e:
             logger.warning("New test questions not written: %s", e)
         except Exception:

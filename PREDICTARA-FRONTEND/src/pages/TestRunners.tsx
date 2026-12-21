@@ -5,6 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import QuestionCard from '../components/QuestionCard'
 import { Toast } from '../components/fun'
 import { useMilestone } from '../lib/fun'
+import { useT } from '../lib/i18n'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, ProgressBar, Spinner } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { compressImage } from '../lib/image'
@@ -51,6 +52,7 @@ interface ClassicSaved {
 export function ClassicTest() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
+  const { t } = useT()
   const storeKey = `classic:${sessionId}`
   // Read once: questions plus any progress saved before a reload or a detour to another page.
   const [saved] = useState<ClassicSaved | null>(() => {
@@ -96,7 +98,7 @@ export function ClassicTest() {
   }, [q, answers])
 
   if (!questions.length) {
-    return <Card><EmptyState icon={Gauge} title="This test isn't available on this device" action={<Link to="/diagnostic/new"><Button>Start a new skill check</Button></Link>}>This skill check was kept in another browser tab. Start a new one to continue.</EmptyState></Card>
+    return <Card><EmptyState icon={Gauge} title={t("This test isn't available on this device")} action={<Link to="/diagnostic/new"><Button>{t('Start a new skill check')}</Button></Link>}>{t('This skill check was kept in another browser tab. Start a new one to continue.')}</EmptyState></Card>
   }
 
   const answered = Object.keys(answers).length
@@ -110,7 +112,7 @@ export function ClassicTest() {
       const data = await compressImage(file)
       setPhotos((p) => ({ ...p, [questionId]: data }))
     } catch {
-      setPhotoNote("That photo couldn't be read. Try a JPG or PNG picture.")
+      setPhotoNote(t("That photo couldn't be read. Try a JPG or PNG picture."))
     } finally {
       setPhotoBusy((n) => n - 1)
     }
@@ -133,7 +135,7 @@ export function ClassicTest() {
       sessionStorage.removeItem(storeKey)
       navigate(`/report/${res.report_id}`, { state: { result: res } })
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : 'Submission failed')
+      setError(e instanceof ApiError ? e.message : t('Submission failed'))
       setBusy(false)
       setConfirm(false)
     }
@@ -142,18 +144,18 @@ export function ClassicTest() {
   return (
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-center justify-between text-sm">
-        <span className="font-medium">Question {idx + 1} <span className="text-[var(--text-secondary)]">of {questions.length}</span></span>
-        <span className="text-[var(--text-secondary)]">{answered} answered</span>
+        <span className="font-medium">{t('Question {n}', { n: idx + 1 })} <span className="text-[var(--text-secondary)]">{t('of {total}', { total: questions.length })}</span></span>
+        <span className="text-[var(--text-secondary)]">{t('{n} answered', { n: answered })}</span>
       </div>
-      <ProgressBar value={answered / questions.length} label="Answered" color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+      <ProgressBar value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
       <Toast message={milestone} />
 
-      <div className="mt-4 flex flex-wrap gap-1.5" aria-label="Question navigator">
+      <div className="mt-4 flex flex-wrap gap-1.5" aria-label={t('Question navigator')}>
         {questions.map((x, i) => (
           <button
             key={x.id}
             onClick={() => setIdx(i)}
-            aria-label={`Question ${i + 1}${answers[x.id] ? ', answered' : ''}`}
+            aria-label={t(answers[x.id] ? 'Question {n}, answered' : 'Question {n}', { n: i + 1 })}
             className={clsx(
               'size-7 rounded-md text-xs font-medium transition',
               i === idx ? 'bg-brand-600 text-white ring-2 ring-brand-300' : answers[x.id] ? 'bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200' : 'bg-black/[0.05] dark:bg-white/10',
@@ -167,15 +169,15 @@ export function ClassicTest() {
         <div className="mt-4 flex items-center gap-3 border-t border-black/5 pt-4 dark:border-white/10">
           {photos[q.id] ? (
             <>
-              <img src={photos[q.id]} alt="Your rough work" className="h-14 rounded-lg border border-black/10 dark:border-white/15" />
-              <span className="text-sm text-[var(--text-secondary)]">Rough work attached — AI will read your steps.</span>
-              <button onClick={() => setPhotos(({ [q.id]: _drop, ...rest }) => rest)} className="ml-auto rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10" aria-label="Remove photo"><X className="size-4" /></button>
+              <img src={photos[q.id]} alt={t('Your rough work')} className="h-14 rounded-lg border border-black/10 dark:border-white/15" />
+              <span className="text-sm text-[var(--text-secondary)]">{t('Rough work attached — AI will read your steps.')}</span>
+              <button onClick={() => setPhotos(({ [q.id]: _drop, ...rest }) => rest)} className="ml-auto rounded-lg p-1.5 hover:bg-black/5 dark:hover:bg-white/10" aria-label={t('Remove photo')}><X className="size-4" /></button>
             </>
           ) : photoCount >= MAX_PHOTOS ? (
-            <span className="text-sm text-[var(--text-secondary)]">You've attached {MAX_PHOTOS} photos, the most the AI reads per test.</span>
+            <span className="text-sm text-[var(--text-secondary)]">{t("You've attached {n} photos, the most the AI reads per test.", { n: MAX_PHOTOS })}</span>
           ) : (
             <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">
-              <Camera className="size-4" /> {photoBusy > 0 ? 'Adding photo…' : 'Add a photo of your rough work (optional)'}
+              <Camera className="size-4" /> {photoBusy > 0 ? t('Adding photo…') : t('Add a photo of your rough work (optional)')}
               <input type="file" accept="image/*" className="sr-only" disabled={photoBusy > 0} onChange={(e) => {
                 const f = e.target.files?.[0]
                 e.target.value = ''
@@ -189,24 +191,24 @@ export function ClassicTest() {
 
       {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
       <div className="mt-6 flex items-center justify-between">
-        <Button variant="secondary" icon={ArrowLeft} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>Back</Button>
+        <Button variant="secondary" icon={ArrowLeft} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>{t('Back')}</Button>
         {idx < questions.length - 1 ? (
-          <Button onClick={() => setIdx(idx + 1)}>Next <ArrowRight className="size-4" /></Button>
+          <Button onClick={() => setIdx(idx + 1)}>{t('Next')} <ArrowRight className="size-4" /></Button>
         ) : (
-          <Button icon={Send} onClick={() => setConfirm(true)}>Submit</Button>
+          <Button icon={Send} onClick={() => setConfirm(true)}>{t('Submit')}</Button>
         )}
       </div>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={answered === questions.length ? 'Nice — every question answered! 🎉' : 'Submit your answers?'}>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={answered === questions.length ? t('Nice — every question answered! 🎉') : t('Submit your answers?')}>
         <p className="text-sm text-[var(--text-secondary)]">
-          You answered <strong className="text-[var(--text-primary)]">{answered}</strong> of {questions.length} questions.
+          {t('You answered')} <strong className="text-[var(--text-primary)]">{answered}</strong> {t('of {total} questions.', { total: questions.length })}
           {answered < needed
-            ? ` Answer at least ${needed} so we have enough to go on.`
-            : answered < questions.length && ' Questions you skip are left out.'}
+            ? ` ${t('Answer at least {n} so we have enough to go on.', { n: needed })}`
+            : answered < questions.length && ` ${t('Questions you skip are left out.')}`}
         </p>
         <div className="mt-6 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirm(false)}>Keep going</Button>
-          <Button icon={answered === questions.length ? PartyPopper : CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>Submit &amp; see results</Button>
+          <Button variant="secondary" onClick={() => setConfirm(false)}>{t('Keep going')}</Button>
+          <Button icon={answered === questions.length ? PartyPopper : CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>{t('Submit & see results')}</Button>
         </div>
       </Modal>
     </div>
@@ -220,16 +222,17 @@ const LEVELS = ['easy', 'medium', 'hard', 'advanced']
 
 /** A short "level up" message when the adaptive test moves to harder questions (it only does that after right answers). */
 function useLevelUp(level: string | undefined) {
+  const { t } = useT()
   const [msg, setMsg] = useState<string | null>(null)
   const prev = useRef(level)
   useEffect(() => {
     const before = LEVELS.indexOf(prev.current ?? '')
     prev.current = level
     if (!level || before < 0 || LEVELS.indexOf(level) <= before) return
-    setMsg(`Level up! ⚡ On to ${level} questions — you’re doing well`)
-    const t = setTimeout(() => setMsg(null), 3000)
-    return () => clearTimeout(t)
-  }, [level])
+    setMsg(t('Level up! ⚡ On to {level} questions — you’re doing well', { level: t(level) }))
+    const timeout = setTimeout(() => setMsg(null), 3000)
+    return () => clearTimeout(timeout)
+  }, [level, t])
   return msg
 }
 
@@ -242,10 +245,11 @@ const ANALYSING = [
 
 /** The wait while the report is built, with steps that move along so it never feels stuck. */
 function AnalysingSteps() {
+  const { t } = useT()
   const [step, setStep] = useState(0)
   useEffect(() => {
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, ANALYSING.length - 1)), 1800)
-    return () => clearInterval(t)
+    const interval = setInterval(() => setStep((s) => Math.min(s + 1, ANALYSING.length - 1)), 1800)
+    return () => clearInterval(interval)
   }, [])
   return (
     <>
@@ -253,12 +257,12 @@ function AnalysingSteps() {
         <span className="absolute inset-0 animate-ping rounded-full bg-brand-400/20" />
         <span className="grid size-16 place-items-center rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-white shadow-lg shadow-brand-600/30"><Loader2 className="size-8 animate-spin" /></span>
       </div>
-      <p className="mt-5 text-lg font-semibold">Great job finishing! 🎉</p>
+      <p className="mt-5 text-lg font-semibold">{t('Great job finishing! 🎉')}</p>
       <ul className="mx-auto mt-3 max-w-xs space-y-1.5 text-left text-sm" aria-live="polite">
         {ANALYSING.map((text, i) => (
           <li key={text} className={clsx('flex items-center gap-2 transition', i > step && 'opacity-30')}>
             {i < step ? <CheckCheck className="size-4 shrink-0 text-[var(--status-good)]" /> : i === step ? <Loader2 className="size-4 shrink-0 animate-spin text-brand-500" /> : <span className="size-4 shrink-0" />}
-            {text}
+            {t(text)}
           </li>
         ))}
       </ul>
@@ -269,6 +273,7 @@ function AnalysingSteps() {
 export function AdaptiveTest() {
   const { sessionId } = useParams()
   const navigate = useNavigate()
+  const { t } = useT()
   const { data: view, error, loading, setData, reload } = useApi<AdaptiveView>(`/diagnostic/adaptive/${sessionId}`)
   const [finishFailed, setFinishFailed] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
@@ -302,11 +307,11 @@ export function AdaptiveTest() {
     } catch (e) {
       // Already submitted (a lost response, another tab): reload the session, which now points at the report.
       if (e instanceof ApiError && e.status === 409) reload()
-      setActionError(e instanceof ApiError ? e.message : 'Could not finish')
+      setActionError(e instanceof ApiError ? e.message : t('Could not finish'))
       setFinishFailed(true)
       setBusy(false)
     }
-  }, [sessionId, navigate, reload])
+  }, [sessionId, navigate, reload, t])
 
   // Finish automatically once, when the last answer is in. A failure shows a retry button instead of looping.
   const autoFinished = useRef(false)
@@ -335,7 +340,7 @@ export function AdaptiveTest() {
     } catch (e) {
       // Out of step with the server (answered in another tab, lost response): fetch the real current question.
       if (e instanceof ApiError && e.status === 409) reload()
-      setActionError(e instanceof ApiError ? e.message : 'Could not save your answer')
+      setActionError(e instanceof ApiError ? e.message : t('Could not save your answer'))
     } finally {
       setBusy(false)
     }
@@ -344,8 +349,8 @@ export function AdaptiveTest() {
   if (loading && !view) return <Spinner />
   if (error) return <ErrorState error={error} />
   if (!view) return null
-  if (view.status === 'submitted' || view.status === 'submitting') return <Spinner label="Opening your report…" />
-  if (view.status !== 'open') return <Card><EmptyState icon={CheckCheck} title="This skill check is no longer open" action={<Link to="/diagnostic/new"><Button>Start a new skill check</Button></Link>}>It expired or was replaced by a newer test.</EmptyState></Card>
+  if (view.status === 'submitted' || view.status === 'submitting') return <Spinner label={t('Opening your report…')} />
+  if (view.status !== 'open') return <Card><EmptyState icon={CheckCheck} title={t('This skill check is no longer open')} action={<Link to="/diagnostic/new"><Button>{t('Start a new skill check')}</Button></Link>}>{t('It expired or was replaced by a newer test.')}</EmptyState></Card>
 
   const p = view.progress
   const levelIdx = LEVELS.indexOf(p.current_level)
@@ -355,10 +360,10 @@ export function AdaptiveTest() {
       <Card className="mx-auto max-w-lg p-10 text-center">
         {finishFailed && !busy ? (
           <>
-            <p className="text-lg font-semibold">Your answers are saved</p>
-            <p className="mt-1 text-sm text-[var(--text-secondary)]">We couldn't build your report just now.</p>
+            <p className="text-lg font-semibold">{t('Your answers are saved')}</p>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">{t("We couldn't build your report just now.")}</p>
             {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}
-            <div className="mt-5"><Button onClick={finish}>Try again</Button></div>
+            <div className="mt-5"><Button onClick={finish}>{t('Try again')}</Button></div>
           </>
         ) : (
           <>
@@ -373,18 +378,18 @@ export function AdaptiveTest() {
     <div className="mx-auto max-w-3xl">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium">Question {p.answered + 1} <span className="text-[var(--text-secondary)]">· up to {p.max_questions}</span></p>
-          <p className="text-xs text-[var(--text-secondary)]">Not an exam: the questions adapt to you, and it ends once it has seen enough.</p>
+          <p className="text-sm font-medium">{t('Question {n}', { n: p.answered + 1 })} <span className="text-[var(--text-secondary)]">· {t('up to {n}', { n: p.max_questions })}</span></p>
+          <p className="text-xs text-[var(--text-secondary)]">{t('Not an exam: the questions adapt to you, and it ends once it has seen enough.')}</p>
         </div>
-        <div className="flex items-center gap-2" aria-label={`Current difficulty: ${p.current_level}`}>
+        <div className="flex items-center gap-2" aria-label={t('Current difficulty: {level}', { level: t(p.current_level) })}>
           <Gauge className="size-4 text-[var(--text-secondary)]" />
           {LEVELS.map((l, i) => (
-            <span key={l} title={l} className={clsx('h-2 w-6 rounded-full transition', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-black/10 dark:bg-white/10')} />
+            <span key={l} title={t(l)} className={clsx('h-2 w-6 rounded-full transition', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-black/10 dark:bg-white/10')} />
           ))}
-          <span className="text-xs capitalize text-[var(--text-secondary)]">{p.current_level}</span>
+          <span className="text-xs capitalize text-[var(--text-secondary)]">{t(p.current_level)}</span>
         </div>
       </div>
-      <ProgressBar value={p.answered / p.max_questions} label="Progress" color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+      <ProgressBar value={p.answered / p.max_questions} label={t('Progress')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
       <Toast message={levelUp ?? milestone} />
 
       <Card className="mt-6 p-6 sm:p-8">
@@ -393,8 +398,9 @@ export function AdaptiveTest() {
 
       {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}
       <div className="mt-6 flex items-center justify-between">
-        <Button variant="ghost" onClick={finish} disabled={busy || p.answered < Math.min(p.min_questions, p.max_questions)}>Finish early</Button>
-        <Button size="lg" onClick={submitAnswer} disabled={!selected} loading={busy}>Confirm answer <ArrowRight className="size-4" /></Button>
+        <Button variant="ghost" onClick={finish} disabled={busy || p.answered < Math.min(p.min_questions, p.max_questions)}>{t('Finish early')}</Button>
+        <Button size="lg" onClick={submitAnswer} disabled={!selected} loading={busy}>{t('Confirm answer')} <ArrowRight
+ className="size-4" /></Button>
       </div>
     </div>
   )

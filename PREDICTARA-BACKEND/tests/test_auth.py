@@ -28,8 +28,9 @@ def test_login_cannot_escalate_role(client):
     r = client.post(
         f"{API}/auth/login", json={"email": DEMO["student"], "password": DEMO_PASSWORD, "role": "ADMIN"}
     )
-    assert r.status_code == 200
-    assert r.json()["role"] == "STUDENT"
+    # Asking for another role never grants it: the sign-in is refused, and no token is handed out.
+    assert r.status_code == 403
+    assert "token" not in r.json()
 
 
 def test_register_always_creates_student(client):

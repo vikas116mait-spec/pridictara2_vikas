@@ -2,6 +2,7 @@
    Everything is computed from the student's real activity; nothing is invented. */
 import { Award, BookOpenCheck, Brain, Crosshair, Dumbbell, Rocket, TrendingUp, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { tr } from './i18n'
 
 // -------------------------------------------------------------
 // Confetti
@@ -51,7 +52,7 @@ export function useConfetti() {
 const pick = (list: string[], seed: string) => {
   let h = 0
   for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0
-  return list[h % list.length]
+  return tr(list[h % list.length])
 }
 
 export const cheerRight = (seed: string) => pick(['Correct! 🎉', 'Nailed it! 🙌', 'Brilliant! ✨', 'You got it! 💪', 'Spot on! 🎯'], seed)
@@ -59,20 +60,20 @@ export const cheerWrong = (seed: string) => pick(['Not quite — here’s the tr
 
 /** A one-line, kind headline for a result, by accuracy (0–1). */
 export function resultHeadline(accuracy: number) {
-  if (accuracy >= 0.85) return { title: 'Outstanding work! 🌟', sub: 'You really know this chapter. Keep the streak going.' }
-  if (accuracy >= 0.6) return { title: 'Nice work — you’re on your way! 🚀', sub: 'A few ideas need polishing. Your path below shows exactly which ones.' }
-  if (accuracy >= 0.4) return { title: 'Good effort! 💪', sub: 'Now we know exactly what to practise. Small steps, big progress.' }
-  return { title: 'Great start — every expert begins here 🌱', sub: 'Each wrong answer told us where to help. Let’s build it up together, one step at a time.' }
+  if (accuracy >= 0.85) return { title: tr('Outstanding work! 🌟'), sub: tr('You really know this chapter. Keep the streak going.') }
+  if (accuracy >= 0.6) return { title: tr('Nice work — you’re on your way! 🚀'), sub: tr('A few ideas need polishing. Your path below shows exactly which ones.') }
+  if (accuracy >= 0.4) return { title: tr('Good effort! 💪'), sub: tr('Now we know exactly what to practise. Small steps, big progress.') }
+  return { title: tr('Great start — every expert begins here 🌱'), sub: tr('Each wrong answer told us where to help. Let’s build it up together, one step at a time.') }
 }
 
 /** A short encouraging message when a test crosses a milestone, or null. */
 export function milestoneMessage(answered: number, total: number) {
   if (!total) return null
   const r = answered / total
-  if (answered === total) return 'All done! Submit when you’re ready 🎉'
-  if (r >= 0.75) return 'Almost there — finish strong! 💪'
-  if (r >= 0.5) return 'Halfway there! You’re doing great ✨'
-  if (r >= 0.25) return 'Great start — keep going! 🚀'
+  if (answered === total) return tr('All done! Submit when you’re ready 🎉')
+  if (r >= 0.75) return tr('Almost there — finish strong! 💪')
+  if (r >= 0.5) return tr('Halfway there! You’re doing great ✨')
+  if (r >= 0.25) return tr('Great start — keep going! 🚀')
   return null
 }
 
@@ -117,20 +118,20 @@ export function levelFor(a: Activity) {
     level++
   }
   const need = level * 100
-  return { xp, level, title: TITLES[Math.min(level - 1, TITLES.length - 1)], into: xp - floor, need }
+  return { xp, level, title: tr(TITLES[Math.min(level - 1, TITLES.length - 1)]), into: xp - floor, need }
 }
 
 export interface Badge { id: string; title: string; how: string; icon: LucideIcon; tone: string; earned: boolean }
 
 export function badgesFor(a: Activity): Badge[] {
   return [
-    { id: 'first', title: 'First steps', how: 'Take your first skill check', icon: Rocket, tone: 'from-brand-500 to-brand-700', earned: a.assessments >= 1 },
-    { id: 'module', title: 'Lesson finisher', how: 'Finish a lesson', icon: BookOpenCheck, tone: 'from-emerald-500 to-teal-600', earned: a.modulesCompleted >= 1 },
-    { id: 'practice', title: 'Practice pro', how: 'Answer 10 practice questions', icon: Dumbbell, tone: 'from-orange-400 to-rose-500', earned: a.practiceAnswers >= 10 },
-    { id: 'sharp', title: 'Sharp shooter', how: 'Get 80% right first try (5+ answers)', icon: Crosshair, tone: 'from-pink-500 to-fuchsia-600', earned: a.practiceAnswers >= 5 && (a.firstTryAccuracy ?? 0) >= 0.8 },
-    { id: 'master', title: 'Concept champion', how: 'Master 3 concepts', icon: Award, tone: 'from-amber-400 to-orange-500', earned: a.conceptsMastered >= 3 },
-    { id: 'comeback', title: 'Comeback', how: 'Take a skill check again to see your progress', icon: Brain, tone: 'from-violet-500 to-indigo-600', earned: a.reassessments >= 1 },
-    { id: 'rising', title: 'On the rise', how: 'Beat your first score', icon: TrendingUp, tone: 'from-sky-400 to-brand-600', earned: (a.accuracyChange ?? 0) > 0 },
+    { id: 'first', title: tr('First steps'), how: tr('Take your first skill check'), icon: Rocket, tone: 'from-brand-500 to-brand-700', earned: a.assessments >= 1 },
+    { id: 'module', title: tr('Lesson finisher'), how: tr('Finish a lesson'), icon: BookOpenCheck, tone: 'from-emerald-500 to-teal-600', earned: a.modulesCompleted >= 1 },
+    { id: 'practice', title: tr('Practice pro'), how: tr('Answer 10 practice questions'), icon: Dumbbell, tone: 'from-orange-400 to-rose-500', earned: a.practiceAnswers >= 10 },
+    { id: 'sharp', title: tr('Sharp shooter'), how: tr('Get 80% right first try (5+ answers)'), icon: Crosshair, tone: 'from-pink-500 to-fuchsia-600', earned: a.practiceAnswers >= 5 && (a.firstTryAccuracy ?? 0) >= 0.8 },
+    { id: 'master', title: tr('Concept champion'), how: tr('Master 3 concepts'), icon: Award, tone: 'from-amber-400 to-orange-500', earned: a.conceptsMastered >= 3 },
+    { id: 'comeback', title: tr('Comeback'), how: tr('Take a skill check again to see your progress'), icon: Brain, tone: 'from-violet-500 to-indigo-600', earned: a.reassessments >= 1 },
+    { id: 'rising', title: tr('On the rise'), how: tr('Beat your first score'), icon: TrendingUp, tone: 'from-sky-400 to-brand-600', earned: (a.accuracyChange ?? 0) > 0 },
   ]
 }
 

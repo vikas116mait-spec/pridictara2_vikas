@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { Lock, Star } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import { badgesFor, levelFor, type Activity, type Piece } from '../lib/fun'
+import { useT } from '../lib/i18n'
 
 export function ConfettiLayer({ pieces }: { pieces: Piece[] }) {
   if (!pieces.length) return null
@@ -36,26 +37,28 @@ export function Toast({ message }: { message: string | null }) {
 
 export function LevelBar({ activity, className }: { activity: Activity; className?: string }) {
   const l = levelFor(activity)
+  const { t } = useT()
   return (
     <div className={clsx('rounded-2xl bg-white/15 p-4 backdrop-blur-sm', className)}>
       <div className="flex items-center gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white text-lg font-extrabold text-brand-700 shadow-sm">{l.level}</span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-white/75"><Star className="size-3" /> Level {l.level}</p>
+          <p className="flex items-center gap-1 text-xs font-medium uppercase tracking-wider text-white/75"><Star className="size-3" /> {t('Level {n}', { n: l.level })}</p>
           <p className="truncate font-semibold">{l.title}</p>
         </div>
-        <p className="tabular text-right text-sm font-semibold">{l.xp}<span className="text-xs font-normal text-white/75"> pts</span></p>
+        <p className="tabular text-right text-sm font-semibold">{l.xp}<span className="text-xs font-normal text-white/75"> {t('pts')}</span></p>
       </div>
-      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={l.into} aria-valuemin={0} aria-valuemax={l.need} aria-label={`Level ${l.level} progress`}>
+      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-white/20" role="progressbar" aria-valuenow={l.into} aria-valuemin={0} aria-valuemax={l.need} aria-label={t('Level {n} progress', { n: l.level })}>
         <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-yellow-200 transition-[width] duration-700" style={{ width: `${(l.into / l.need) * 100}%` }} />
       </div>
-      <p className="mt-1.5 text-xs text-white/80">{l.need - l.into} pts to level {l.level + 1} · earn points by practising and finishing lessons</p>
+      <p className="mt-1.5 text-xs text-white/80">{t('{n} pts to level {next} · earn points by practising and finishing lessons', { n: l.need - l.into, next: l.level + 1 })}</p>
     </div>
   )
 }
 
 export function BadgeGrid({ activity }: { activity: Activity }) {
   const badges = badgesFor(activity)
+  const { t } = useT()
   return (
     <ul className="grid grid-cols-2 gap-3 p-5 pt-4 sm:grid-cols-4 xl:grid-cols-7">
       {badges.map((b) => (
@@ -64,7 +67,7 @@ export function BadgeGrid({ activity }: { activity: Activity }) {
             {b.earned ? <b.icon className="size-6" /> : <Lock className="size-5" />}
           </span>
           <p className={clsx('mt-2 text-xs font-semibold', !b.earned && 'text-[var(--text-secondary)]')}>{b.title}</p>
-          <p className="mt-0.5 text-[11px] leading-tight text-[var(--text-secondary)]">{b.earned ? 'Unlocked ✓' : b.how}</p>
+          <p className="mt-0.5 text-[11px] leading-tight text-[var(--text-secondary)]">{b.earned ? t('Unlocked ✓') : b.how}</p>
         </li>
       ))}
     </ul>

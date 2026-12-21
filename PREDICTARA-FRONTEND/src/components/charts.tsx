@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import { dateShort, pct } from '../lib/format'
+import { useT } from '../lib/i18n'
 
 const AXIS_TICK = { fill: 'var(--text-secondary)', fontSize: 12 }
 
@@ -46,6 +47,7 @@ function ChartTooltip({ active, payload, label, labelFormatter, valueFormatter }
 
 /** Wraps a chart with a chart/table toggle so every value is reachable without hovering. */
 export function ChartFrame({ chart, table, height = 260 }: { chart: ReactNode; table: ReactNode; height?: number }) {
+  const { t } = useT()
   const [view, setView] = useState<'chart' | 'table'>('chart')
   return (
     <div>
@@ -59,7 +61,7 @@ export function ChartFrame({ chart, table, height = 260 }: { chart: ReactNode; t
               onClick={() => setView(v)}
               className={clsx('flex items-center gap-1 rounded-md px-2 py-1', view === v ? 'bg-black/[0.06] font-medium dark:bg-white/10' : 'text-[var(--text-secondary)]')}
             >
-              {v === 'chart' ? <BarChart3 className="size-3" /> : <Table2 className="size-3" />} {v === 'chart' ? 'Chart' : 'Table'}
+              {v === 'chart' ? <BarChart3 className="size-3" /> : <Table2 className="size-3" />} {v === 'chart' ? t('Chart') : t('Table')}
             </button>
           ))}
         </div>
@@ -94,9 +96,10 @@ function SimpleTable({ head, rows }: { head: string[]; rows: (string | number)[]
 export function ScoreRing({ value, size = 140, label }: { value: number; size?: number; label?: string }) {
   const r = size / 2 - 10
   const c = 2 * Math.PI * r
+  const { t } = useT()
   const v = Math.max(0, Math.min(1, value))
   return (
-    <div className="relative grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={`${label ?? 'Score'}: ${pct(v)}`}>
+    <div className="relative grid place-items-center" style={{ width: size, height: size }} role="img" aria-label={`${label ?? t('Score')}: ${pct(v)}`}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--grid)" strokeWidth={10} />
         <circle
@@ -122,6 +125,7 @@ export function ScoreRing({ value, size = 140, label }: { value: number; size?: 
 // Accuracy over time (single series line, crosshair tooltip)
 // -------------------------------------------------------------
 export function AccuracyTrend({ points }: { points: { date: string; accuracy: number | null; is_reassessment?: boolean }[] }) {
+  const { t } = useT()
   const data = points.filter((p) => p.accuracy !== null).map((p, i) => ({ ...p, idx: i + 1 }))
   return (
     <ChartFrame
@@ -131,21 +135,21 @@ export function AccuracyTrend({ points }: { points: { date: string; accuracy: nu
             <CartesianGrid stroke="var(--grid)" vertical={false} />
             <XAxis dataKey="idx" tick={AXIS_TICK} axisLine={{ stroke: 'var(--axis)' }} tickLine={false} tickFormatter={(v) => `#${v}`} />
             <YAxis domain={[0, 1]} tick={AXIS_TICK} axisLine={false} tickLine={false} tickFormatter={(v) => pct(v)} />
-            <ReferenceLine y={0.75} stroke="var(--axis)" strokeDasharray="4 4" label={{ value: 'Mastery 75%', position: 'insideTopRight', fill: 'var(--text-secondary)', fontSize: 11 }} />
+            <ReferenceLine y={0.75} stroke="var(--axis)" strokeDasharray="4 4" label={{ value: t('Mastery 75%'), position: 'insideTopRight', fill: 'var(--text-secondary)', fontSize: 11 }} />
             <Tooltip
               cursor={{ stroke: 'var(--axis)', strokeWidth: 1 }}
               content={(p) => (
                 <ChartTooltip {...p} valueFormatter={(v) => pct(v)} labelFormatter={(l) => {
                   const d = data[Number(l) - 1]
-                  return d ? `Assessment #${l} · ${dateShort(d.date)}${d.is_reassessment ? ' · reassessment' : ''}` : ''
+                  return d ? `${t('Assessment #{n}', { n: String(l) })} · ${dateShort(d.date)}${d.is_reassessment ? ` · ${t('reassessment')}` : ''}` : ''
                 }} />
               )}
             />
-            <Line animationDuration={600} type="monotone" dataKey="accuracy" name="Accuracy" stroke="var(--series-1)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface-1)', fill: 'var(--series-1)' }} activeDot={{ r: 6 }} />
+            <Line animationDuration={600} type="monotone" dataKey="accuracy" name={t('Accuracy')} stroke="var(--series-1)" strokeWidth={2} dot={{ r: 4, strokeWidth: 2, stroke: 'var(--surface-1)', fill: 'var(--series-1)' }} activeDot={{ r: 6 }} />
           </LineChart>
         </ResponsiveContainer>
       }
-      table={<SimpleTable head={['#', 'Date', 'Type', 'Accuracy']} rows={data.map((d) => [d.idx, dateShort(d.date), d.is_reassessment ? 'Reassessment' : 'Diagnostic', pct(d.accuracy)])} />}
+      table={<SimpleTable head={['#', t('Date'), t('Type'), t('Accuracy')]} rows={data.map((d) => [d.idx, dateShort(d.date), d.is_reassessment ? t('Reassessment') : t('Diagnostic'), pct(d.accuracy)])} />}
     />
   )
 }
@@ -154,6 +158,7 @@ export function AccuracyTrend({ points }: { points: { date: string; accuracy: nu
 // Concept mastery (single-measure horizontal bars + mastery threshold)
 // -------------------------------------------------------------
 export function MasteryBars({ items }: { items: { name: string; score: number; status?: string }[] }) {
+  const { t } = useT()
   const data = [...items].sort((a, b) => a.score - b.score).map((d) => ({ ...d, short: d.name.length > 28 ? `${d.name.slice(0, 26)}…` : d.name }))
   const height = Math.max(160, data.length * 38 + 40)
   return (
@@ -167,11 +172,11 @@ export function MasteryBars({ items }: { items: { name: string; score: number; s
             <YAxis type="category" dataKey="short" width={170} tick={AXIS_TICK} axisLine={false} tickLine={false} />
             <ReferenceLine x={0.75} stroke="var(--axis)" strokeDasharray="4 4" />
             <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={(v) => pct(v)} labelFormatter={(l) => data.find((d) => d.short === l)?.name ?? String(l)} />} />
-            <Bar animationDuration={600} dataKey="score" name="Mastery" fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={22} />
+            <Bar animationDuration={600} dataKey="score" name={t('Mastery')} fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={22} />
           </BarChart>
         </ResponsiveContainer>
       }
-      table={<SimpleTable head={['Concept', 'Mastery', 'Status']} rows={data.map((d) => [d.name, pct(d.score), d.status ?? ''])} />}
+      table={<SimpleTable head={[t('Topic'), t('Mastery'), t('Status')]} rows={data.map((d) => [d.name, pct(d.score), d.status ?? ''])} />}
     />
   )
 }
@@ -180,13 +185,14 @@ export function MasteryBars({ items }: { items: { name: string; score: number; s
 // Before / after impact (two series, legend + table)
 // -------------------------------------------------------------
 export function ImpactBars({ items }: { items: { concept_name: string; mastery_before: number; mastery_after: number }[] }) {
+  const { t } = useT()
   const data = items.map((d) => ({ name: d.concept_name.length > 26 ? `${d.concept_name.slice(0, 24)}…` : d.concept_name, full: d.concept_name, Before: d.mastery_before, After: d.mastery_after }))
   const height = Math.max(160, data.length * 56 + 40)
   return (
     <div>
       <div className="mb-1 flex gap-4 text-xs text-[var(--text-secondary)]" aria-hidden>
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-1)]" /> Before</span>
-        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-2)]" /> After</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-1)]" /> {t('Before')}</span>
+        <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-2)]" /> {t('After')}</span>
       </div>
       <ChartFrame
         height={height}
@@ -197,12 +203,12 @@ export function ImpactBars({ items }: { items: { concept_name: string; mastery_b
               <XAxis type="number" domain={[0, 1]} tick={AXIS_TICK} axisLine={{ stroke: 'var(--axis)' }} tickLine={false} tickFormatter={(v) => pct(v)} />
               <YAxis type="category" dataKey="name" width={160} tick={AXIS_TICK} axisLine={false} tickLine={false} />
               <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={(v) => pct(v)} labelFormatter={(l) => data.find((d) => d.name === l)?.full ?? String(l)} />} />
-              <Bar animationDuration={600} dataKey="Before" fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={14} />
-              <Bar animationDuration={600} dataKey="After" fill="var(--series-2)" radius={[0, 4, 4, 0]} maxBarSize={14} />
+              <Bar animationDuration={600} dataKey="Before" name={t('Before')} fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={14} />
+              <Bar animationDuration={600} dataKey="After" name={t('After')} fill="var(--series-2)" radius={[0, 4, 4, 0]} maxBarSize={14} />
             </BarChart>
           </ResponsiveContainer>
         }
-        table={<SimpleTable head={['Concept', 'Before', 'After', 'Change']} rows={data.map((d) => [d.full, pct(d.Before), pct(d.After), `${d.After >= d.Before ? '+' : ''}${Math.round((d.After - d.Before) * 100)} pts`])} />}
+        table={<SimpleTable head={[t('Topic'), t('Before'), t('After'), t('Change')]} rows={data.map((d) => [d.full, pct(d.Before), pct(d.After), t('{n} pts', { n: `${d.After >= d.Before ? '+' : ''}${Math.round((d.After - d.Before) * 100)}` })])} />}
       />
     </div>
   )
@@ -214,6 +220,7 @@ export function ImpactBars({ items }: { items: { concept_name: string; mastery_b
 export function WeeklyBars({ data, dataKey, name, color = 'var(--series-1)', format = (v: number) => String(v), domain }: {
   data: Record<string, unknown>[]; dataKey: string; name: string; color?: string; format?: (v: number) => string; domain?: [number, number]
 }) {
+  const { t } = useT()
   return (
     <ChartFrame
       height={200}
@@ -223,12 +230,12 @@ export function WeeklyBars({ data, dataKey, name, color = 'var(--series-1)', for
             <CartesianGrid stroke="var(--grid)" vertical={false} />
             <XAxis dataKey="week_start" tick={AXIS_TICK} axisLine={{ stroke: 'var(--axis)' }} tickLine={false} tickFormatter={(v) => dateShort(v)} />
             <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={Boolean(domain)} tickFormatter={format} domain={domain} />
-            <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={format} labelFormatter={(l) => `Week of ${dateShort(String(l))}`} />} />
+            <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={format} labelFormatter={(l) => t('Week of {date}', { date: dateShort(String(l)) })} />} />
             <Bar animationDuration={600} dataKey={dataKey} name={name} fill={color} radius={[4, 4, 0, 0]} maxBarSize={36} />
           </BarChart>
         </ResponsiveContainer>
       }
-      table={<SimpleTable head={['Week of', name]} rows={data.map((d) => [dateShort(String(d.week_start)), d[dataKey] === null ? '—' : format(Number(d[dataKey]))])} />}
+      table={<SimpleTable head={[t('Week of'), name]} rows={data.map((d) => [dateShort(String(d.week_start)), d[dataKey] === null ? '—' : format(Number(d[dataKey]))])} />}
     />
   )
 }
@@ -245,11 +252,12 @@ export function Heatmap({ students, concepts, cells }: {
   concepts: { id: string; name: string }[]
   cells: { student_id: string; concept_id: string; score: number }[]
 }) {
+  const { t } = useT()
   const [hover, setHover] = useState<{ s: string; c: string; v: number } | null>(null)
   const lookup = new Map(cells.map((c) => [`${c.student_id}|${c.concept_id}`, c.score]))
   const table = (
     <SimpleTable
-      head={['Student', ...concepts.map((c) => c.name)]}
+      head={[t('Student'), ...concepts.map((c) => c.name)]}
       rows={students.map((s) => [s.name, ...concepts.map((c) => { const v = lookup.get(`${s.id}|${c.id}`); return v === undefined ? '—' : pct(v) })])}
     />
   )
@@ -277,7 +285,7 @@ export function Heatmap({ students, concepts, cells }: {
                 return (
                   <td key={c.id} className="p-0">
                     {v === undefined ? (
-                      <div className="size-12 rounded-md bg-black/[0.03] dark:bg-white/[0.04]" aria-label={`${s.name}, ${c.name}: not assessed`} />
+                      <div className="size-12 rounded-md bg-black/[0.03] dark:bg-white/[0.04]" aria-label={`${s.name}, ${c.name}: ${t('not assessed')}`} />
                     ) : (
                       <button
                         className="tabular grid size-12 place-items-center rounded-md text-[11px] font-medium transition hover:ring-2 hover:ring-[var(--text-primary)] focus:ring-2"
@@ -305,9 +313,9 @@ export function Heatmap({ students, concepts, cells }: {
         <div className="flex items-center gap-2">
           <span>0%</span>
           <span className="h-2 w-40 rounded-full" style={{ background: `linear-gradient(90deg, ${RAMP[0]}, ${RAMP[6]}, ${RAMP[12]})` }} />
-          <span>100% mastery</span>
+          <span>{t('100% mastery')}</span>
         </div>
-        <p className="h-4 tabular" aria-live="polite">{hover ? <><strong className="text-[var(--text-primary)]">{pct(hover.v)}</strong> · {hover.s} · {hover.c}</> : 'Hover a cell for details'}</p>
+        <p className="h-4 tabular" aria-live="polite">{hover ? <><strong className="text-[var(--text-primary)]">{pct(hover.v)}</strong> · {hover.s} · {hover.c}</> : t('Hover a cell for details')}</p>
       </div>
       <ChartFrame chart={grid} table={table} height={Math.max(200, students.length * 52 + 120)} />
     </div>

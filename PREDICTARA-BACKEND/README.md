@@ -110,6 +110,32 @@ set work still to do. Unreviewed reports are never quoted. Parents reply in the 
 runs only when `WHATSAPP_ENABLED=true` and `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` and
 `WHATSAPP_TEMPLATE_NAME` are set. Until then each message records `{"whatsapp": "off"}` and nothing leaves the server.
 
+## Family codes, sign-in tabs and Excel import
+
+**Family codes.** Every student has an 8-character code (shown as `ABCD-EFGH`, made when first asked for). A parent signs
+up with it (`POST /auth/register` with `family_code`, which makes a PARENT account in the child's school and links it)
+or adds another child to an existing account (`POST /parent/link-child`). This works even with open sign-up turned off,
+because the code itself is the permission. The student sees their code (Me > For my parents); staff see it in the class
+list and can replace it (`POST /family/code/{id}/reset`, parents already linked stay linked). Wrong codes are limited
+to `FAMILY_CODE_MAX_FAILURES` (10) an hour per address, and one child can have at most 4 parent accounts.
+
+**Sign-in tabs.** The sign-in page has Student / Teacher / Parent / Admin tabs. Picking one never signs anyone in; the
+login sends `role`, and after the password is checked the server refuses an account of another role (403).
+
+**Excel import.** `POST /admin/import/students` (admin only, multipart `file`, `dry_run`) reads .xlsx or .csv: Student
+name and Grade are required; Section, Class name, Student email, Parent name, Parent email and Parent phone are optional
+(the template from `GET /import/template` explains each). `dry_run=true` checks every row and saves nothing; then the
+same file with `dry_run=false` makes the accounts. Students without an email get a login ID such as `aarav.s4821` (never
+containing `@`) and a password like `mango-4821`; classes are found by name or made; parent accounts are made or reused
+and linked. A student with the same email, or the same name, grade and section, is reused, so uploading twice makes no
+duplicates. Passwords are returned once, in that response only.
+
+## Hindi
+
+The frontend sends `X-Language: hi` when a student or parent has chosen Hindi. The tutor then replies in Hindi, and new
+test questions are written in Hindi (measured: 19 of 20 written, about 40 s; slots not filled in time use saved
+questions). Saved questions, topic names and server messages stay in English (the frontend translates the common ones).
+
 ## AI tutor
 
 `POST /api/v1/tutor/ask` with `{"message", "concept_id"?, "question_id"?, "selected_option_id"?, "history"?}`.
@@ -162,7 +188,7 @@ all 38 questions came through with correct answer keys.
 
 Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
 A database created by older versions of this app is detected and adopted automatically.
-Migration `0006` only adds new tables (classes, members, assignments, messages, read markers, contact numbers).
+Migrations `0006` (classes, members, assignments, messages, read markers, contact numbers) and `0007` (family codes) only add new tables.
 
 ```bash
 alembic upgrade head                                   # apply manually

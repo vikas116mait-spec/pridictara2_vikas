@@ -5,8 +5,8 @@ import type { User } from './types'
 interface AuthState {
   user: User | null
   loading: boolean
-  login: (email: string, password: string) => Promise<User>
-  register: (data: { email: string; password: string; full_name: string; grade_level: number; school_code?: string }) => Promise<User>
+  login: (email: string, password: string, role?: string) => Promise<User>
+  register: (data: { email: string; password: string; full_name: string; grade_level?: number; school_code?: string; family_code?: string }) => Promise<User>
   logout: () => void
   refresh: () => Promise<void>
 }
@@ -52,8 +52,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('storage', onStorage)
   }, [refresh, logout])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const u = await post<User>('/auth/login', { email, password })
+  const login = useCallback(async (email: string, password: string, role?: string) => {
+    // role: the tab picked on the sign-in page. The server refuses a mismatch (after checking the password).
+    const u = await post<User>('/auth/login', { email, password, role })
     if (u.token) tokenStore.set(u.token)
     setUser(u)
     return u

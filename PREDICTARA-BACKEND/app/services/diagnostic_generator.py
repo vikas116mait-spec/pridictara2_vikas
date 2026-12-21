@@ -188,7 +188,7 @@ def _used_prompts(db: Session, user_id: Optional[str], chapter_id: Optional[str]
 
 def _fresh_questions(
     db: Session, targets: List[Dict[str, Any]], prereqs: List[Dict[str, Any]], pick_concept, grade: int, subject: str,
-    user_id: Optional[str], chapter_id: Optional[str], concept_id: Optional[str],
+    user_id: Optional[str], chapter_id: Optional[str], concept_id: Optional[str], language: str = "en",
 ) -> tuple:
     """New Gemini-written questions for this one test: ({slot: question}, {slot: planned concept id})."""
     if not (settings.AI_FRESH_QUESTIONS and gemini_service.api_key and user_id):
@@ -218,7 +218,7 @@ def _fresh_questions(
             s["student_note"] = "got this topic right last time: check that the understanding holds in a new situation"
     avoid = _used_prompts(db, user_id, chapter_id, concept_id)
     db.commit()  # nothing is pending: this hands the connection back while Gemini writes
-    return write_test(plan, grade, subject, avoid), {n: s["concept"]["id"] for n, s in enumerate(plan)}
+    return write_test(plan, grade, subject, avoid, language), {n: s["concept"]["id"] for n, s in enumerate(plan)}
 
 
 def generate_diagnostic_questions(
@@ -230,6 +230,7 @@ def generate_diagnostic_questions(
     concept_id: Optional[str] = None,
     user_id: Optional[str] = None,
     prefer_concept_ids: Optional[List[str]] = None,
+    language: str = "en",
 ) -> Dict[str, Any]:
     """
     Builds a diagnostic mapped to CIG concepts & prerequisites following the 5/5/4/4/2 category blueprint.
@@ -292,7 +293,7 @@ def generate_diagnostic_questions(
         return min(pool, key=lambda c: (0 if given.get(c["id"], 0) == 1 else 1, given.get(c["id"], 0)))
 
     fresh, planned = _fresh_questions(
-        db, target_concepts, prereq_concepts, filler_concept, grade, subject, user_id, chapter_id, concept_id)
+        db, target_concepts, prereq_concepts, filler_concept, grade, subject, user_id, chapter_id, concept_id, language)
 
     q_counter = 1
     for category, count, _difficulty in BLUEPRINT_COUNTS:

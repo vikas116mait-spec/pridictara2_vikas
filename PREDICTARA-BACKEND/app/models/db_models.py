@@ -407,3 +407,13 @@ class ContactChannelDB(Base):
     whatsapp_number = Column(String(20), nullable=True)
     whatsapp_opt_in = Column(Boolean, default=False)
     updated_at = Column(DateTime, default=utcnow)
+
+
+class FamilyCodeDB(Base):
+    """A student's family code: a parent who types it is linked to the student (self sign-up or an existing account)."""
+
+    __tablename__ = "family_codes"
+
+    student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    code = Column(String(12), nullable=False, unique=True, index=True)
+    created_at = Column(DateTime, default=utcnow)

@@ -6,7 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, object_session
 
 from app.api.assessment import retake_concept_ids, run_evaluation
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, request_language
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.db_models import AssessmentAttemptDB, AssessmentSessionDB, DiagnosticReportDB, UserDB
@@ -86,12 +86,13 @@ def _view(s: AssessmentSessionDB) -> dict:
 
 
 @router.post("/diagnostic/adaptive/start")
-def start_adaptive(payload: AdaptiveStartRequest, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+def start_adaptive(payload: AdaptiveStartRequest, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db),
+                   language: str = Depends(request_language)):
     """Starts an adaptive diagnostic and returns the first question."""
     target = resolve_target(db, payload.mode, payload.grade, payload.subject, payload.chapter_id, payload.concept_id)
     generated = generate_diagnostic_questions(
         db=db, **target, user_id=user.id,
-        prefer_concept_ids=retake_concept_ids(db, user.id, payload.reassessment, target),
+        prefer_concept_ids=retake_concept_ids(db, user.id, payload.reassessment, target), language=language,
     )
     pool = [q.model_dump(mode="json") for q in generated["questions"]]
     # Only real questions are used, so a chapter may have fewer than ADAPTIVE_MIN_QUESTIONS; never promise more.

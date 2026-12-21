@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { CheckCircle2, Clock, Lightbulb, XCircle } from 'lucide-react'
 import { useEffect } from 'react'
 import { duration } from '../lib/format'
+import { useT } from '../lib/i18n'
 import type { PublicQuestion } from '../lib/types'
 import { useTutor } from './Tutor'
 import { Pill } from './ui'
@@ -35,6 +36,7 @@ export default function QuestionCard({
   showHint?: boolean
 }) {
   const tutor = useTutor()
+  const { t } = useT()
 
   // Keyboard: A-D or 1-4 picks an option.
   useEffect(() => {
@@ -54,15 +56,15 @@ export default function QuestionCard({
     <div className="animate-fade-up" key={question.id}>
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Pill>{question.concept_name}</Pill>
-        <Pill>{CATEGORY_LABEL[question.category] ?? question.category}</Pill>
-        <Pill className="capitalize">{question.difficulty}</Pill>
+        <Pill>{CATEGORY_LABEL[question.category] ? t(CATEGORY_LABEL[question.category]) : question.category}</Pill>
+        <Pill className="capitalize">{t(question.difficulty)}</Pill>
         {seconds !== undefined && (
           <span className="tabular ml-auto flex items-center gap-1 text-sm text-[var(--text-secondary)]"><Clock className="size-4" /> {duration(seconds)}</span>
         )}
       </div>
       <h2 className="text-xl font-semibold leading-relaxed">{cleanPrompt(question.prompt)}</h2>
 
-      <div className="mt-6 grid gap-3" role="radiogroup" aria-label="Answer options">
+      <div className="mt-6 grid gap-3" role="radiogroup" aria-label={t('Answer options')}>
         {question.options.map((o) => {
           const isSel = selected === o.id
           const isRight = feedback?.correct_option_id === o.id
@@ -90,8 +92,8 @@ export default function QuestionCard({
                 isSel && !feedback ? 'bg-gradient-to-br from-brand-500 to-violet-600 text-white' : isRight ? 'bg-emerald-500 text-white' : 'bg-black/[0.05] dark:bg-white/10',
               )}>{o.key}</span>
               <span className="flex-1">{o.text}</span>
-              {isRight && <CheckCircle2 className="size-5 text-[var(--status-good)]" aria-label="Correct answer" />}
-              {isWrongSel && <XCircle className="size-5 text-[var(--status-critical)]" aria-label="Your answer" />}
+              {isRight && <CheckCircle2 className="size-5 text-[var(--status-good)]" aria-label={t('Correct answer')} />}
+              {isWrongSel && <XCircle className="size-5 text-[var(--status-critical)]" aria-label={t('Your answer')} />}
             </button>
           )
         })}
@@ -99,13 +101,14 @@ export default function QuestionCard({
 
       {showHint && (
         <button
-          onClick={() => tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? 'Why is this the answer?' : 'Can I have a hint?' })}
+          onClick={() => tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? t('Why is this the answer?') : t('Can I have a hint?') })}
           className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300"
         >
-          <Lightbulb className="size-4" /> {feedback ? 'Explain this to me' : 'Get a hint'}
+          <Lightbulb className="size-4" /> {feedback ? t('Explain this to me') : t('Get a hint')}
         </button>
       )}
-      <p className="mt-2 hidden text-xs text-[var(--text-secondary)] sm:block">Tip: press A–D or 1–4 to answer.</p>
+      <p className="mt-2 hidden text-xs text-[var(--text-secondary)] sm:block">{t('Tip: press A–D or 1–4 to answer.')}</p>
+
     </div>
   )
 }

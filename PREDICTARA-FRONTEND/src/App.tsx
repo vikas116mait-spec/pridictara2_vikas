@@ -7,6 +7,7 @@ import type { Role } from './lib/types'
 import { LoginPage, RegisterPage } from './pages/Auth'
 
 const AdminHome = lazy(() => import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminHome })))
+const ImportStudents = lazy(() => import('./pages/admin/ImportStudents'))
 const UsersPage = lazy(() => import('./pages/admin/AdminPages').then((m) => ({ default: m.UsersPage })))
 const ParentPage = lazy(() => import('./pages/ParentPage'))
 const MessagesPage = lazy(() => import('./pages/Messages'))
@@ -69,6 +70,7 @@ export default function App() {
           <Route path="/teacher/weekly" element={<Protected roles={STAFF}><WeeklyReport /></Protected>} />
           <Route path="/teacher/curriculum" element={<Protected roles={STAFF}><Curriculum /></Protected>} />
           <Route path="/admin" element={<Protected roles={['ADMIN']}><AdminHome /></Protected>} />
+          <Route path="/admin/import" element={<Protected roles={['ADMIN']}><ImportStudents /></Protected>} />
           <Route path="/admin/users" element={<Protected roles={['ADMIN']}><UsersPage /></Protected>} />
         </Route>
         <Route path="*" element={<Home />} />

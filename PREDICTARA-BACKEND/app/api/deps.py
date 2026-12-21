@@ -1,6 +1,6 @@
 from typing import Callable, Optional
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -11,6 +11,13 @@ from app.models.db_models import ClassDB, ClassMemberDB, ParentStudentLinkDB, Us
 bearer_scheme = HTTPBearer(auto_error=False)
 
 STAFF_ROLES = ("TEACHER", "ADMIN")
+LANGUAGES = ("en", "hi")
+
+
+def request_language(request: Request) -> str:
+    """The language the student chose in the app ('hi' or 'en'), sent by the frontend as X-Language."""
+    lang = (request.headers.get("x-language") or "").strip().lower()[:2]
+    return lang if lang in LANGUAGES else "en"
 
 
 def get_current_user(

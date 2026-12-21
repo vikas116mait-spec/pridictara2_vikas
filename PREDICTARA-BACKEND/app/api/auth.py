@@ -18,6 +18,7 @@ from app.models.db_models import (
     ClassMemberDB,
     ContactChannelDB,
     DiagnosticReportDB,
+    FamilyCodeDB,
     MessageDB,
     MessageReadDB,
     ModuleCompletionDB,
@@ -138,12 +139,20 @@ def login_user(payload: LoginRequest, request: Request, db: Session = Depends(ge
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
     login_email_limiter.reset(email_key)
+    # Checked only after the password is right, so it tells a stranger nothing about the account.
+    if payload.role and payload.role.strip().upper() != user.role:
+        raise HTTPException(status_code=403, detail=f"This is a {user.role.lower()} account. Choose \"{user.role.title()}\" above and sign in again.")
     return user_response(user, token=_token(user))
 
 
 @router.post("/auth/register", response_model=UserResponse, status_code=201)
-def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
-    """Self-registration. Always creates a STUDENT account; other roles are assigned by an admin."""
+def register_user(payload: RegisterRequest, request: Request, db: Session = Depends(get_db)):
+    """
+    Self-registration. Creates a STUDENT account, or with a child's family code a PARENT account linked to that
+    child. Teachers and admins are created by an admin.
+    """
+    if payload.family_code:
+        return _register_parent(payload, request, db)
     if not settings.ALLOW_SELF_REGISTRATION:
         raise HTTPException(status_code=403, detail="Self-registration is turned off. Ask your school admin for an account.")
     if settings.REGISTRATION_REQUIRES_SCHOOL_CODE and not payload.school_code:
@@ -175,6 +184,42 @@ def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
     return user_response(user, token=_token(user))
+
+
+def _register_parent(payload: RegisterRequest, request: Request, db: Session) -> UserResponse:
+    """
+    A parent signs up with their child's family code. Allowed even when open sign-up is off: the code itself comes
+    from the school or the child, and it grants nothing beyond seeing that one child.
+    """
+    from app.api.family import check_limit, wrong_code
+    from app.services import family
+
+    key = f"ip|{client_ip(request)}"
+    check_limit(key)
+    student = family.student_for_code(db, payload.family_code)
+    if student is None:
+        raise wrong_code(key)
+    if family.parent_count(db, student.id) >= family.MAX_PARENTS:
+        raise HTTPException(status_code=409, detail="This child already has the most parent accounts allowed. Ask the school for help.")
+    email = payload.email.strip().lower()
+    if db.query(UserDB).filter_by(email=email).first():
+        raise HTTPException(status_code=409, detail="An account with this email already exists. Sign in and add your child on the My children page.")
+    parent = UserDB(
+        id=f"usr_{uuid.uuid4().hex[:12]}",
+        email=email,
+        full_name=payload.full_name.strip(),
+        role="PARENT",
+        password_hash=hash_password(payload.password),
+        grade_level=student.grade_level or 6,
+        school_id=student.school_id,
+        section=None,
+    )
+    db.add(parent)
+    db.flush()
+    family.link(db, parent, student)
+    db.commit()
+    db.refresh(parent)
+    return user_response(parent, token=_token(parent))
 
 
 @router.get("/auth/me", response_model=UserResponse)
@@ -288,6 +333,7 @@ def delete_user(user_id: str, admin: UserDB = Depends(require_admin), db: Sessio
     db.query(MessageDB).filter(MessageDB.student_id == user_id).delete(synchronize_session=False)
     db.query(MessageReadDB).filter((MessageReadDB.user_id == user_id) | (MessageReadDB.student_id == user_id)).delete(synchronize_session=False)
     db.query(ContactChannelDB).filter(ContactChannelDB.user_id == user_id).delete(synchronize_session=False)
+    db.query(FamilyCodeDB).filter(FamilyCodeDB.student_id == user_id).delete(synchronize_session=False)
     db.query(MessageDB).filter(MessageDB.sender_id == user_id).update({MessageDB.sender_id: None}, synchronize_session=False)
     db.query(ClassDB).filter(ClassDB.teacher_id == user_id).update({ClassDB.teacher_id: None}, synchronize_session=False)
     db.query(AssignmentDB).filter(AssignmentDB.created_by == user_id).update({AssignmentDB.created_by: None}, synchronize_session=False)

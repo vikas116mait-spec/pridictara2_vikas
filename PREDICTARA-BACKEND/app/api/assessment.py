@@ -4,7 +4,7 @@ from typing import Dict, List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import STAFF_ROLES, get_current_user
+from app.api.deps import STAFF_ROLES, get_current_user, request_language
 from app.core.config import settings
 from app.core.database import get_db, utcnow
 from app.core.rate_limit import SlidingWindowLimiter
@@ -172,6 +172,7 @@ def generate_diagnostic_assessment(
     include_answers: bool = Query(False, description="Staff only: include the answer key"),
     reassessment: bool = Query(False, description="Retake after practice: compared with the previous report"),
     learning_difficulty_note: Optional[str] = Query(None, max_length=2000, description="What the student finds hard, in their own words"),
+    language: str = Depends(request_language),
     user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -184,7 +185,7 @@ def generate_diagnostic_assessment(
     chapter_id, concept_id = target["chapter_id"], target["concept_id"]
     result = generate_diagnostic_questions(
         db=db, mode=mode, grade=grade, subject=subject, chapter_id=chapter_id, concept_id=concept_id,
-        user_id=user.id, prefer_concept_ids=retake_concept_ids(db, user.id, reassessment, target),
+        user_id=user.id, prefer_concept_ids=retake_concept_ids(db, user.id, reassessment, target), language=language,
     )
     questions: List[Question] = result["questions"]
     abandon_open_sessions(db, user.id)

@@ -37,11 +37,18 @@ Set `VITE_API_URL` to the backend origin at build time (e.g. `https://api.exampl
 frontend's origin to the backend's `CORS_ORIGINS`. Serve `dist/` with SPA fallback to `index.html`
 (Vercel and Netlify do this by default).
 
+## English and Hindi
+
+Text is written in English in the code and wrapped in `t('...')` (from `useT()` in `src/lib/i18n.ts`). The Hindi is in
+`src/locales/hi/*.ts`, keyed by the exact English text; a missing key simply shows English. Students and parents get
+the English / हिंदी switch (sign-in pages and menu); teacher and admin screens stay English.
+
 ## Project layout
 
 ```
 src/
   lib/          API client (token handling), auth context, hooks, types, formatting
   components/   UI kit, layout, charts, question card, AI tutor drawer, error boundary
+  locales/hi/   Hindi text, keyed by the English
   pages/        auth, student (dashboard, diagnostics, results, practice), parent, messages, teacher/ (incl. classes), admin/
 ```

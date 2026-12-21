@@ -287,8 +287,9 @@ class PipelineResponse(BaseModel):
 class LoginRequest(BaseModel):
     email: str = Field(max_length=255)
     password: str
-    # Legacy: ignored. Roles are assigned by an administrator.
-    role: Optional[str] = None
+    # The tab picked on the sign-in page (Student, Teacher, Parent or Admin). Optional; when given, the account must
+    # have that role. It never grants a role: roles are assigned by an administrator.
+    role: Optional[str] = Field(default=None, max_length=20)
 
 
 class RegisterRequest(BaseModel):
@@ -302,6 +303,8 @@ class RegisterRequest(BaseModel):
     school_id: Optional[str] = Field(default=None, max_length=64)
     school_code: Optional[str] = Field(default=None, max_length=64)
     section: Optional[str] = Field(default="A", max_length=255)
+    # A child's family code: the account is then a PARENT account linked to that child (in the child's school).
+    family_code: Optional[str] = Field(default=None, max_length=20)
 
     _pw = field_validator("password")(_strong_password)
     _name = field_validator("full_name")(_clean_name)

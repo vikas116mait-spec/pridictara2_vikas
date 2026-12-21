@@ -13,6 +13,7 @@ import {
   Send,
   Trash2,
   UserMinus,
+  KeyRound,
   UserPlus,
   Users,
   School,
@@ -21,6 +22,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, Input, Modal, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
 import { ApiError, del, post, put, qs } from '../../lib/api'
+import { FamilyCodeModal } from '../../components/FamilyCode'
 import { useAuth } from '../../lib/auth'
 import { dateShort, pct, timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
@@ -149,6 +151,7 @@ export function ClassDetailPage() {
   const [notice, setNotice] = useState<string | null>(null)
   const [codeBusy, setCodeBusy] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [codeFor, setCodeFor] = useState<string | null>(null)
 
   if (loading && !data) return <Spinner />
   if (error) return <ErrorState error={error} onRetry={reload} />
@@ -217,6 +220,7 @@ export function ClassDetailPage() {
                         <td className="px-3 py-3 text-[var(--text-secondary)]">{s.last_active ? timeAgo(s.last_active) : 'Not yet'}</td>
                         <td className="px-5 py-3">
                           <div className="flex justify-end gap-1">
+                            <button onClick={() => setCodeFor(s.id)} title="Family code for parents" aria-label={`Family code for ${s.full_name}'s parents`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><KeyRound className="size-4" /></button>
                             <Link to={`/messages?student=${s.id}`} title="Message parents" aria-label={`Message ${s.full_name}'s parents`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><MessageSquare className="size-4" /></Link>
                             {k.can_manage && <button onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-black/5 dark:hover:bg-white/10"><UserMinus className="size-4" /></button>}
                           </div>
@@ -266,6 +270,7 @@ export function ClassDetailPage() {
         </div>
       </div>
 
+      {codeFor && <FamilyCodeModal studentId={codeFor} staff onClose={() => setCodeFor(null)} />}
       {dialog === 'edit' && <ClassForm existing={k} onClose={close} onSaved={() => done('Class updated.')} />}
       {dialog === 'delete' && <DeleteClass k={k} onClose={close} onDeleted={() => navigate('/teacher/classes')} />}
       {dialog === 'add' && <AddStudents classId={k.id} onClose={close} onDone={done} />}

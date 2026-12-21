@@ -17,6 +17,12 @@ export const tokenStore = {
   clear: () => localStorage.removeItem(TOKEN_KEY),
 }
 
+let language = 'en'
+/** Set by the language provider: the server writes the tutor's replies and new questions in this language. */
+export function setApiLanguage(lang: string) {
+  language = lang
+}
+
 let onUnauthorized: (() => void) | null = null
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn
@@ -37,6 +43,7 @@ export async function api<T>(path: string, init: RequestInit & { json?: unknown 
   const headers = new Headers(init.headers)
   const token = tokenStore.get()
   if (token) headers.set('Authorization', `Bearer ${token}`)
+  if (language !== 'en') headers.set('X-Language', language)
   let body = init.body
   if (init.json !== undefined) {
     headers.set('Content-Type', 'application/json')

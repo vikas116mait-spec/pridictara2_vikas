@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     # Login brute-force protection: failed attempts allowed per email (and per IP) per window.
     LOGIN_MAX_FAILURES: int = 5
     LOGIN_MAX_FAILURES_PER_IP: int = 30
+    # Wrong family codes allowed per hour, per address (parent sign-up) or per parent account (adding a child).
+    FAMILY_CODE_MAX_FAILURES: int = 10
     LOGIN_WINDOW_SECONDS: int = 900
 
     # AI tutor: messages allowed per user per window.
