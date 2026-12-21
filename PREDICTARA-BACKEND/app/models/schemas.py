@@ -298,6 +298,7 @@ class RegisterRequest(BaseModel):
     # Legacy: ignored. Self-registration always creates a STUDENT account.
     role: Optional[str] = None
     grade_level: Optional[int] = Field(default=6, ge=1, le=12)
+    # Legacy: ignored. A school is joined only with its code (anyone could guess or copy a school id).
     school_id: Optional[str] = Field(default=None, max_length=64)
     school_code: Optional[str] = Field(default=None, max_length=64)
     section: Optional[str] = Field(default="A", max_length=255)

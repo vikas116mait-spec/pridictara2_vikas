@@ -180,3 +180,54 @@ def test_no_passwordless_demo_sign_in(client):
     for role in ("STUDENT", "TEACHER", "PARENT", "ADMIN"):
         r = client.post(f"{API}/auth/demo-login", json={"role": role})
         assert r.status_code in (404, 405) and "token" not in r.text
+
+
+def test_login_throttle_is_shared_between_server_instances(client):
+    """The failure count lives in the database, so another instance (or a restarted one) still sees it."""
+    from app.api import auth
+    from app.core.config import settings
+    from app.core.rate_limit import SharedSlidingWindowLimiter
+
+    email = f"shared_{uuid.uuid4().hex[:6]}@example.com"
+    for _ in range(settings.LOGIN_MAX_FAILURES):
+        assert client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"}).status_code == 401
+    key = f"{email}|testclient"  # the per-account counter is kept per client address
+    other_instance = SharedSlidingWindowLimiter("login_email", settings.LOGIN_MAX_FAILURES, settings.LOGIN_WINDOW_SECONDS)
+    assert other_instance.is_limited(key) and other_instance.retry_after(key) > 0
+    auth.login_email_limiter.reset(key)
+    assert not other_instance.is_limited(key)
+
+
+def test_registration_cannot_pick_a_school_by_its_id(client):
+    from app.core.database import SessionLocal
+    from app.models.db_models import SchoolDB
+
+    db = SessionLocal()
+    school = SchoolDB(id=f"sch_{uuid.uuid4().hex[:6]}", name="Private School", code=f"PRV{uuid.uuid4().hex[:4].upper()}")
+    db.add(school)
+    db.commit()
+    school_id = school.id
+    db.close()
+    r = client.post(f"{API}/auth/register", json={"email": f"sneak_{uuid.uuid4().hex[:6]}@example.com", "password": "a-good-passphrase",
+                                                     "full_name": "S", "school_id": school_id})
+    assert r.status_code == 201 and r.json()["school_id"] != school_id
+
+
+def test_teacher_without_a_school_cannot_see_school_students(client):
+    from app.core.database import SessionLocal
+    from app.core.security import hash_password
+    from app.models.db_models import UserDB
+
+    student, _ = _new_student(client)  # joins DEMO_SCH_01
+    db = SessionLocal()
+    email = f"loose_teacher_{uuid.uuid4().hex[:6]}@example.com"
+    db.add(UserDB(id=f"usr_{uuid.uuid4().hex[:10]}", email=email, full_name="No School", role="TEACHER",
+                  school_id=None, password_hash=hash_password("loose-pass-123")))
+    db.commit()
+    db.close()
+    h = {"Authorization": f"Bearer {login(client, email, 'loose-pass-123')['token']}"}
+    assert client.get(f"{API}/student/dashboard/{student['id']}", headers=h).status_code == 404
+    assert all(item["student_id"] != student["id"] for item in client.get(f"{API}/moderator/queue", headers=h).json())
+    # The platform admin (no school) still sees everyone.
+    admin_h = {"Authorization": f"Bearer {login(client, DEMO['admin'])['token']}"}
+    assert client.get(f"{API}/student/dashboard/{student['id']}", headers=admin_h).status_code == 200

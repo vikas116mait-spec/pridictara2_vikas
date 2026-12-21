@@ -1,14 +1,20 @@
 """
 Small in-memory sliding-window rate limiter.
 
-Per process: with several workers each keeps its own counters. That is enough to stop brute-force
-guessing and runaway AI usage on a single instance; use a shared store (e.g. Redis) if you scale out.
+Per process: with several workers each keeps its own counters. That is enough to stop runaway AI usage on a
+single instance. Login throttling uses SharedSlidingWindowLimiter instead, which keeps its counters in the
+database so they hold across workers, restarts and serverless instances.
 """
 
+import hashlib
+import logging
 import threading
 import time
 from collections import defaultdict, deque
-from typing import Deque, Dict
+from datetime import timedelta
+from typing import Deque, Dict, List
+
+logger = logging.getLogger(__name__)
 
 
 class SlidingWindowLimiter:
@@ -55,3 +61,109 @@ class SlidingWindowLimiter:
     def clear(self) -> None:
         with self._lock:
             self._events.clear()
+
+
+class SharedSlidingWindowLimiter(SlidingWindowLimiter):
+    """
+    The same limiter, with its counters in the database (the llm_cache table, purpose "rate_limit", so no schema
+    change is needed). Every server instance sees the same counts, and a restart does not reset them. If the
+    database cannot be reached the in-memory counters are used, so sign-in keeps working.
+
+    Two requests arriving at the same moment may each record one event without seeing the other's; for
+    throttling password guesses that small slack does not matter.
+    """
+
+    PURPOSE = "rate_limit"
+
+    def __init__(self, name: str, max_events: int, window_seconds: int):
+        super().__init__(max_events, window_seconds)
+        self.name = name
+
+    def _row_key(self, key: str) -> str:
+        # Hashed, so emails and addresses are not stored in readable form.
+        return hashlib.sha256(f"rl|{self.name}|{key}".encode()).hexdigest()
+
+    def _with_row(self, key: str, change):
+        """Runs change(events) -> new_events_or_None on the stored events; returns (events, ok)."""
+        from app.core.database import SessionLocal, utcnow
+        from app.models.db_models import LLMCacheDB
+
+        db = SessionLocal()
+        try:
+            now = time.time()
+            row = db.get(LLMCacheDB, self._row_key(key))
+            events: List[float] = []
+            if row is not None and isinstance(row.payload, dict):
+                events = [t for t in row.payload.get("t", []) if isinstance(t, (int, float)) and t > now - self.window]
+            new = change(events, now)
+            if new is not None:
+                # Now and then, drop counters that have run out, so the table does not grow.
+                if int(now * 1000) % 50 == 0:
+                    db.query(LLMCacheDB).filter(LLMCacheDB.purpose == self.PURPOSE, LLMCacheDB.expires_at < utcnow()).delete()
+                if new:
+                    expires = utcnow() + timedelta(seconds=self.window)
+                    if row is None:
+                        db.add(LLMCacheDB(key=self._row_key(key), purpose=self.PURPOSE, payload={"t": new}, hits=0, expires_at=expires))
+                    else:
+                        row.payload = {"t": new}
+                        row.expires_at = expires
+                elif row is not None:
+                    db.delete(row)
+                db.commit()
+                events = new
+            return events
+        finally:
+            db.close()
+
+    def _shared(self, key: str, change, fallback):
+        try:
+            return self._with_row(key, change)
+        except Exception as exc:  # database unavailable: throttle per instance rather than not at all
+            logger.warning("Shared rate limiter %s fell back to memory: %s", self.name, type(exc).__name__)
+            return fallback()
+
+    def is_limited(self, key: str) -> bool:
+        events = self._shared(key, lambda ev, now: None, lambda: None)
+        if events is None:
+            return super().is_limited(key)
+        return len(events) >= self.max_events
+
+    def hit(self, key: str) -> None:
+        self._shared(key, lambda ev, now: ev + [now], lambda: super(SharedSlidingWindowLimiter, self).hit(key))
+
+    def check_and_hit(self, key: str) -> bool:
+        allowed = []
+
+        def change(ev, now):
+            allowed.append(len(ev) < self.max_events)
+            return ev + [now] if allowed[0] else None
+
+        result = self._shared(key, change, lambda: None)
+        if result is None and not allowed:
+            return super().check_and_hit(key)
+        return allowed[0]
+
+    def retry_after(self, key: str) -> int:
+        events = self._shared(key, lambda ev, now: None, lambda: None)
+        if events is None:
+            return super().retry_after(key)
+        return int(min(events) + self.window - time.time()) + 1 if events else 0
+
+    def reset(self, key: str) -> None:
+        super().reset(key)
+        self._shared(key, lambda ev, now: [] if ev else None, lambda: None)
+
+    def clear(self) -> None:
+        """Forgets every shared counter (of all shared limiters: the keys are hashed). Meant for tests and admin resets."""
+        super().clear()
+        from app.core.database import SessionLocal
+        from app.models.db_models import LLMCacheDB
+
+        db = SessionLocal()
+        try:
+            db.query(LLMCacheDB).filter(LLMCacheDB.purpose == self.PURPOSE).delete()
+            db.commit()
+        except Exception:
+            db.rollback()
+        finally:
+            db.close()

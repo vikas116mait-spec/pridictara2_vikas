@@ -47,6 +47,17 @@ app.add_middleware(
     allow_headers=["Authorization", "Content-Type"],
 )
 
+@app.middleware("http")
+async def _security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    if not request.url.path.startswith(("/docs", "/redoc", "/openapi.json")):
+        # JSON only: nothing here should ever run scripts or be framed. The API docs pages load their own scripts.
+        response.headers.setdefault("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'")
+    return response
+
+
 app.include_router(api_router, prefix=settings.API_V1_STR)
 # Deprecated alias kept for older frontend builds; hidden from the API docs.
 app.include_router(api_router, prefix="/api", include_in_schema=False, deprecated=True)

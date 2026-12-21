@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.deps import get_current_user, in_scope, require_admin, school_user_ids
 from app.core.config import settings
 from app.core.database import get_db, iso
-from app.core.rate_limit import SlidingWindowLimiter
+from app.core.rate_limit import SharedSlidingWindowLimiter
 from app.core.security import burn_password_check, create_access_token, hash_password, verify_password
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -36,8 +36,9 @@ from app.models.schemas import (
 router = APIRouter(tags=["auth & users"])
 
 # Failed-login counters (per email and per client IP).
-login_email_limiter = SlidingWindowLimiter(settings.LOGIN_MAX_FAILURES, settings.LOGIN_WINDOW_SECONDS)
-login_ip_limiter = SlidingWindowLimiter(settings.LOGIN_MAX_FAILURES_PER_IP, settings.LOGIN_WINDOW_SECONDS)
+# Kept in the database, so the limits hold across server instances and restarts (Render, Vercel).
+login_email_limiter = SharedSlidingWindowLimiter("login_email", settings.LOGIN_MAX_FAILURES, settings.LOGIN_WINDOW_SECONDS)
+login_ip_limiter = SharedSlidingWindowLimiter("login_ip", settings.LOGIN_MAX_FAILURES_PER_IP, settings.LOGIN_WINDOW_SECONDS)
 
 
 def _too_many_attempts(retry_after: int) -> HTTPException:
@@ -150,10 +151,6 @@ def register_user(payload: RegisterRequest, db: Session = Depends(get_db)):
         school = db.query(SchoolDB).filter_by(code=payload.school_code.strip().upper()).first()
         if not school:
             raise HTTPException(status_code=400, detail="Unknown school code")
-    elif payload.school_id:
-        school = db.query(SchoolDB).filter_by(id=payload.school_id).first()
-        if not school:
-            raise HTTPException(status_code=400, detail="Unknown school")
     elif db.query(SchoolDB).count() == 1:
         # Single-school deployment: join the only school.
         school = db.query(SchoolDB).first()

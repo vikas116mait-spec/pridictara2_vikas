@@ -321,16 +321,20 @@ More detail on each area is in the [backend README](PREDICTARA-BACKEND/README.md
 ## Security model
 
 - **Roles:** `STUDENT`, `PARENT`, `TEACHER`, `ADMIN`. Self-registration always creates a student; admins
-  create every other kind of account.
+  create every other kind of account. A new student joins a school only with its school code.
 - **Data scope:** students see only their own data; parents see only linked children; staff see only
-  students in their own school.
+  students in their own school. Only an admin with no school (the platform admin) sees every school; a
+  teacher with no school sees only accounts that have no school either.
 - **Server-side grading:** answers are checked only against a session the server issued, and a session can
   be submitted once.
 - **Curriculum graph is staff-only.** Students cannot read the graph, the misconception library or answer
   keys through the API.
 - **Tutor cannot leak answers.** While a question belongs to an unfinished test, the AI is never given the
   correct answer, so it can only hint.
-- **Login throttling** per email and per IP address, with a `429` response and `Retry-After`.
+- **Login throttling** per email and per IP address, with a `429` response and `Retry-After`. The counts are
+  kept in the database, so they hold across server instances and restarts.
+- **Security headers.** The frontend sends a Content-Security-Policy that allows scripts only from the site
+  itself (see the hosting note below); the API sends `nosniff` and a no-framing policy.
 - **Passwords** are stored only as bcrypt hashes and cannot be read back; a forgotten password is reset by
   an admin.
 
@@ -374,6 +378,11 @@ Set `ENVIRONMENT=production`, `JWT_SECRET`, `DATABASE_URL`, `CORS_ORIGINS` and `
 `VITE_API_URL` to the backend's address at build time, and serve `dist/` with a fallback to `index.html`
 so that deep links such as `/teacher/weekly` load.
 
+The security policy in [`PREDICTARA-FRONTEND/vercel.json`](PREDICTARA-FRONTEND/vercel.json) lists the backend
+address the browser may talk to (`connect-src`), currently `https://predictara-backend-q99i.onrender.com`. If
+the backend moves, change that address there too, or the app cannot reach it. The Docker setup serves the
+API from the same address, so it needs no change.
+
 **Database** — PostgreSQL. With Supabase, use the *pooler* connection string rather than the direct one:
 the direct address is IPv6-only and is unreachable from many networks and hosts.
 
@@ -410,7 +419,8 @@ The repository is ready for this setup: two Vercel projects from the same GitHub
 5. **Check.** Open `<backend address>/health`, then sign in on the frontend.
 
 Limits on Vercel: requests are capped at about 4.5 MB, so large rough-work photo uploads can be rejected;
-a function may run for at most 60 seconds; and the in-memory rate limits apply per function instance.
+a function may run for at most 60 seconds; and the tutor and AI rate limits apply per function instance
+(login throttling and the daily AI cap are shared through the database).
 
 ---
 

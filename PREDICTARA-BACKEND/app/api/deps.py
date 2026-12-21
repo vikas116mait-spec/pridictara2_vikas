@@ -47,13 +47,20 @@ require_staff = require_roles(*STAFF_ROLES)
 require_admin = require_roles("ADMIN")
 
 
+def _is_platform_admin(user: UserDB) -> bool:
+    """An admin not tied to a school runs the whole platform and sees every school. Nobody else does."""
+    return user.role == "ADMIN" and not user.school_id
+
+
 def school_user_ids(db: Session, user: UserDB):
     """
-    Subquery of user ids in the caller's school, or None if the caller is not tied to a school
-    (unscoped staff see every school).
+    Subquery of user ids in the caller's school, or None for a platform admin (who sees every school).
+    Other staff without a school see only accounts that have no school either, never another school's.
     """
-    if not user.school_id:
+    if _is_platform_admin(user):
         return None
+    if not user.school_id:
+        return db.query(UserDB.id).filter(UserDB.school_id.is_(None))
     return db.query(UserDB.id).filter(UserDB.school_id == user.school_id)
 
 
@@ -63,14 +70,16 @@ def student_ids_in_scope(db: Session, user: UserDB):
     themselves are not students, so their trial runs never show up in class analytics or the review queue.
     """
     q = db.query(UserDB.id).filter(UserDB.role == "STUDENT")
+    if _is_platform_admin(user):
+        return q
     if user.school_id:
-        q = q.filter(UserDB.school_id == user.school_id)
-    return q
+        return q.filter(UserDB.school_id == user.school_id)
+    return q.filter(UserDB.school_id.is_(None))
 
 
 def in_scope(db: Session, viewer: UserDB, target_user_id: str) -> bool:
-    """Whether a staff member may act on this user (same school, or viewer is unscoped)."""
-    if not viewer.school_id:
+    """Whether a staff member may act on this user: same school (both without one counts), or a platform admin."""
+    if _is_platform_admin(viewer):
         return True
     target = db.query(UserDB.school_id).filter(UserDB.id == target_user_id).first()
     return target is not None and target[0] == viewer.school_id
