@@ -9,7 +9,8 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import utcnow
 from app.models.db_models import AssessmentSessionDB, ChapterDB, CurriculumRecordDB
-from app.services.graph import canonical_id
+from app.models.schemas import offered_classes_text
+from app.services.graph import canonical_id, level_offered
 
 VALID_MODES = ("chapter", "concept")
 
@@ -83,6 +84,8 @@ def resolve_target(
         chapter = db.query(ChapterDB).filter_by(id=chapter_id).first()
         if chapter is None:
             raise HTTPException(status_code=404, detail="Chapter not found")
+        if not level_offered(chapter.class_level):
+            raise HTTPException(status_code=404, detail=f"This chapter is not offered. Choose {offered_classes_text()}.")
         return {
             "mode": mode, "grade": chapter.class_level or grade, "subject": chapter.subject or subject,
             "chapter_id": chapter.id, "concept_id": None,
@@ -93,6 +96,8 @@ def resolve_target(
     rec = db.query(CurriculumRecordDB).filter_by(id=concept_id, record_type="concept").first()
     if rec is None:
         raise HTTPException(status_code=404, detail="Topic not found")
+    if not level_offered(rec.class_level):
+        raise HTTPException(status_code=404, detail=f"This topic is not offered. Choose {offered_classes_text()}.")
     return {
         "mode": mode, "grade": rec.class_level or grade, "subject": rec.subject or subject,
         "chapter_id": None, "concept_id": concept_id,

@@ -32,7 +32,8 @@ def test_class7_maths_lists_the_new_book_first(client, headers):
     ids = [c["id"] for c in chapters]
     assert ids[:15] == NEW_G7_MATHS
     old = [c for c in chapters if c["name"].endswith("(old book)")]
-    assert len(old) == 12 and chapters.index(old[0]) > 14
+    assert len(old) == 13 and chapters.index(old[0]) > 14
+    assert old[-1]["id"] == "CH13_VSS7" and old[-1]["name"] == "Visualising Solid Shapes (old book)"
     assert {t["chapter_id"] for t in r.json()["topics"]} >= set(NEW_G7_MATHS)
 
 
@@ -86,3 +87,30 @@ def test_loader_moves_a_question_to_its_new_topic(client, tmp_path):
         run(before)
     with SessionLocal() as db:
         assert db.get(QuestionDB, qid).concept_id == before
+
+
+def test_the_same_question_text_twice_is_loaded_once_and_never_moves(client, tmp_path):
+    import uuid
+
+    from app.services import sample_bank
+
+    text = f"How many corners does a triangle have? ({uuid.uuid4().hex[:6]})"
+
+    def line(concept):
+        return json.dumps({"c": concept, "u": "t", "d": "easy", "k": "basic_understanding", "q": text,
+                           "o": ["3", "4", "2", "6"], "m": ["C", "C", "C"], "w": ["counts one more", "one fewer", "doubles"],
+                           "s": ["A triangle has three sides.", "It has three corners."]})
+    (tmp_path / "a.jsonl").write_text(line("SYM-06") + "\n" + line("SYM7-02") + "\n")
+    with SessionLocal() as db:
+        for expected_added in (1, 0):
+            result = sample_bank.load(db, tmp_path)
+            db.commit()
+            assert result["added"] == expected_added and result["moved"] == 0
+            assert len(result["problems"]) == 1 and "same question text as a.jsonl:1" in result["problems"][0]
+        rows = db.query(QuestionDB).filter(QuestionDB.prompt == text).all()
+        assert [r.concept_id for r in rows] == ["SYM-06"]
+        for r in rows:
+            db.query(CurriculumRecordDB).filter(
+                CurriculumRecordDB.id == f"AS-SMP-{r.id[len(sample_bank.ID_PREFIX):].upper()}").delete()
+            db.delete(r)
+        db.commit()

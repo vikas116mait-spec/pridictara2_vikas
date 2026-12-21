@@ -5,6 +5,7 @@ import { LanguageToggle } from '../components/LanguageProvider'
 import { Alert, Button, Input, PasswordInput, Select } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { HOME_BY_ROLE, useAuth } from '../lib/auth'
+import { CLASS_LEVELS } from '../lib/classes'
 import { cn } from '../lib/cn'
 import { useApi } from '../lib/hooks'
 import { useT } from '../lib/i18n'
@@ -253,7 +254,7 @@ function StudentForm({ schoolCodeRequired }: { schoolCodeRequired: boolean }) {
       <PasswordInput label={t('Password')} autoComplete="new-password" minLength={8} required hint={t('At least 8 characters. A short phrase works well.')} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
       <div className="grid grid-cols-1 gap-4 min-[380px]:grid-cols-2 min-[380px]:gap-3">
         <Select label={t('Grade')} value={form.grade_level} onChange={(e) => setForm({ ...form, grade_level: Number(e.target.value) })}>
-          {[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>{t('Grade {n}', { n: g })}</option>)}
+          {CLASS_LEVELS.map((g) => <option key={g} value={g}>{t('Grade {n}', { n: g })}</option>)}
         </Select>
         <Input label={t('School code')} placeholder={schoolCodeRequired ? t('From your teacher') : t('Optional')} required={schoolCodeRequired} value={form.school_code} onChange={(e) => setForm({ ...form, school_code: e.target.value })} />
       </div>

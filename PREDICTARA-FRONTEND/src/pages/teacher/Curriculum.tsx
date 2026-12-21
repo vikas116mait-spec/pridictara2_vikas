@@ -3,6 +3,7 @@ import { ArrowRight, BadgeCheck, CircleAlert, ExternalLink, GitBranch, Lightbulb
 import { useEffect, useRef, useState } from 'react'
 import { Button, Card, CardHeader, ErrorState, FilterBar, Input, PageHeader, Pill, ProgressBar, Segmented, Select, Spinner, StatusBadge } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
+import { CLASS_LEVELS } from '../../lib/classes'
 import { useApi } from '../../lib/hooks'
 import type { Chapter } from '../../lib/types'
 import ConceptGraph from './ConceptGraph'
@@ -86,7 +87,7 @@ export default function Curriculum() {
       />
       {verifyError && <p role="alert" className="mb-4 rounded-xl bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{verifyError}</p>}
       <FilterBar>
-        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option>Mathematics</option><option>Science</option></Select></div>
         {stats.data && (
           <div className="col-span-2 rounded-xl bg-surface px-4 py-2.5 ring-1 ring-line sm:min-w-56 sm:flex-1">

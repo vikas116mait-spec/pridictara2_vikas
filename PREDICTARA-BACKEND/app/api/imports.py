@@ -22,9 +22,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import require_admin
+from app.core.config import settings
 from app.core.database import chunked, get_db
 from app.core.security import hash_password
 from app.models.db_models import ClassDB, ClassMemberDB, ContactChannelDB, ParentStudentLinkDB, UserDB
+from app.models.schemas import offered_classes_text
 from app.services import family, notify
 
 router = APIRouter(tags=["bulk import"])
@@ -195,6 +197,8 @@ def _check_row(n: int, row: List[str], cols: Dict[str, int]) -> dict:
     out["grade"] = _grade(grade_text)
     if out["grade"] is None:
         out["errors"].append(f"Grade '{grade_text}' is not a number from 1 to 12" if grade_text else "Grade is missing")
+    elif out["grade"] not in settings.offered_classes:
+        out["errors"].append(f"Grade {out['grade']} is not offered: choose {offered_classes_text()}")
     out["section"] = get("section").upper()[:10] or None
     out["class_name"] = get("class_name")[:100] or None
     out["student_email"], ok = _email(get("student_email"))
@@ -459,7 +463,7 @@ def import_template():
     help_ws = wb.create_sheet("How to fill")
     for line in [
         "One row per student. Delete the two example rows before uploading.",
-        "Required: Student name and Grade (1 to 12; '6', 'Class 6' and 'VI' all work).",
+        f"Required: Student name and Grade ({offered_classes_text()}; '6', 'Class 6' and 'VI' all work).",
         "Section: optional, for example A.",
         "Class name: optional. Students with the same class name go into one class; a class that doesn't exist yet is made.",
         "Student email: optional. Without one, the student gets a login ID such as aarav.s4821.",

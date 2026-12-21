@@ -158,6 +158,9 @@ def test_verification_stats(client, headers):
 
 def test_classes_and_subjects(client, headers):
     body = client.get(f"{API}/curriculum/classes-and-subjects", headers=headers["student"]).json()
-    assert {c["class_level"] for c in body["classes"]} >= {5, 6, 7, 8, 9, 10}
+    assert [(c["class_level"], c["subjects"]) for c in body["classes"]] == [
+        (6, ["Mathematics", "Science"]), (7, ["Mathematics", "Science"])]
+    assert {c["class_level"] for c in body["curricula"]} == {6, 7}
     six_math = next(c for c in body["curricula"] if c["class_level"] == 6 and c["subject"] == "Mathematics")
     assert six_math["chapters_count"] == 10
+    assert body["default"] == {"class_level": 6, "subject": "Mathematics"}

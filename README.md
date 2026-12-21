@@ -121,18 +121,8 @@ and no API key.
 - Interactive API docs: http://localhost:8000/docs
 - Health check: http://localhost:8000/health
 
-**Optional, recommended for a realistic demo:** load the 1,762 sample questions into the local database and
-let tests use them without teacher approval.
-
-```bash
-cd PREDICTARA-BACKEND
-DATABASE_URL="sqlite:///./predictara.db" .venv/bin/python -m scripts.load_sample_questions
-cd ..
-./dev.sh stop
-AI_QUESTIONS_REQUIRE_REVIEW=false ./dev.sh local
-```
-
-Without this step (and without a Gemini key), chapters that have no approved questions yet can't be tested: students are told the chapter isn't ready instead of getting filler questions.
+The server loads and approves the Class 6 and 7 sample questions by itself at startup (see *Sample questions*
+below), so every Class 6 and 7 chapter can be tested straight away, with or without a Gemini key.
 
 ---
 
@@ -200,7 +190,10 @@ The backend reads `PREDICTARA-BACKEND/.env`. Copy
 | `AUTO_MIGRATE` | — | Applies database migrations on startup. |
 | `GEMINI_API_KEY` | Optional | Enables AI-written reports, the AI tutor and rough-work reading. |
 | `GEMINI_MAX_CALLS_PER_DAY` | Optional | Daily cap on Gemini calls (default 150). |
-| `AI_QUESTIONS_REQUIRE_REVIEW` | — | `true` (default): draft questions are used only after a teacher approves them. |
+| `OFFERED_CLASSES` | — | Classes the app offers, comma-separated (default `6,7`). Chapters of other classes stay in the database but are hidden everywhere, and sign-up, profiles, classes and imports refuse other classes. Keep `src/lib/classes.ts` in the frontend in step. |
+| `LOAD_SAMPLE_QUESTIONS` | — | `true` (default): at startup, the sample questions of the offered classes that the bank lacks are added. |
+| `APPROVE_SAMPLE_QUESTIONS` | — | `true` (default): those sample questions are approved, and ones still waiting as drafts too (each answer key was confirmed by a separate blind solve). A question a teacher held back stays held back. `false`: they wait for a teacher. |
+| `AI_QUESTIONS_REQUIRE_REVIEW` | — | `true` (default): draft questions (AI-written ones, from *Draft questions*) are used only after a teacher approves them. |
 | `MIN_REAL_QUESTIONS_PER_TEST` | — | Fewest real questions a chapter test may have (default 8); with fewer, the student is told the chapter isn't ready. |
 | `MIN_TOPIC_TEST_QUESTIONS` | — | The same for a one-topic test (default 5). |
 | `WHATSAPP_ENABLED` | — | `false` (default). On hold: when `true` with the `WHATSAPP_*` settings, parent messages also go out on WhatsApp. |
@@ -289,12 +282,19 @@ delivered.
   Grade 6 Science and Grade 7 Mathematics and Science have 5–6 topics per chapter, with prerequisite links
   (including links back to Grade 6), a common mistake, a help idea and a mastery rule for each topic. They live
   in [`app/data/curriculum/`](PREDICTARA-BACKEND/app/data/curriculum), one file per book. Grade 7 Mathematics
-  has the new *Ganita Prakash* book (15 chapters) and the old NCERT book (12 chapters, shown after it and
-  marked "(old book)"). Grades 5 and 8–10 still have one concept per chapter.
-- **Sample questions.** 1,762 multiple-choice questions across 103 chapters ship in
-  [`app/data/sample_questions/`](PREDICTARA-BACKEND/app/data/sample_questions). They load as **drafts** and
-  are used in tests only after a teacher approves them (Curriculum → *Approve all drafts*), unless
-  `AI_QUESTIONS_REQUIRE_REVIEW=false`. Re-running the loader adds new questions and moves a question whose
+  has the new *Ganita Prakash* book (15 chapters) and the old NCERT book (13 chapters, shown after it and
+  marked "(old book)").
+- **Classes offered.** Only Class 6 and Class 7 are offered (`OFFERED_CLASSES`). The Grade 5 and 8–10 chapters
+  (one concept each) are still seeded and kept in the database, so old reports open, but no list, test,
+  sign-up form or class set-up shows them.
+- **Sample questions.** 4,592 multiple-choice questions across 104 chapters ship in
+  [`app/data/sample_questions/`](PREDICTARA-BACKEND/app/data/sample_questions); 4,088 of them are on Class 6
+  and 7 topics. Every Class 6 and 7 topic, Maths and Science, has at least 5 test questions (easy, two medium,
+  hard, advanced) and one practice question per difficulty. Every answer key was confirmed by a separate checker
+  who solved the question without seeing the key. At startup the server adds the offered classes' questions and
+  **approves** them (`APPROVE_SAMPLE_QUESTIONS`); a question a teacher held back stays held back. The loader
+  script (`python -m scripts.load_sample_questions`, with `--approve` to approve) does the same for any
+  database. Re-running the loader adds new questions and moves a question whose
   topic changed in the file (matched by its text), keeping its id. `python -m scripts.check_curriculum` checks
   the curriculum and question files without a database.
 - **Editing.** Teachers can add and edit concepts, links and questions in the curriculum editor, draft new
@@ -457,10 +457,10 @@ a function may run for at most 60 seconds; and the tutor and AI rate limits appl
 This is a working product build, not a finished commercial release. What to know:
 
 - **Content depth varies.** Grade 6 Mathematics has the full concept graph; Grade 6 Science and Grade 7
-  Mathematics and Science have 5–6 topics per chapter. Grades 5 and 8–10 have one concept per chapter, and
-  their diagnostics are correspondingly coarse.
-- **Sample questions need review.** The sample questions were written and then re-solved by a separate AI
-  checker, but not by a teacher, which is why they wait for teacher approval by default.
+  Mathematics and Science have 5–6 topics per chapter. (Grades 5 and 8–10 are hidden; see `OFFERED_CLASSES`.)
+- **Sample questions are AI-checked, not teacher-checked.** They were written and then re-solved by a separate
+  AI checker, and are approved automatically on that basis. A teacher can still hold any question back in the
+  curriculum editor, or set `APPROVE_SAMPLE_QUESTIONS=false` to approve them by hand.
 - **No built-in videos.** Modules show a video or activity only when a teacher has attached a link.
 - **Module explanations are short** outside the hand-written fraction modules: they are assembled from the
   graph's learning objective, intervention and misconception text.
@@ -484,7 +484,7 @@ This is a working product build, not a finished commercial release. What to know
 | Login page says it cannot reach the server | The backend is not running | Start with `./dev.sh`, not `npm run dev` on its own |
 | Backend exits with `Network is unreachable` and an IPv6 address | The database address is IPv6-only and your network has no IPv6 | Use the Supabase pooler connection string in `DATABASE_URL`, or run `./dev.sh local` |
 | "Invalid email or password" for a demo account | The app is running against the real database, or the browser autofilled an old password | Run `./dev.sh local`; type the password by hand |
-| "This chapter doesn't have enough checked questions yet" | The chapter has too few approved questions (and Gemini is off or over its limit) | Approve the draft questions as a teacher, or see the optional step in [Quick start](#quick-start) |
+| "This chapter doesn't have enough checked questions yet" | The chapter has too few approved questions (and Gemini is off or over its limit) | Class 6 and 7 chapters get approved sample questions at startup (`LOAD_SAMPLE_QUESTIONS`, `APPROVE_SAMPLE_QUESTIONS`); for other chapters, approve draft questions as a teacher |
 | Login fails for an old account | The account predates secure password storage | An admin sets a new password under Admin → Users |
 
 ---

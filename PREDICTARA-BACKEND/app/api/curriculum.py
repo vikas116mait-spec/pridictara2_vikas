@@ -36,6 +36,9 @@ from app.services.graph import (
     chapter_to_dict,
     concept_exists,
     find_chapter,
+    level_offered,
+    offered_chapters,
+    offered_levels,
     parse_edge,
     parse_targets,
     record_prefix,
@@ -78,6 +81,7 @@ def _record_chapter_prefixes(rec: CurriculumRecordDB) -> Set[str]:
 def get_classes_and_subjects(_: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     rows = (
         db.query(ChapterDB.class_level, ChapterDB.subject, func.count(ChapterDB.id))
+        .filter(offered_chapters())
         .group_by(ChapterDB.class_level, ChapterDB.subject)
         .all()
     )
@@ -88,21 +92,16 @@ def get_classes_and_subjects(_: UserDB = Depends(get_current_user), db: Session 
         classes[lvl].add(subj)
         counts[(lvl, subj)] = n
 
-    def label(lvl: int) -> str:
-        if lvl == 5:
-            return "Grade 5 (Foundations)"
-        if lvl >= 9:
-            return f"Grade {lvl} (Secondary)"
-        return f"Grade {lvl}"
-
+    default = 6 if 6 in classes else min(classes, default=6)
     return {
         "classes": [
-            {"class_level": lvl, "label": label(lvl), "subjects": sorted(classes[lvl])} for lvl in sorted(classes)
+            {"class_level": lvl, "label": f"Grade {lvl}", "subjects": sorted(classes[lvl])} for lvl in sorted(classes)
         ],
         "curricula": [
-            {**c, "chapters_count": counts.get((c["class_level"], c["subject"]), 0)} for c in CURRICULA
+            {**c, "chapters_count": counts.get((c["class_level"], c["subject"]), 0)}
+            for c in CURRICULA if level_offered(c["class_level"])
         ],
-        "default": {"class_level": 6, "subject": "Mathematics"},
+        "default": {"class_level": default, "subject": "Mathematics"},
     }
 
 
@@ -113,7 +112,7 @@ def get_knowledge_graph_chapters(
     _: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
-    query = db.query(ChapterDB)
+    query = db.query(ChapterDB).filter(offered_chapters())
     if class_level is not None:
         query = query.filter(ChapterDB.class_level == class_level)
     if subject and subject != "ALL":
@@ -252,7 +251,7 @@ def get_verification_stats(
     _: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
-    rec_query = db.query(CurriculumRecordDB)
+    rec_query = db.query(CurriculumRecordDB).filter(offered_levels(CurriculumRecordDB.class_level))
     if class_level is not None:
         rec_query = rec_query.filter(CurriculumRecordDB.class_level == class_level)
     if subject and subject != "ALL":
@@ -270,7 +269,7 @@ def get_verification_stats(
         for p in _record_chapter_prefixes(r):
             by_prefix[p].append(r)
 
-    ch_query = db.query(ChapterDB)
+    ch_query = db.query(ChapterDB).filter(offered_chapters())
     if class_level is not None:
         ch_query = ch_query.filter(ChapterDB.class_level == class_level)
     if subject and subject != "ALL":

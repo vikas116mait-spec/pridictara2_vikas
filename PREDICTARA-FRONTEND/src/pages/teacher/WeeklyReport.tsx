@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Card, EmptyState, ErrorState, FilterBar, PageHeader, RiskBadge, Select, Spinner } from '../../components/ui'
 import { qs } from '../../lib/api'
+import { CLASS_LEVELS } from '../../lib/classes'
 import { dateShort, pct } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
 import { ClassPicker } from '../../components/ClassPicker'
@@ -76,7 +77,7 @@ export default function WeeklyReport() {
         </Select></div>
         <ClassPicker value={classId} onChange={setClassId} className="sm:w-48" />
         <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
-        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>
           {chapters.data?.chapters.map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.name}</option>)}

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { Alert, Avatar, Button, Card, CardHeader, ErrorState, Input, Modal, ModalActions, PageHeader, Pill, ProgressBar, Segmented, Select, Spinner, StatTile, StatusBadge } from '../../components/ui'
 import { ApiError, del, get, patch, post } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
+import { CLASS_LEVELS } from '../../lib/classes'
 import { dateShort } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
 import type { Role, UserSummary } from '../../lib/types'
@@ -221,7 +222,7 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
         <Input label="Temporary password" type="text" minLength={8} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} hint="Share it privately. They can change it from the key icon next to their name in the menu." />
         <div className="grid grid-cols-2 gap-3">
           <Select label="Role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}</Select>
-          <Select label="Grade" value={f.grade_level} onChange={(e) => setF({ ...f, grade_level: Number(e.target.value) })}>{[5, 6, 7, 8, 9, 10].map((g) => <option key={g} value={g}>{g}</option>)}</Select>
+          <Select label="Grade" value={f.grade_level} onChange={(e) => setF({ ...f, grade_level: Number(e.target.value) })}>{CLASS_LEVELS.map((g) => <option key={g} value={g}>{g}</option>)}</Select>
         </div>
         {error && <Alert tone="error">{error}</Alert>}
         <ModalActions className="mt-2"><Button type="button" variant="secondary" onClick={onClose}>Cancel</Button><Button type="submit" loading={busy}>Create</Button></ModalActions>

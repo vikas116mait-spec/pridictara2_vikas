@@ -32,7 +32,8 @@ from app.models.db_models import (
     ModuleCompletionDB,
     UserDB,
 )
-from app.services.graph import canonical_id, concept_exists, find_chapter
+from app.models.schemas import offered_class, offered_classes_text
+from app.services.graph import canonical_id, concept_exists, find_chapter, level_offered
 
 router = APIRouter(tags=["classes"])
 
@@ -45,9 +46,11 @@ _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, which are 
 
 class ClassCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    grade_level: int = Field(default=6, ge=1, le=12)
+    grade_level: int = 6
     subject: str = Field(default="Mathematics", min_length=1, max_length=100)
     teacher_id: Optional[str] = Field(default=None, max_length=36)
+
+    _class = field_validator("grade_level")(offered_class)
 
     @field_validator("name", "subject")
     @classmethod
@@ -60,9 +63,11 @@ class ClassCreate(BaseModel):
 
 class ClassUpdate(BaseModel):
     name: Optional[str] = Field(default=None, min_length=1, max_length=100)
-    grade_level: Optional[int] = Field(default=None, ge=1, le=12)
+    grade_level: Optional[int] = None
     subject: Optional[str] = Field(default=None, min_length=1, max_length=100)
     teacher_id: Optional[str] = Field(default=None, max_length=36)
+
+    _class = field_validator("grade_level")(offered_class)
 
 
 class StudentsRequest(BaseModel):
@@ -452,14 +457,20 @@ def create_assignment(class_id: str, payload: AssignmentCreate, user: UserDB = D
         raise HTTPException(status_code=422, detail="Pick a chapter or a topic for the skill check")
     if concept_id and not concept_exists(db, concept_id):
         raise HTTPException(status_code=422, detail="Unknown topic")
+    not_offered = f"Only chapters and topics of {offered_classes_text()} can be set."
     if chapter_id:
         chapter = find_chapter(db, chapter_id)
         if chapter is None:
             raise HTTPException(status_code=422, detail="Unknown chapter")
+        if not level_offered(chapter.class_level):
+            raise HTTPException(status_code=422, detail=not_offered)
         chapter_id = chapter.id
-    if concept_id and not chapter_id:
-        rec = db.query(CurriculumRecordDB.chapter_id).filter_by(id=concept_id).first()
-        chapter_id = rec[0] if rec else None
+    if concept_id:
+        rec = db.query(CurriculumRecordDB.chapter_id, CurriculumRecordDB.class_level).filter_by(id=concept_id).first()
+        if rec is not None and not level_offered(rec.class_level):
+            raise HTTPException(status_code=422, detail=not_offered)
+        if not chapter_id:
+            chapter_id = rec[0] if rec else None
     due = _naive_utc(payload.due_at)
     if due and due < utcnow() - timedelta(minutes=5):
         raise HTTPException(status_code=422, detail="The due date is in the past")

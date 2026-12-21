@@ -20,7 +20,7 @@ export default function StartDiagnostic() {
   const [params] = useSearchParams()
   const wantChapter = params.get('chapter')
   const wantConcept = params.get('concept')
-  const [grade, setGrade] = useState(Number(params.get('grade')) || user?.grade_level || 6)
+  const [pickedGrade, setGrade] = useState(Number(params.get('grade')) || user?.grade_level || 6)
   const [subject, setSubject] = useState('Mathematics')
   const [scope, setScope] = useState<'chapter' | 'concept'>(wantConcept ? 'concept' : 'chapter')
   const [chapterId, setChapterId] = useState('')
@@ -31,6 +31,9 @@ export default function StartDiagnostic() {
   const [error, setError] = useState<string | null>(null)
 
   const classes = useApi<Classes>('/curriculum/classes-and-subjects')
+  // An account made when more classes were offered may still name one that is gone: use the first offered class.
+  const offered = classes.data?.classes.map((c) => c.class_level) ?? []
+  const grade = !offered.length || offered.includes(pickedGrade) ? pickedGrade : offered[0]
   const options = useApi<Options>(`/onboarding/options${qs({ grade, subject })}`)
   const subjects = classes.data?.classes.find((c) => c.class_level === grade)?.subjects ?? ['Mathematics']
   // The chosen subject may not exist in the new grade: fall back to one that does, so what is shown is what is sent.

@@ -135,6 +135,20 @@ def main(only: set) -> int:
                 problems.append(f"{ch['id']}: topic {cid} has {per_concept[cid]} test questions "
                                 f"(need {MIN_TEST_PER_CONCEPT}+ with \"u\":\"t\")")
 
+    # The loader matches questions by their text, so the same text in two files (or twice in one) is refused.
+    texts = {}
+    for qfile in sorted(DATA_DIR.glob("*.jsonl")):
+        for n_line, line in enumerate(qfile.read_text(encoding="utf-8").splitlines(), start=1):
+            try:
+                text = str(json.loads(line).get("q") or "").strip() if line.strip() else ""
+            except json.JSONDecodeError:
+                continue
+            if not text:
+                continue
+            if text in texts and texts[text][0] != qfile.name:
+                problems.append(f"{qfile.name}:{n_line}: same question text as {texts[text][0]}:{texts[text][1]}")
+            texts.setdefault(text, (qfile.name, n_line))
+
     checked = [c["id"] for c in wanted if file_concepts.get(c["prefix"])]
     print(f"Checked {len(checked)} chapter(s), {len(records)} curriculum record(s).")
     for p in problems:

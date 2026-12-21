@@ -27,6 +27,7 @@ from app.models.db_models import (
     SchoolDB,
     UserDB,
 )
+from app.services import sample_bank
 from app.services.graph import record_prefix
 from app.services.question_bank import question_to_db
 
@@ -259,6 +260,18 @@ def _rename_old_book_chapters(db: Session) -> None:
             row.name = ch["name"]
 
 
+def _seed_sample_questions(db: Session) -> None:
+    """Adds the offered classes' sample questions the question bank does not have yet (APPROVE_SAMPLE_QUESTIONS:
+    approved, and waiting drafts approved too)."""
+    db.flush()
+    result = sample_bank.load(db, levels=settings.offered_classes, approve_checked=settings.APPROVE_SAMPLE_QUESTIONS)
+    if result["added"] or result["moved"] or result["approved"]:
+        logger.info("Sample questions: added %d, moved %d, approved %d",
+                    result["added"], result["moved"], result["approved"])
+    for problem in result["problems"][:20]:
+        logger.warning("Sample question skipped: %s", problem)
+
+
 def seed_database() -> None:
     db = SessionLocal()
     try:
@@ -267,6 +280,8 @@ def seed_database() -> None:
             _seed_demo_users(db, school)
         _seed_concepts_and_questions(db)
         _seed_curriculum(db)
+        if settings.LOAD_SAMPLE_QUESTIONS:
+            _seed_sample_questions(db)
         db.commit()
         logger.info("Seed data is up to date")
     except Exception:

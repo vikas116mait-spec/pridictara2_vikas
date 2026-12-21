@@ -186,10 +186,10 @@ def test_modules_are_written_from_the_cig(client, headers):
     assert "ordered sequence of numbers" in module["micro_explanation"]
     assert module["guided_activities"] and module["watch_out_for"]
     assert module["resources"] == [] and module["video_activity"] is None
-    # PAT-02 has no real practice questions yet, and no filler ones are made up; PAT-01 has four real ones.
-    assert module["practice_questions"] == []
+    # Practice is one real bank question per difficulty, never made-up filler.
     pat1 = client.get(f"{API}/modules/catalog", params={"concept_ids": "PAT-01"}, headers=h).json()["modules"][0]
-    assert len(pat1["practice_questions"]) == 4 and all(q["id"].startswith("q_smp_") for q in pat1["practice_questions"])
+    for m in (module, pat1):
+        assert len(m["practice_questions"]) == 4 and all(q["id"].startswith("q_smp_") for q in m["practice_questions"])
 
     link = {"title": "Number sequences explained", "url": "https://example.org/sequences", "kind": "video"}
     assert client.post(f"{API}/knowledge-graph/concept/PAT-02/resource", json=link, headers=h).status_code == 403
@@ -203,8 +203,10 @@ def test_modules_are_written_from_the_cig(client, headers):
     assert any(x["id"] == r.json()["resource"]["id"] for x in graph["resources"])
     assert client.delete(f"{API}/knowledge-graph/record/{r.json()['resource']['id']}", headers=headers["teacher"]).status_code == 200
 
-    # A worksheet lists only real practice questions: none yet for PAT-02, four for PAT-01.
-    assert client.get(f"{API}/modules/worksheet/PAT-02", headers=h).json()["questions"] == []
+    # A worksheet lists only real practice questions, one per difficulty.
+    pat2 = client.get(f"{API}/modules/worksheet/PAT-02", headers=h).json()["questions"]
+    assert [q["difficulty"] for q in pat2] == ["easy", "medium", "hard", "advanced"]
+    assert all(q["id"].startswith("q_smp_") for q in pat2)
     sheet = client.get(f"{API}/modules/worksheet/PAT-01", params={"include_answers": True}, headers=h).json()
     assert len(sheet["questions"]) == 4 and not sheet["has_answer_key"] and "answer" not in sheet["questions"][0]
     keyed = client.get(f"{API}/modules/worksheet/PAT-01", params={"include_answers": True}, headers=headers["teacher"]).json()

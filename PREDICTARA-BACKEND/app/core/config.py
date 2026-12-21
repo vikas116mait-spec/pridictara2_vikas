@@ -1,7 +1,7 @@
 import logging
 import os
 import secrets
-from typing import List
+from typing import List, Tuple
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -63,6 +63,10 @@ class Settings(BaseSettings):
     # A full diagnostic must have at least this share of its questions answered to be submitted.
     MIN_ANSWERED_FRACTION: float = 0.5
 
+    # Classes the app offers, comma-separated. Chapters of other classes stay in the database, so old reports still
+    # open, but they are left out of every class list, test, sign-up form and class set-up.
+    OFFERED_CLASSES: str = "6,7"
+
     # Self-registration. Set REGISTRATION_REQUIRES_SCHOOL_CODE=true so only people who know the code can join.
     ALLOW_SELF_REGISTRATION: bool = True
     REGISTRATION_REQUIRES_SCHOOL_CODE: bool = False
@@ -71,7 +75,15 @@ class Settings(BaseSettings):
     TRUST_FORWARDED_FOR: bool = False
 
     # AI image reading: uploads allowed per user per window (each one spends a Gemini call).
-    # AI-written and sample questions wait as drafts until a teacher approves them in the curriculum editor.
+    # At startup, add the sample questions (app/data/sample_questions) of the offered classes that the question bank
+    # does not have yet.
+    LOAD_SAMPLE_QUESTIONS: bool = True
+    # Every sample question's answer key was confirmed by a separate checker who solved it without seeing the key,
+    # so at startup the offered classes' sample questions are approved: new ones, and ones still waiting as drafts.
+    # A question a teacher held back stays held back. Set to false to keep them as drafts for a teacher to approve.
+    APPROVE_SAMPLE_QUESTIONS: bool = True
+    # AI-written questions (and sample questions, with APPROVE_SAMPLE_QUESTIONS=false) wait as drafts until a teacher
+    # approves them in the curriculum editor.
     # Set to false to use questions that passed the automatic answer double-check straight away.
     AI_QUESTIONS_REQUIRE_REVIEW: bool = True
     # Every test gets its own new questions, written by Gemini when the student starts it. Each one must pass the
@@ -139,6 +151,10 @@ class Settings(BaseSettings):
         return self.ENVIRONMENT.lower() in ("production", "prod")
 
     @property
+    def offered_classes(self) -> Tuple[int, ...]:
+        return tuple(sorted({int(c) for c in self.OFFERED_CLASSES.split(",") if c.strip()}))
+
+    @property
     def cors_origin_list(self) -> List[str]:
         return [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip() and o.strip() != "*"]
 
@@ -151,6 +167,9 @@ if not settings.JWT_SECRET:
     # Development only: tokens become invalid whenever the server restarts.
     settings.JWT_SECRET = secrets.token_urlsafe(48)
     logger.warning("JWT_SECRET not set; using a random per-process secret (development only).")
+
+if not settings.offered_classes:
+    raise RuntimeError("OFFERED_CLASSES must name at least one class, for example 6,7")
 
 if settings.is_production and settings.SEED_DEMO_DATA:
     logger.warning("SEED_DEMO_DATA is enabled in production; demo accounts will be created.")

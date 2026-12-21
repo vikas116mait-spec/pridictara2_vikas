@@ -280,6 +280,10 @@ def generate_diagnostic_questions(
         if not fits:
             return None
         fits = [q for q in fits if q.concept_id == planned] or fits
+        # Concepts take turns: a concept gets another question only when none has fewer, so the slot's category
+        # never leaves a concept with a single answer (which proves nothing) while another gets a third.
+        fewest = min(given.get(q.concept_id, 0) for q in fits)
+        fits = [q for q in fits if given.get(q.concept_id, 0) == fewest]
         if category == "basic_understanding":
             pick = next((q for q in fits if q.category == category), None) or next(
                 (q for q in fits if q.difficulty == "easy"), fits[0])

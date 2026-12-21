@@ -3,7 +3,22 @@ from typing import Any, Dict, List, Literal, Optional
 
 from pydantic import BaseModel, EmailStr, Field, field_validator, model_validator
 
+from app.core.config import settings
+
 RoleLiteral = Literal["STUDENT", "TEACHER", "PARENT", "ADMIN"]
+
+
+def offered_classes_text() -> str:
+    """"Class 6 or Class 7" for the classes in OFFERED_CLASSES."""
+    names = [f"Class {c}" for c in settings.offered_classes]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+
+
+def offered_class(value: Optional[int]) -> Optional[int]:
+    """Only a class the app offers (OFFERED_CLASSES) can be picked."""
+    if value is not None and value not in settings.offered_classes:
+        raise ValueError(f"Choose {offered_classes_text()}.")
+    return value
 
 
 def _strong_password(value: str) -> str:
@@ -305,7 +320,7 @@ class RegisterRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     # Legacy: ignored. Self-registration always creates a STUDENT account.
     role: Optional[str] = None
-    grade_level: Optional[int] = Field(default=6, ge=1, le=12)
+    grade_level: Optional[int] = 6
     # Legacy: ignored. A school is joined only with its code (anyone could guess or copy a school id).
     school_id: Optional[str] = Field(default=None, max_length=64)
     school_code: Optional[str] = Field(default=None, max_length=64)
@@ -315,6 +330,7 @@ class RegisterRequest(BaseModel):
 
     _pw = field_validator("password")(_strong_password)
     _name = field_validator("full_name")(_clean_name)
+    _class = field_validator("grade_level")(offered_class)
 
 
 class UserResponse(BaseModel):
@@ -333,10 +349,12 @@ class ProfileUpdateRequest(BaseModel):
     # Legacy: ignored unless the caller is an ADMIN editing another user.
     user_id: Optional[str] = Field(default=None, max_length=64)
     full_name: Optional[str] = Field(default=None, max_length=255)
-    grade_level: Optional[int] = Field(default=None, ge=1, le=12)
+    grade_level: Optional[int] = None
     subject: Optional[str] = Field(default=None, max_length=100)
     target_goal: Optional[str] = Field(default=None, max_length=255)
     role: Optional[str] = None  # ignored; use the role endpoint
+
+    _class = field_validator("grade_level")(offered_class)
 
 
 class RoleUpdateRequest(BaseModel):
@@ -353,11 +371,12 @@ class AdminUserCreateRequest(BaseModel):
     full_name: str = Field(min_length=1, max_length=255)
     password: str = Field(min_length=8, max_length=128)
     role: RoleLiteral = "STUDENT"
-    grade_level: Optional[int] = Field(default=6, ge=1, le=12)
+    grade_level: Optional[int] = 6
     section: Optional[str] = Field(default="A", max_length=255)
 
     _pw = field_validator("password")(_strong_password)
     _name = field_validator("full_name")(_clean_name)
+    _class = field_validator("grade_level")(offered_class)
 
     @field_validator("role", mode="before")
     @classmethod
@@ -510,8 +529,10 @@ class ChapterCreateRequest(BaseModel):
     prefix: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9]+$")
     domain: str = Field(max_length=100)
     pages: Optional[int] = 20
-    class_level: int = Field(default=6, ge=1, le=12)
+    class_level: int = 6
     subject: str = Field(default="Mathematics", max_length=100)
+
+    _class = field_validator("class_level")(offered_class)
 
 
 class EdgeCreateRequest(BaseModel):

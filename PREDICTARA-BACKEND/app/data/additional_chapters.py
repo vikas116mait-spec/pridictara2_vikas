@@ -21,6 +21,7 @@ ADDITIONAL_CHAPTERS = [
     {"id": "CH10_ALG7", "number": 10, "name": "Algebraic Expressions" + OLD_BOOK, "old_name": "Algebraic Expressions", "prefix": "ALG7", "domain": "Algebraic Expressions", "pages": 22, "class_level": 7, "subject": "Mathematics"},
     {"id": "CH11_EXP7", "number": 11, "name": "Exponents and Powers" + OLD_BOOK, "old_name": "Exponents and Powers", "prefix": "EXP7", "domain": "Number Theory & Powers", "pages": 18, "class_level": 7, "subject": "Mathematics"},
     {"id": "CH12_SYM7", "number": 12, "name": "Symmetry" + OLD_BOOK, "old_name": "Symmetry", "prefix": "SYM7", "domain": "Transformational Geometry", "pages": 16, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH13_VSS7", "number": 13, "name": "Visualising Solid Shapes" + OLD_BOOK, "prefix": "VSS7", "domain": "Geometry & Spatial Reasoning", "pages": 18, "class_level": 7, "subject": "Mathematics"},
     # Grade 8 Mathematics
     {"id": "CH01_RAT8", "number": 1, "name": "Rational Numbers", "prefix": "RAT8", "domain": "Number Systems", "pages": 20, "class_level": 8, "subject": "Mathematics"},
     {"id": "CH02_LEQ8", "number": 2, "name": "Linear Equations in One Variable", "prefix": "LEQ8", "domain": "Algebra", "pages": 22, "class_level": 8, "subject": "Mathematics"},

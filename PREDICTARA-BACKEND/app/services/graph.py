@@ -3,8 +3,10 @@
 import re
 from typing import Dict, Iterable, List, Optional, Set, Tuple
 
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import iso
 from app.data.seed_data import CONCEPTS_DB
 from app.models.db_models import ChapterDB, CurriculumRecordDB
@@ -13,6 +15,22 @@ from app.models.db_models import ChapterDB, CurriculumRecordDB
 def chapter_order():
     """Chapter sort order: by grade, then the current book before any "(old book)" chapters, then number."""
     return (ChapterDB.class_level, ChapterDB.name.like("%(old book)"), ChapterDB.number)
+
+
+def level_offered(class_level: Optional[int]) -> bool:
+    """Whether a chapter or topic of this class is offered (OFFERED_CLASSES); other classes stay hidden."""
+    return (class_level or 6) in settings.offered_classes
+
+
+def offered_levels(column):
+    """SQL condition: the class level in this column is offered (a missing level counts as 6, as above)."""
+    cond = column.in_(settings.offered_classes)
+    return or_(cond, column.is_(None)) if 6 in settings.offered_classes else cond
+
+
+def offered_chapters():
+    """SQL condition for chapters of the offered classes."""
+    return offered_levels(ChapterDB.class_level)
 
 
 # Edge relations where the source must be learned before the target.

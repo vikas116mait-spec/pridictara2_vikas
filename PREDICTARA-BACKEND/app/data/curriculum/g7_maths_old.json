@@ -2948,6 +2948,223 @@
    "source_or_target": "SYM7-05",
    "relation": "provisional_mastery",
    "description": "Provisional mastery when the learner classifies 3 of 4 figures correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "VSS7-01",
+   "name": "Plane figures, solid shapes, faces, edges and vertices",
+   "description": "Tell 2-D plane figures from 3-D solid shapes and count the faces, edges and vertices of cubes, cuboids, prisms, pyramids, cylinders, cones and spheres.",
+   "domain": "Geometry & Spatial Reasoning"
+  },
+  {
+   "record_type": "concept",
+   "id": "VSS7-02",
+   "name": "Nets for building solid shapes",
+   "description": "Recognise which flat patterns (nets) fold up into a cube, cuboid, cylinder, cone, prism or pyramid, and which do not.",
+   "domain": "Geometry & Spatial Reasoning"
+  },
+  {
+   "record_type": "concept",
+   "id": "VSS7-03",
+   "name": "Oblique and isometric sketches of solids",
+   "description": "Draw and read oblique sketches and isometric sketches of cubes and cuboids on squared and isometric dot paper, keeping measurements true in isometric sketches.",
+   "domain": "Geometry & Spatial Reasoning"
+  },
+  {
+   "record_type": "concept",
+   "id": "VSS7-04",
+   "name": "Slicing solids and their shadows",
+   "description": "Predict the 2-D shape of a cross-section when a solid is cut, and the shape of the shadow a solid casts from different directions.",
+   "domain": "Geometry & Spatial Reasoning"
+  },
+  {
+   "record_type": "concept",
+   "id": "VSS7-05",
+   "name": "Front, side and top views of solids",
+   "description": "Match a solid or an arrangement of cubes with its views from the front, the side and the top, and count cubes from such views.",
+   "domain": "Geometry & Spatial Reasoning"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-01__VSS7-02",
+   "name": "VSS7-01__VSS7-02",
+   "source_or_target": "VSS7-01 -> VSS7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-01__VSS7-03",
+   "name": "VSS7-01__VSS7-03",
+   "source_or_target": "VSS7-01 -> VSS7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-02__VSS7-03",
+   "name": "VSS7-02__VSS7-03",
+   "source_or_target": "VSS7-02 -> VSS7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-01__VSS7-04",
+   "name": "VSS7-01__VSS7-04",
+   "source_or_target": "VSS7-01 -> VSS7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-03__VSS7-05",
+   "name": "VSS7-03__VSS7-05",
+   "source_or_target": "VSS7-03 -> VSS7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "VSS7-04__VSS7-05",
+   "name": "VSS7-04__VSS7-05",
+   "source_or_target": "VSS7-04 -> VSS7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-VSS7-01",
+   "name": "Counts only the edges or vertices that can be seen.",
+   "description": "Counts the faces, edges or vertices visible in a drawing and forgets the hidden ones at the back.",
+   "source_or_target": "VSS7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a cube has 3 faces or 9 edges after looking at a drawing of it.",
+   "intervention_or_followup": "Hold a real box, mark each face, edge and corner with chalk as you count it, and turn the box to find the hidden ones."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-VSS7-02",
+   "name": "Thinks any six joined squares fold into a cube.",
+   "description": "Believes that any arrangement of six squares is a net of a cube, without checking that the faces do not overlap.",
+   "source_or_target": "VSS7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Picks a row of four squares with two squares on the same side as a net of a cube.",
+   "intervention_or_followup": "Cut out the pattern, fold it, and see whether two squares land on the same face."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-VSS7-03",
+   "name": "Treats an oblique sketch as true to size.",
+   "description": "Measures lengths on an oblique sketch as if they were the real lengths, or draws an isometric sketch with lengths changed.",
+   "source_or_target": "VSS7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the receding edge of a cube in an oblique sketch is shorter, so the solid is not a cube.",
+   "intervention_or_followup": "Compare an oblique sketch and an isometric sketch of the same cube; measure the edges along the dots in the isometric one."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-VSS7-04",
+   "name": "Thinks every slice of a solid has the shape of its base.",
+   "description": "Believes a solid always gives the same cross-section whichever way it is cut, and the same shadow from every side.",
+   "source_or_target": "VSS7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a vertical cut through a cone from its tip gives a circle.",
+   "intervention_or_followup": "Cut clay or vegetable models (a potato cube, a carrot cone) in different directions and draw each cut face."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-VSS7-05",
+   "name": "Mixes up the top view with the front view.",
+   "description": "Draws the view from the front when asked for the view from the top, or counts only the cubes that can be seen.",
+   "source_or_target": "VSS7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Draws a row of three squares as the top view of a stack of three cubes standing one on another.",
+   "intervention_or_followup": "Build the arrangement with real cubes, look at it from straight above, the front and the side, and draw each view."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-VSS7-01",
+   "name": "VSS7-01",
+   "source_or_target": "VSS7-01",
+   "relation": "supports_recovery",
+   "description": "Use real boxes, dice, balls, cans and ice-cream cones; count faces, edges and vertices on each and record them in a table.",
+   "evidence_or_trigger": "Counts the faces, edges and vertices of a solid correctly, hidden ones included.",
+   "intervention_or_followup": "Use real boxes, dice, balls, cans and ice-cream cones; count faces, edges and vertices on each and record them in a table."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-VSS7-02",
+   "name": "VSS7-02",
+   "source_or_target": "VSS7-02",
+   "relation": "supports_recovery",
+   "description": "Open out empty cartons along their edges to see their nets, then cut and fold paper nets to test which patterns make a closed solid.",
+   "evidence_or_trigger": "Says correctly whether a pattern is a net of a given solid.",
+   "intervention_or_followup": "Open out empty cartons along their edges to see their nets, then cut and fold paper nets to test which patterns make a closed solid."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-VSS7-03",
+   "name": "VSS7-03",
+   "source_or_target": "VSS7-03",
+   "relation": "supports_recovery",
+   "description": "Copy cubes and cuboids on squared paper (oblique) and on isometric dot paper (isometric), counting dots for each true length.",
+   "evidence_or_trigger": "Draws an isometric sketch with correct lengths and reads lengths from one.",
+   "intervention_or_followup": "Copy cubes and cuboids on squared paper (oblique) and on isometric dot paper (isometric), counting dots for each true length."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-VSS7-04",
+   "name": "VSS7-04",
+   "source_or_target": "VSS7-04",
+   "relation": "supports_recovery",
+   "description": "Cut clay or vegetable solids in different directions and trace each cut face; hold solids in front of a torch and draw the shadows.",
+   "evidence_or_trigger": "Names the cross-section or shadow of a solid for a given cut or light direction.",
+   "intervention_or_followup": "Cut clay or vegetable solids in different directions and trace each cut face; hold solids in front of a torch and draw the shadows."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-VSS7-05",
+   "name": "VSS7-05",
+   "source_or_target": "VSS7-05",
+   "relation": "supports_recovery",
+   "description": "Build shapes with unit cubes, then draw the front, side and top views on squared paper; swap drawings and rebuild each other's shapes.",
+   "evidence_or_trigger": "Matches an arrangement of cubes with its three views and counts the cubes used.",
+   "intervention_or_followup": "Build shapes with unit cubes, then draw the front, side and top views on squared paper; swap drawings and rebuild each other's shapes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-VSS7-01",
+   "name": "VSS7-01",
+   "source_or_target": "VSS7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner counts the faces, edges and vertices correctly for 3 of 4 solids."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-VSS7-02",
+   "name": "VSS7-02",
+   "source_or_target": "VSS7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner says correctly for 3 of 4 patterns whether they fold into the named solid."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-VSS7-03",
+   "name": "VSS7-03",
+   "source_or_target": "VSS7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads or draws 3 of 4 oblique and isometric sketches correctly."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-VSS7-04",
+   "name": "VSS7-04",
+   "source_or_target": "VSS7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the cross-section or shadow correctly in 3 of 4 cases."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-VSS7-05",
+   "name": "VSS7-05",
+   "source_or_target": "VSS7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner matches 3 of 4 arrangements with their front, side and top views."
   }
  ]
 }
