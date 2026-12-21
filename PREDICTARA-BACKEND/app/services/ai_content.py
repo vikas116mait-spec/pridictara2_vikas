@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.models.schemas import ErrorCategory, Question, QuestionOption
-from app.services.answer_check import equivalent_options_problem
+from app.services.answer_check import equivalent_options_problem, numeric_value
 from app.services.gemini_service import gemini_service
 
 logger = logging.getLogger("predictara.ai_content")
@@ -316,6 +316,12 @@ FRESH_WRITE_TIMEOUT = 44
 FRESH_CHECK_TIMEOUT = 13
 
 _QUESTION_PROPS = QUESTIONS_SCHEMA["properties"]["questions"]["items"]["properties"]
+_OPTION_SCHEMA = {
+    **_QUESTION_PROPS["options"]["items"],
+    "propertyOrdering": ["text", "is_correct", "mistake_type", "why"],
+}
+# The fields come in this order on purpose: the model writes the question, solves it ("working"), commits to the
+# answer, and only then writes the options. Solving before writing the options is what keeps the key right.
 FRESH_SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -325,51 +331,118 @@ FRESH_SCHEMA = {
                 "type": "OBJECT",
                 "properties": {
                     "slot": {"type": "INTEGER"},
-                    **{k: _QUESTION_PROPS[k] for k in ("prompt", "options", "solution_steps")},
+                    "prompt": {"type": "STRING"},
+                    "working": {"type": "STRING"},
+                    "answer": {"type": "STRING"},
+                    "options": {"type": "ARRAY", "items": _OPTION_SCHEMA},
+                    "solution_steps": {"type": "ARRAY", "items": {"type": "STRING"}},
                 },
-                "required": ["slot", "prompt", "options", "solution_steps"],
+                "required": ["slot", "prompt", "working", "answer", "options", "solution_steps"],
+                "propertyOrdering": ["slot", "prompt", "working", "answer", "options", "solution_steps"],
             },
         }
     },
     "required": ["questions"],
 }
 
+# What each kind of question and each difficulty means, in words the model can act on.
+KIND_MEANING = {
+    "prerequisite_understanding": "checks an earlier idea this topic depends on, in one or two steps",
+    "basic_understanding": "recognise or recall a fact, word or rule, or do a one-step calculation",
+    "concept_application": "use the idea to solve a 2-3 step problem, often a short real-life situation",
+    "conceptual_reasoning": "show understanding of why: compare, decide which statement is true, or spot the mistake in a worked step",
+    "higher_order_thinking": "an unfamiliar situation that needs several steps or two ideas combined",
+}
+DIFFICULTY_MEANING = {
+    "easy": "one step, small friendly numbers, about 1 minute",
+    "medium": "two steps, about 2 minutes",
+    "hard": "three or more steps or a trap a careless student falls into, about 2-3 minutes",
+    "advanced": "the hardest question in the set: multi-step and unfamiliar, still solvable without a calculator",
+}
+
 _SETTINGS = (
     "a village market", "a school sports day", "a train journey", "a kitchen", "a farm", "a cricket match",
     "a library", "a festival", "a craft workshop", "a water tank", "a garden", "a bus depot", "a science fair",
-    "a tailoring shop", "a picnic", "a building site",
+    "a tailoring shop", "a picnic", "a building site", "a post office", "a rangoli competition", "a bakery",
+    "a bicycle repair shop",
 )
+
+
+def _number_seeds(rng: random.Random) -> str:
+    """A few random numbers the questions are built around, so no two students get the same numbers."""
+    a, b, c = rng.randint(12, 98), rng.randint(105, 990), rng.randint(1005, 9800)
+    den = rng.choice([5, 6, 7, 8, 9, 11, 12, 15])
+    return f"{a}, {b}, {c} and {rng.randint(1, den - 1)}/{den}"
+
+
+def build_test_prompt(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str],
+                      rng: Optional[random.Random] = None) -> str:
+    """
+    The prompt for one batch of a student's test. Each slot is {concept, category, difficulty} plus, optionally,
+    misconceptions (known mistakes for the concept) and student_note (how this student did on it before).
+    """
+    rng = rng or random.Random()
+    lines = []
+    for n, s in slots:
+        c = s["concept"]
+        lines.append(f"Slot {n}: topic \"{_clean(c['name'], 120)}\"")
+        if _clean(c.get("description"), 250):
+            lines.append(f"  the student should be able to: {_clean(c.get('description'), 250)}")
+        lines.append(f"  kind: {s['category']} ({KIND_MEANING.get(s['category'], 'a question on the topic')})")
+        lines.append(f"  difficulty: {s['difficulty']} ({DIFFICULTY_MEANING.get(s['difficulty'], '')})")
+        mistakes = [_clean(m, 160) for m in (s.get("misconceptions") or []) if _clean(m, 160)][:2]
+        if mistakes:
+            lines.append(f"  common mistakes on this topic: {'; '.join(mistakes)}")
+        if s.get("student_note"):
+            lines.append(f"  this student: {_clean(s['student_note'], 160)}")
+    used = "\n".join(f"- {_clean(p, 110)}" for p in avoid[:30]) or "- (none)"
+    return (
+        f"You are an experienced Class {grade} {subject} teacher in India writing a short diagnostic check for one "
+        "student, following the NCERT syllabus. The check must show exactly which ideas the student understands, so "
+        "every question tests one idea clearly and every wrong option reveals one specific mistake.\n\n"
+        "Write exactly one multiple-choice question for each slot below, and return it with its slot number.\n\n"
+        "SLOTS\n" + "\n".join(lines) + "\n\n"
+        "HOW TO WRITE EACH QUESTION (in this order)\n"
+        f"1. prompt: complete on its own, 1-3 short sentences a Class {grade} student reads easily, with concrete "
+        "numbers, objects or situations. Never ask about study habits, opinions or which method someone prefers.\n"
+        "2. working: solve your own question in at most 2 short lines, then check the result a second way.\n"
+        "3. answer: the final answer, written exactly as it will appear in the correct option.\n"
+        "4. options: exactly 4, exactly one correct, and its text is the same as answer. Each wrong option is what a "
+        "student gets from one specific, believable mistake (use the topic's common mistakes when they fit); name "
+        "the mistake in why (at most 15 words) and set mistake_type. For the correct option, why says in at most 15 "
+        "words why it is right. A wrong "
+        "option must be truly wrong: never an equal value in another form (1/2, 2/4, 0.5 and 50% are the same "
+        "answer) and never a second answer a teacher could defend.\n"
+        "5. solution_steps: 2-3 steps of at most 15 words each that a student can follow to the answer.\n\n"
+        "RULES\n"
+        "- The four options look alike in length, form and units, so the answer cannot be spotted by its look. No "
+        "'all of the above', 'none of the above' or 'both A and B'.\n"
+        "- Plain text only: fractions as 3/4, powers as 2^3, no LaTeX, and nothing that needs a picture, diagram or "
+        "table to answer.\n"
+        "- Use Indian names, rupees and metric units where a story helps.\n"
+        f"- Make this set unique to this student: where numbers fit the topic, build them around {_number_seeds(rng)}; "
+        f"where a story helps, use settings such as {', '.join(rng.sample(_SETTINGS, 4))}.\n"
+        "- Do not reuse or lightly reword any of these recent questions:\n" + used
+    )
+
+
+def _answer_matches(answer: str, correct_text: str) -> bool:
+    """Whether the model's own answer is the option it marked correct (same text, or the same number)."""
+    if _same_key(answer) == _same_key(correct_text):
+        return True
+    a, b = numeric_value(answer), numeric_value(correct_text)
+    if a is not None and b is not None:
+        return a[0] == b[0]  # the value decides; "Rs 450" and "450 rupees" are the same answer
+    # Words: accept when one contains the other ("Tuesday" and "It will be Tuesday").
+    x, y = _norm(answer), _norm(correct_text)
+    return bool(x) and bool(y) and (x in y or y in x)
 
 
 def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
     """Writes and checks one batch. Only questions the blind check agrees with are returned."""
     wanted = dict(slots)
-    plan = "\n".join(
-        f"Slot {n}: concept \"{_clean(s['concept']['name'], 120)}\" ({_clean(s['concept'].get('description'), 250)}); "
-        f"kind {s['category']}; difficulty {s['difficulty']}"
-        for n, s in slots
-    )
-    used = "\n".join(f"- {_clean(p, 140)}" for p in avoid[:40]) or "- (none)"
-    prompt = (
-        f"You write assessment questions for Class {grade} {subject} students following the Indian NCERT syllabus.\n"
-        "Write exactly one new multiple-choice question for each slot below and return its slot number.\n"
-        f"{plan}\n\n"
-        "Rules for every question:\n"
-        "- It tests the slot's concept with concrete numbers, objects or situations - never ask about study habits "
-        "or how to approach learning.\n"
-        "- Exactly 4 options and exactly one is correct. Re-work the answer yourself before writing the options.\n"
-        "- Each wrong option is the result of a specific, realistic student mistake; say which in 'why' and set "
-        "mistake_type. For the correct option 'why' explains briefly why it is right.\n"
-        "- All four options have similar length and form, so the answer cannot be guessed from its look.\n"
-        "- Plain text only: write fractions as 3/4, powers as x^2, no LaTeX, no images or diagrams, no "
-        "'all of the above' or 'none of the above'.\n"
-        "- Language a student of this class can read easily.\n"
-        "- solution_steps: 2-4 short steps that reach the answer.\n"
-        "This set is for one student and must differ from every other student's: choose unusual numbers, and where a "
-        f"story helps use settings such as {', '.join(random.sample(_SETTINGS, 4))}.\n"
-        "Do not repeat or lightly reword these questions, which were already used:\n" + used
-    )
-    parsed = _call("test_questions", prompt, FRESH_SCHEMA, max_tokens=9000, temperature=1.0, thinking=0,
+    prompt = build_test_prompt(slots, grade, subject, avoid)
+    parsed = _call("test_questions", prompt, FRESH_SCHEMA, max_tokens=10000, temperature=0.9, thinking=0,
                    timeout=FRESH_WRITE_TIMEOUT)
     seen = {_same_key(p) for p in avoid}
     items: Dict[int, Dict[str, Any]] = {}
@@ -378,6 +451,9 @@ def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: s
         n = raw.get("slot") if isinstance(raw, dict) else None
         if not item or n not in wanted or n in items or _same_key(item["prompt"]) in seen:
             continue
+        correct = next(o for o in item["options"] if o.get("is_correct") is True)
+        if raw.get("answer") and not _answer_matches(str(raw["answer"]), _clean(correct.get("text"), 300)):
+            continue  # its own working reached a different answer than the option it marked: the key is suspect
         seen.add(_same_key(item["prompt"]))
         random.shuffle(item["options"])
         items[n] = {**item, "use": "test", "category": wanted[n]["category"], "difficulty": wanted[n]["difficulty"]}
@@ -404,7 +480,8 @@ def _fresh_batch(slots: List[Tuple[int, Dict[str, Any]]], grade: int, subject: s
 
 def write_test(slots: List[Dict[str, Any]], grade: int, subject: str, avoid: List[str]) -> Dict[int, Question]:
     """
-    Writes one new question per slot ({concept, category, difficulty}). Returns {slot index: question}; slots that
+    Writes one new question per slot ({concept, category, difficulty}, optionally misconceptions and student_note).
+    Returns {slot index: question}; slots that
     could not be filled are missing and the caller uses saved questions for them. Never raises.
     """
     def run(batch: List[Tuple[int, Dict[str, Any]]]) -> Dict[int, Question]:

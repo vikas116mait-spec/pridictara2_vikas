@@ -11,7 +11,14 @@ from app.models.db_models import AssessmentSessionDB, CurriculumRecordDB, Diagno
 from app.models.schemas import Question
 from app.services.ai_content import write_test
 from app.services.gemini_service import gemini_service
-from app.services.graph import DEPENDENCY_RELATIONS, canonical_id, chapter_concepts, parse_edge, record_prefix
+from app.services.graph import (
+    DEPENDENCY_RELATIONS,
+    canonical_id,
+    chapter_concepts,
+    linked_records,
+    parse_edge,
+    record_prefix,
+)
 from app.services.question_bank import bank_questions, canonical
 
 BLUEPRINT_COUNTS = [
@@ -197,6 +204,18 @@ def _fresh_questions(
             given[c["id"]] = given.get(c["id"], 0) + 1
             last_hot = category == "higher_order_thinking" and i == count - 1
             plan.append({"concept": c, "category": category, "difficulty": "advanced" if last_hot else default_diff})
+    # Personal and specific: the graph's known misconceptions shape the wrong options, and the student's last
+    # result on each topic tells the writer where to probe.
+    ids = {s["concept"]["id"] for s in plan}
+    mistakes = {cid: [r.name or r.description for r in recs] for cid, recs in linked_records(db, ids, "misconception").items()}
+    status = _latest_statuses(db, user_id)
+    for s in plan:
+        cid = s["concept"]["id"]
+        s["misconceptions"] = mistakes.get(cid, [])
+        if status.get(cid) in ("weak", "developing"):
+            s["student_note"] = "found this topic hard last time: make the question show exactly which step goes wrong"
+        elif status.get(cid) == "mastered":
+            s["student_note"] = "got this topic right last time: check that the understanding holds in a new situation"
     avoid = _used_prompts(db, user_id, chapter_id, concept_id)
     db.commit()  # nothing is pending: this hands the connection back while Gemini writes
     return write_test(plan, grade, subject, avoid), {n: s["concept"]["id"] for n, s in enumerate(plan)}

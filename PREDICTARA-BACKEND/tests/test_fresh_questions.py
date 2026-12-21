@@ -22,7 +22,8 @@ _numbers = itertools.count(1000)
 @pytest.fixture
 def writer(monkeypatch):
     """Writes 'What is a x b?' for each requested slot; the checker really multiplies."""
-    state = {"calls": [], "prompts": [], "check": True, "write": True, "wrong_slots": set(), "repeat": None}
+    state = {"calls": [], "prompts": [], "check": True, "write": True, "wrong_slots": set(), "repeat": None,
+             "bad_answer_slots": set()}
     lock = threading.Lock()
 
     def generate(purpose, parts, **kwargs):
@@ -41,7 +42,9 @@ def writer(monkeypatch):
                 right, wrong = str(a * 7), str(a * 7 + 1)
                 if slot in state["wrong_slots"]:
                     right, wrong = wrong, right
-                out.append({"slot": slot, "prompt": prompt, "solution_steps": ["Multiply."], "options": [
+                answer = str(a * 7 + 3) if slot in state["bad_answer_slots"] else right
+                out.append({"slot": slot, "prompt": prompt, "working": f"{a} x 7 = {answer}", "answer": answer,
+                            "solution_steps": ["Multiply."], "options": [
                     {"text": right, "is_correct": True, "why": "Product."},
                     {"text": wrong, "is_correct": False, "why": "Slip."},
                     {"text": str(a * 7 + 10), "is_correct": False, "why": "Carry."},
@@ -87,7 +90,7 @@ def test_every_student_and_every_attempt_gets_different_questions(client, header
     assert len(set(prompts)) == 60
     assert writer["calls"].count("test_questions") == 6 and writer["calls"].count("test_check") == 6
     # The second student's request tells Gemini what the first one was asked.
-    later = [p for p in writer["prompts"] if p.startswith("You write")][2]
+    later = [p for p in writer["prompts"] if p.startswith("You are an experienced")][2]
     assert gens[0]["questions"][0]["prompt"] in later
 
 
@@ -137,3 +140,24 @@ def test_hourly_limit_and_off_switch(client, headers, writer, monkeypatch):
     assert _start(client, headers["student2"])["new_questions"] == 20
     monkeypatch.setattr(settings, "AI_FRESH_QUESTIONS", False)
     assert _start(client, headers["teacher"])["new_questions"] == 0
+
+
+def test_a_question_whose_own_working_disagrees_with_its_key_is_dropped(client, headers, writer):
+    """The writer solves its question first; if that answer isn't the option it marked correct, the key is suspect."""
+    writer["bad_answer_slots"] = {0, 1, 2}
+    gen = _start(client, headers["student"])
+    assert gen["new_questions"] == len(_new(gen)) == 17  # the three suspect slots fell back to saved questions
+
+
+def test_the_prompt_explains_each_slot_and_uses_known_mistakes(client, writer):
+    from app.services.ai_content import build_test_prompt
+
+    concept = {"id": "FRC-09", "name": "Equivalent fractions", "description": "find fractions equal to a given one"}
+    slot = {"concept": concept, "category": "conceptual_reasoning", "difficulty": "hard",
+            "misconceptions": ["Adds the same number to top and bottom"], "student_note": "found this topic hard last time"}
+    text = build_test_prompt([(0, slot)], 6, "Mathematics", ["What is 3 x 7?"])
+    assert 'Slot 0: topic "Equivalent fractions"' in text
+    assert "spot the mistake" in text and "three or more steps" in text  # kind and difficulty are spelled out
+    assert "Adds the same number to top and bottom" in text and "found this topic hard" in text
+    assert "What is 3 x 7?" in text  # recent questions are listed so they are not repeated
+    assert "2. working" in text and "3. answer" in text  # solve first, then write the options

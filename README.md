@@ -74,7 +74,7 @@ The important design decisions:
 - **Diagnosis is plain, deterministic Python.** Grading, mastery scoring, prerequisite tracing, risk and the
   recovery path need no AI and no API key. Gemini writes new questions for each test, the
   written reports and the tutor's replies, and reads photos of handwritten rough work; without a key the app
-  falls back to saved questions, templates and offline hints.
+  falls back to saved approved questions and offline hints.
 - **The curriculum is a graph, not a list.** Every concept knows what it depends on, which misconceptions
   are typical, and what intervention helps. The diagnosis and the recovery path are both read off that graph.
 - **A teacher stays in the loop.** Saved question content and written reports can be held until a teacher

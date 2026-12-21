@@ -121,6 +121,20 @@ database cache (no student names stored), daily quota counted in the database ac
 after repeated failures. `GET /api/v1/ai/usage` (admin) shows calls, cache hits, tokens and latency per feature
 and how many assessments today's remaining quota covers.
 
+### New questions for every test
+
+With `AI_FRESH_QUESTIONS=true` (the default) every test gets its own new questions, written by Gemini for that
+one student (`build_test_prompt` in `app/services/ai_content.py`). The prompt gives each slot of the 20-question
+blueprint its topic, what the kind of question and the difficulty mean, the topic's known misconceptions from the
+curriculum graph (so wrong options match real mistakes) and how this student did on that topic last time. It
+asks for different numbers and settings for each student and lists recently used questions so none repeat.
+
+The answer format makes the model write the question, solve it (`working`), commit to the `answer`, and only
+then write the options. A question is thrown away if its own answer is not the option it marked correct, if two
+options are the same value, or if a second, blind Gemini pass solves it differently. Slots that fail are filled
+from saved approved questions. Measured: about 31 seconds for 20 questions, 4 calls per test; in two real runs
+all 38 questions came through with correct answer keys.
+
 ## Database migrations
 
 Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
