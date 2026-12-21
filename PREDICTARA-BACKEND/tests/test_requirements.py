@@ -231,3 +231,19 @@ def test_module_effectiveness_and_intervention_outcome(client, headers):
                                       headers=headers["teacher"]).json() if i["concept_id"] == cid)
     # The outcome is measured from the next diagnostic without the teacher typing anything.
     assert mine["mastery_after_source"] == "measured" and mine["improvement"] > 0
+
+
+def test_a_topic_is_never_listed_as_its_own_prerequisite(client, monkeypatch):
+    """PAT-01 has no prerequisite in the graph: its basics are checked instead, but it is not its own prerequisite."""
+    from app.core.config import settings
+    from app.core.database import SessionLocal
+    from app.services.diagnostic_generator import generate_diagnostic_questions
+
+    monkeypatch.setattr(settings, "MIN_TOPIC_TEST_QUESTIONS", 1)  # the sample bank has only a few PAT-01 questions
+    db = SessionLocal()
+    try:
+        result = generate_diagnostic_questions(db, concept_id="PAT-01", grade=6, subject="Mathematics", mode="concept")
+    finally:
+        db.close()
+    assert result["resolved_concepts"] == ["PAT-01"]
+    assert "PAT-01" not in result["resolved_prerequisites"]

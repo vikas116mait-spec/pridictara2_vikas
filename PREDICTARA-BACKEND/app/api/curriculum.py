@@ -601,13 +601,17 @@ def _question_view(dq: QuestionDB, spec: Optional[CurriculumRecordDB]) -> dict:
 
 @router.get("/knowledge-graph/questions")
 def list_custom_questions(
-    concept_id: Optional[str] = Query(None), _: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    concept_id: Optional[str] = Query(None), chapter_id: Optional[str] = Query(None, max_length=64),
+    _: UserDB = Depends(require_staff), db: Session = Depends(get_db),
 ):
-    """Staff view of the database question bank (with answers and review status)."""
+    """Staff view of the database question bank (with answers and review status), for one concept or one chapter."""
     q = db.query(QuestionDB)
-    if concept_id:
-        q = q.filter(QuestionDB.concept_id == concept_id)
-    specs = question_specs(db, [concept_id] if concept_id else None)
+    concept_ids: Optional[List[str]] = [concept_id] if concept_id else None
+    if chapter_id and not concept_id:
+        concept_ids = [c.id for c in _chapter_concepts(db, _chapter_or_404(db, chapter_id))]
+    if concept_ids is not None:
+        q = q.filter(QuestionDB.concept_id.in_(concept_ids))
+    specs = question_specs(db, concept_ids)
     return [_question_view(dq, specs.get(dq.id)) for dq in q.order_by(QuestionDB.id).all()]
 
 

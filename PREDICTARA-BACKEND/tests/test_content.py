@@ -340,3 +340,13 @@ def test_teachers_cannot_save_a_question_with_two_right_answers(client, headers)
                         {"id": "c", "key": "C", "text": "4/3"}, {"id": "d", "key": "D", "text": "4/6"}]}
     r = client.post(f"{API}/knowledge-graph/question/create", json=body, headers=headers["teacher"])
     assert r.status_code == 422 and "same answer" in r.json()["detail"]
+
+
+def test_staff_can_list_a_whole_chapters_questions_for_review(client, headers):
+    r = client.get(f"{API}/knowledge-graph/questions", params={"chapter_id": "CH01_PAT"}, headers=headers["teacher"])
+    assert r.status_code == 200, r.text
+    questions = r.json()
+    assert questions and all(q["concept_id"].startswith("PAT-") for q in questions)
+    assert {"status", "options", "prompt"} <= set(questions[0])
+    assert client.get(f"{API}/knowledge-graph/questions", params={"chapter_id": "NOPE"}, headers=headers["teacher"]).status_code == 404
+    assert client.get(f"{API}/knowledge-graph/questions", params={"chapter_id": "CH01_PAT"}, headers=headers["student"]).status_code == 403

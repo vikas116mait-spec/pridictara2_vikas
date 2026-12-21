@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { Check, CircleCheck, FilePlus2, Flag, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, CircleCheck, FilePlus2, Flag, ListChecks, Pencil, Plus, Sparkles, Trash2, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Button, Card, CardHeader, Input, Modal, Pill, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
 import { del, post, put } from '../../lib/api'
 import { useApi } from '../../lib/hooks'
@@ -257,6 +257,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
   const [busy, setBusy] = useState<string | null>(null)
   const [note, setNote] = useState<{ tone: 'success' | 'error' | 'warning'; text: string } | null>(null)
   const stop = useRef(false)
+  const [reviewing, setReviewing] = useState(false)
   const reload = cov.reload
   useEffect(() => { if (version) reload() }, [version, reload])
   useEffect(() => { setNote(null); return () => { stop.current = true } }, [chapterId])
@@ -335,7 +336,12 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
             {waiting > 0 && ` ${waiting} question${waiting === 1 ? ' is' : 's are'} waiting for your review and not used yet.`}
           </p>
         </div>
-        {drafts > 0 && <Button size="sm" variant="secondary" icon={Check} disabled={!!busy} onClick={approveAll}>Approve all {drafts} drafts</Button>}
+        {drafts > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" icon={ListChecks} disabled={!!busy} onClick={() => setReviewing(true)}>Review {drafts} draft{drafts === 1 ? '' : 's'} one by one</Button>
+            <Button size="sm" variant="secondary" icon={Check} disabled={!!busy} onClick={approveAll}>Approve all</Button>
+          </div>
+        )}
         {c.ai_available ? (
           <div className="flex flex-wrap gap-2">
             {c.concepts.length < 4 && <Button size="sm" variant="secondary" icon={Sparkles} disabled={!!busy} onClick={draftConcepts}>Draft concepts with AI</Button>}
@@ -350,6 +356,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
         </div>
       )}
       {note && <div className="mt-3"><Alert tone={note.tone}>{note.text}</Alert></div>}
+      {reviewing && <DraftReview chapterId={chapterId} concepts={c.concepts} onClose={() => { setReviewing(false); cov.reload(); onChanged() }} />}
       {c.ai_available && (empty.length > 0 || c.concepts.length < 4) && !busy && (
         <p className="mt-3 text-xs text-[var(--text-secondary)]">
           AI drafts are checked by a second AI pass that solves each question without seeing the answer; mismatches are thrown away.
@@ -358,6 +365,142 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
         </p>
       )}
     </Card>
+  )
+}
+
+// -------------------------------------------------------------
+// Review a chapter's draft questions one at a time
+// -------------------------------------------------------------
+type Decision = 'approved' | 'held' | 'skipped'
+
+function DraftReview({ chapterId, concepts, onClose }: { chapterId: string; concepts: ConceptRef[]; onClose: () => void }) {
+  const list = useApi<BankQuestion[]>(`/knowledge-graph/questions?chapter_id=${encodeURIComponent(chapterId)}`)
+  // The list is loaded once and not reloaded while reviewing, so the queue stays put as questions are approved.
+  const queue = useMemo(() => (list.data ? list.data.filter((q) => q.status === 'draft') : null), [list.data])
+  const [i, setI] = useState(0)
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({})
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [editing, setEditing] = useState(false)
+
+  const q = queue?.[i]
+  const total = queue?.length ?? 0
+  const finished = queue !== null && i >= total
+  const conceptOf = (id: string) => concepts.find((c) => c.id === id)
+
+  async function decide(d: Decision) {
+    if (!q || busy) return
+    setError(null)
+    if (d !== 'skipped') {
+      setBusy(true)
+      try {
+        await post(`/knowledge-graph/question/${q.id}/status`, d === 'approved' ? { status: 'verified' } : { status: 'needs_revision', notes: 'Held back by a teacher during review.' })
+      } catch (e) {
+        setError(msg(e, 'Could not save'))
+        setBusy(false)
+        return
+      }
+      setBusy(false)
+    }
+    setDecisions((prev) => ({ ...prev, [q.id]: d }))
+    setI((n) => n + 1)
+  }
+
+  // Keyboard: A approve, H hold back, S or → skip, ← back. Ignored while editing or typing.
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => {
+      if (editing || e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement)?.closest('input,textarea,select')) return
+      const k = e.key.toLowerCase()
+      if (k === 'a') decide('approved')
+      else if (k === 'h') decide('held')
+      else if (k === 's' || k === 'arrowright') decide('skipped')
+      else if (k === 'arrowleft') setI((n) => Math.max(0, n - 1))
+      else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  })
+
+  const counts = Object.values(decisions).reduce((acc, d) => ({ ...acc, [d]: (acc[d] ?? 0) + 1 }), {} as Record<Decision, number>)
+  const concept = q ? conceptOf(q.concept_id) : undefined
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/40 p-4 backdrop-blur-sm" role="dialog" aria-modal aria-label="Review draft questions">
+      <Card className="flex max-h-[90vh] w-full max-w-2xl flex-col animate-pop">
+        <div className="flex items-center justify-between gap-3 border-b border-black/5 px-6 py-4 dark:border-white/10">
+          <div>
+            <h2 className="text-lg font-semibold">Review draft questions</h2>
+            <p className="text-xs text-[var(--text-secondary)]">{queue === null ? 'Loading…' : finished ? 'All done' : `${i + 1} of ${total}`}</p>
+          </div>
+          <Button size="sm" variant="ghost" icon={X} onClick={onClose} aria-label="Close review" />
+        </div>
+        {queue !== null && total > 0 && <div className="h-1 bg-black/[0.05] dark:bg-white/10"><div className="h-1 bg-brand-500 transition-all" style={{ width: `${Math.min(100, (i / total) * 100)}%` }} /></div>}
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          {list.loading && !list.data ? <Spinner /> : list.error ? <Alert tone="error">{list.error.message}</Alert> : total === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--text-secondary)]">No draft questions in this chapter.</p>
+          ) : finished ? (
+            <div className="py-6 text-center">
+              <CircleCheck className="mx-auto size-10 text-[var(--status-good)]" />
+              <p className="mt-3 text-lg font-semibold">Review finished</p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">{counts.approved ?? 0} approved · {counts.held ?? 0} held back · {counts.skipped ?? 0} skipped (still drafts)</p>
+            </div>
+          ) : q && (
+            <div>
+              <div className="mb-3 flex flex-wrap items-center gap-1.5">
+                <Pill>{concept?.name ?? q.concept_id}</Pill>
+                <Pill>{q.use === 'practice' ? 'Practice' : 'Test'}</Pill>
+                <Pill>{q.difficulty}</Pill>
+                {decisions[q.id] && <Pill>Already {decisions[q.id] === 'held' ? 'held back' : decisions[q.id]}</Pill>}
+              </div>
+              <p className="text-base font-medium leading-relaxed">{q.prompt}</p>
+              <ul className="mt-4 space-y-2">
+                {q.options.map((o) => (
+                  <li key={o.id} className={clsx('rounded-xl border p-3 text-sm', o.is_correct ? 'border-emerald-500/50 bg-emerald-50/70 dark:bg-emerald-500/10' : 'border-black/[0.06] dark:border-white/10')}>
+                    <p className="flex items-start gap-2">
+                      {o.is_correct ? <Check className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label="Correct answer" /> : <X className="mt-0.5 size-4 shrink-0 text-[var(--text-secondary)]" aria-label="Wrong answer" />}
+                      <span className={clsx(o.is_correct && 'font-medium')}>{o.text}</span>
+                    </p>
+                    {o.rationale && <p className="mt-1 pl-6 text-xs text-[var(--text-secondary)]">{o.rationale}</p>}
+                  </li>
+                ))}
+              </ul>
+              {q.solution_steps.length > 0 && (
+                <div className="mt-4 rounded-xl bg-black/[0.03] p-3 text-sm dark:bg-white/[0.04]">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">Solution</p>
+                  <ol className="mt-1 list-decimal space-y-0.5 pl-5">{q.solution_steps.map((st, j) => <li key={j}>{st}</li>)}</ol>
+                </div>
+              )}
+              <p className="mt-4 text-xs text-[var(--text-secondary)]">Check that exactly one answer is right and the question makes sense to a student.</p>
+            </div>
+          )}
+          {error && <div className="mt-3"><Alert tone="error">{error}</Alert></div>}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-black/5 px-6 py-4 dark:border-white/10">
+          {finished || total === 0 ? (
+            <><span />{<Button onClick={onClose}>Close</Button>}</>
+          ) : q ? (
+            <>
+              <div className="flex gap-1">
+                <Button size="sm" variant="ghost" icon={ArrowLeft} disabled={i === 0 || busy} onClick={() => setI(i - 1)} aria-label="Previous question" />
+                <Button size="sm" variant="ghost" icon={Pencil} disabled={busy || !concept} onClick={() => setEditing(true)}>Edit</Button>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => decide('skipped')}>Skip <ArrowRight className="size-3.5" /> <kbd className="ml-1 text-[10px] opacity-60">S</kbd></Button>
+                <Button size="sm" variant="secondary" icon={Flag} disabled={busy} onClick={() => decide('held')}>Hold back <kbd className="ml-1 text-[10px] opacity-60">H</kbd></Button>
+                <Button size="sm" icon={Check} loading={busy} onClick={() => decide('approved')}>Approve <kbd className="ml-1 text-[10px] opacity-70">A</kbd></Button>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </Card>
+      {editing && q && concept && (
+        <QuestionDialog concept={concept} chapterId={chapterId} question={q} onClose={() => setEditing(false)}
+          onSaved={() => { setEditing(false); setDecisions((prev) => ({ ...prev, [q.id]: 'approved' })); setI((n) => n + 1) }} />
+      )}
+    </div>
   )
 }
 

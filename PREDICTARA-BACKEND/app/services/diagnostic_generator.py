@@ -312,7 +312,8 @@ def generate_diagnostic_questions(
         # Only concepts that actually got a question: a concept with none in this test was not tested.
         "resolved_concepts": [c["id"] for c in target_concepts if c["id"] in covered],
         "chapter_concept_count": resolved["chapter_concept_count"],
-        "resolved_prerequisites": [c["id"] for c in prereq_concepts if c["id"] in covered],
+        # A topic with no prerequisite in the graph has its own basics checked instead; it is not its own prerequisite.
+        "resolved_prerequisites": [c["id"] for c in prereq_concepts if c["id"] in covered and c["id"] not in target_only],
         # Full Question objects (with answers). Callers must strip answers before sending to students.
         "questions": questions,
     }
