@@ -129,3 +129,48 @@ def test_session_quality_flags_mostly_very_fast_answers():
     assert cognitive_profile(ok)["session_quality"]["doubtful"] is False
     assert cognitive_profile(fast[:3] + ok)["session_quality"] == {
         "very_fast": 3, "timed": 11, "doubtful": False, "expected_from": "question"}
+
+
+def test_a_wrong_answer_too_fast_to_read_is_a_possible_guess_not_a_slip():
+    from app.models.schemas import ErrorCategory
+
+    quick = [_resp(q, False, seconds=2) for q in ("q2", "q3", "q4", "q5")]
+    out = _run(quick)
+    assert set(out.evidence_summary["error_distribution"]) == {ErrorCategory.IMPULSIVE_GUESS.value}
+    findings = out.evidence_summary["key_findings"]
+    assert findings and findings[0]["error_category"] == ErrorCategory.IMPULSIVE_GUESS.value
+    # Answers given with time to read keep the kind of mistake their option shows.
+    slow = _resp("q2", False, seconds=90)
+    assert slow.mistake_kind == slow.option.error_category
+
+
+def test_a_misconception_cannot_rest_on_very_quick_answers_alone():
+    raw = [{"finding": "Mixes up area and perimeter", "kind": "misconception", "questions": [5, 6]},
+           {"finding": "Rushes the last questions", "kind": "habit", "questions": [5, 6]}]
+    out = _clean_findings(raw, {5, 6}, frozenset({5, 6}))
+    assert [f["kind"] for f in out] == ["habit"]
+    assert len(_clean_findings(raw, {5, 6}, frozenset({5}))) == 2
+
+
+def test_the_student_is_judged_on_separate_measures():
+    from app.services.cognitive import cognitive_profile, measures
+
+    def item(seconds, difficulty, category, right, **kw):
+        return {"time_spent_seconds": seconds, "difficulty": difficulty, "category": category, "is_correct": right, **kw}
+
+    # Rushed through eight easy questions, but got the two answered with care right, including a hard one.
+    items = [item(3, "easy", "basic_understanding", False) for _ in range(8)]
+    items += [item(70, "hard", "concept_application", True), item(60, "medium", "basic_understanding", True)]
+    by_key = {m["key"]: m for m in measures(items)}
+    assert by_key["effort"]["value"] == 20 and by_key["effort"]["band"] == "low"
+    assert by_key["trying"]["value"] is None  # two careful answers are too few to say
+    assert by_key["consistency"]["band"] == "low"  # hard right while easy wrong: patchy or guessing
+    assert by_key["self_correction"]["value"] is None
+    profile = cognitive_profile(items)
+    assert profile["measures"] and profile["session_quality"]["doubtful"]
+
+    careful = [item(80, "easy", "basic_understanding", True) for _ in range(4)]
+    careful += [item(120, "hard", "conceptual_reasoning", False, unsure=True) for _ in range(3)]
+    by_key = {m["key"]: m for m in measures(careful)}
+    assert by_key["effort"]["value"] == 100 and by_key["consistency"]["value"] == 100
+    assert by_key["honesty"]["value"] == 100 and by_key["basics"]["band"] == "strong"

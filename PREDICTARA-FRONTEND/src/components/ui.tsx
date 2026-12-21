@@ -229,7 +229,7 @@ export function ProgressBar({ value, className, color = 'var(--series-1)', label
   )
 }
 
-type StatusKey = 'good' | 'warning' | 'serious' | 'critical' | 'neutral'
+export type StatusKey = 'good' | 'warning' | 'serious' | 'critical' | 'neutral'
 const STATUS_STYLE: Record<StatusKey, { color: string; icon: LucideIcon }> = {
   good: { color: 'var(--status-good)', icon: CheckCircle2 },
   warning: { color: 'var(--status-warning)', icon: CircleDot },

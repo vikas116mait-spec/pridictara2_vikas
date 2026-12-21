@@ -140,6 +140,15 @@ export interface GradedItem {
 
 export interface Tally { key: string; right: number; total: number }
 
+/** One thing the student is judged on, 0-100 (null = too few answers to say). See cognitive.measures on the server. */
+export interface Measure {
+  key: 'effort' | 'trying' | 'basics' | 'reasoning' | 'harder' | 'consistency' | 'self_correction' | 'honesty'
+  value: number | null
+  part: number
+  whole: number
+  band: 'strong' | 'okay' | 'low' | null
+}
+
 /** How the student learns, from one test (see the server's services/cognitive.py). */
 export interface CognitiveProfile {
   thinking: Tally[]
@@ -150,6 +159,7 @@ export interface CognitiveProfile {
   focus: { first_half: number | null; second_half: number | null; first_half_seconds: number | null; second_half_seconds: number | null } | null
   mistakes: Record<string, number>
   help: { on_own: number; with_hint: number; hints: number; unsure: number }
+  measures?: Measure[]
   session_quality?: { very_fast: number; timed: number; doubtful: boolean; expected_from: 'question' | 'difficulty' }
   foundations: { right: number; total: number } | null
   on_level: { right: number; total: number } | null
@@ -213,6 +223,7 @@ export interface FocusPlan {
 }
 
 export interface Report {
+  followups?: FollowupBrief[]
   graded_items?: GradedItem[]
   class_comparison?: ClassComparison | null
   coverage?: Coverage | null
@@ -463,4 +474,96 @@ export interface ContactSettings {
   whatsapp_number: string | null
   whatsapp_opt_in: boolean
   whatsapp_live: boolean
+}
+
+// ------------------------------------------------------------------------------------------------
+// Follow-ups on report findings (server: api/followups.py, services/activities.py)
+// ------------------------------------------------------------------------------------------------
+export type FollowupStatus = 'not_started' | 'in_progress' | 'waiting_week' | 'recheck_ready' | 'to_review' | 'closed'
+export type FollowupStageId = 'verify' | 'teach' | 'apply' | 'reflect' | 'recheck' | 'done'
+export type Rubric = Record<string, boolean>
+
+export interface StageScore { right: number; total: number; rubric: Rubric | null }
+
+export interface FollowupSummary {
+  verify: StageScore | null
+  apply: StageScore | null
+  recheck: StageScore | null
+  teach: { total: number; on_own: number; after_hint: number; second_try: number; after_solution: number } | null
+  teach_skipped: boolean
+  reflection: string | null
+  check_suggests: 'seen' | 'not_seen' | null
+  outcome: 'secure' | 'improving' | 'not_yet' | null
+  recheck_early: boolean
+}
+
+export interface FollowupBrief {
+  id: string
+  student_id: string
+  student_name: string | null
+  activity_id: string
+  title: string
+  concept_id: string | null
+  report_id: string | null
+  stage: FollowupStageId
+  status: FollowupStatus
+  recheck_due_at: string | null
+  verdict: 'confirmed' | 'revised' | 'dismissed' | null
+  verdict_note?: string | null
+  teacher_rubric?: Rubric | null
+  created_at: string | null
+  completed_at: string | null
+  reviewed_at: string | null
+  summary: FollowupSummary | null
+}
+
+export interface LoopItem {
+  id: string
+  kind: 'choice' | 'text'
+  prompt: string
+  options?: { id: string; text: string }[]
+  explain?: boolean
+  explain_prompt?: string | null
+  tries?: number
+  hint?: string | null
+  cue?: string | null
+  solution?: string | null
+  correct_option_id?: string | null
+  fails?: Record<string, string[]>
+  answer?: { tries?: string[]; correct?: boolean; help?: string | null; hint?: boolean; explanation?: string | null; text?: string | null }
+}
+
+export interface LoopStage {
+  id: Exclude<FollowupStageId, 'done'>
+  title: string
+  intro: string | null
+  reached: boolean
+  skipped: boolean
+  items: LoopItem[]
+  example: { title: string; figure: { length: number; breadth: number; unit: string } | null; steps: string[]; tip: string } | null
+}
+
+export interface FollowupDetail extends FollowupBrief {
+  is_student: boolean
+  loop: {
+    title: string
+    summary_text: string | null
+    stage: FollowupStageId
+    current_item_id: string | null
+    recheck_due_at: string | null
+    recheck_open: boolean
+    rubric: { id: string; label: string }[]
+    stages: LoopStage[]
+  } | null
+}
+
+export interface FollowupActivity { id: string; title: string; summary: string | null; applies_to: string[]; recheck_after_days: number }
+
+export interface FollowupQueue {
+  needs_check: { student_id: string; student_name: string | null; report_id: string; report_date: string | null; activity_id: string; title: string; concept_id: string; topics: { concept_id: string; concept_name: string | null; status: string; score: number | null }[] }[]
+  to_verdict: FollowupBrief[]
+  waiting: FollowupBrief[]
+  recheck_due: FollowupBrief[]
+  to_review: FollowupBrief[]
+  finished: FollowupBrief[]
 }

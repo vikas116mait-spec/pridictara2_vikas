@@ -9,6 +9,7 @@ from app.api import (
     classes,
     curriculum,
     family,
+    followups,
     imports,
     learning,
     messages,
@@ -19,5 +20,5 @@ from app.api import (
 )
 
 api_router = APIRouter()
-for module in (auth, assessment, adaptive, reports, moderator, curriculum, learning, teacher, analytics, tutor, ai, classes, messages, family, imports):
+for module in (auth, assessment, adaptive, reports, moderator, curriculum, learning, teacher, analytics, tutor, ai, classes, messages, family, imports, followups):
     api_router.include_router(module.router)

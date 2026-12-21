@@ -43,7 +43,8 @@ export function TutorProvider({ children, showLauncher = true, raised = false }:
   const endRef = useRef<HTMLDivElement>(null)
   const { pathname } = useLocation()
   // Tests have their own "Get a hint" link per question; the floating button would cover the answer buttons.
-  const inTest = pathname.startsWith('/test/')
+  // Follow-ups too: the check and the recheck are done alone, and the lesson has its own hints.
+  const inTest = pathname.startsWith('/test/') || pathname.startsWith('/followup/')
 
   // A new page is a new conversation: never carry one question's context (or chat) over to another.
   useEffect(() => {

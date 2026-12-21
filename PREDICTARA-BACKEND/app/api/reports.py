@@ -13,7 +13,7 @@ from app.models.db_models import (
     PracticeAttemptDB,
     UserDB,
 )
-from app.services.cognitive import cognitive_profile
+from app.services.cognitive import DEFAULT_SECONDS, cognitive_profile, is_rushed
 from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id, chapter_concepts
 from app.services.question_bank import UNSURE
@@ -74,7 +74,8 @@ def get_latest_student_report(
 
 
 @router.get("/report/{report_id}")
-def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db),
+                     language: str = Depends(request_language)):
     """A report by its id or by its attempt id."""
     report = (
         db.query(DiagnosticReportDB)
@@ -84,7 +85,7 @@ def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user),
     if not report or not report.student_id:
         raise HTTPException(status_code=404, detail="Report not found")
     ensure_can_view_student(db, viewer, report.student_id)
-    return _report_data(db, report, viewer)
+    return _report_data(db, report, viewer, language)
 
 
 @router.post("/report/{report_id}/focus-plan")
@@ -100,7 +101,7 @@ def report_focus_plan(report_id: str, cached_only: bool = False, viewer: UserDB 
     ensure_can_view_student(db, viewer, report.student_id)
     if viewer.id == report.student_id or viewer.role == "STUDENT":
         raise HTTPException(status_code=403, detail="The teaching plan is for teachers and parents.")
-    data = _report_data(db, report, viewer)
+    data = _report_data(db, report, viewer, language)
     if data.get("awaiting_review") and viewer.role not in ("TEACHER", "ADMIN"):
         raise HTTPException(status_code=409, detail="A teacher is still reviewing this report.")
     plan = focus_plan(data, language, generate=not cached_only)
@@ -112,7 +113,7 @@ def report_focus_plan(report_id: str, cached_only: bool = False, viewer: UserDB 
     return {"plan": for_viewer(plan, viewer.role), "available": True}
 
 
-def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB) -> dict:
+def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, language: str = "en") -> dict:
     """Everything a report page shows, for this viewer."""
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
@@ -128,6 +129,10 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB) -> dic
     data["chapter_id"] = attempt.selected_chapter_id if attempt else None
     # What the student said they find hard: for the student, their parents and their teachers.
     data["learning_difficulty_note"] = attempt.learning_difficulty_note if attempt else None
+    if viewer.id != report.student_id:
+        # The follow-ups started from this report: what happened after the finding (staff and parents).
+        from app.api.followups import followups_for_report
+        data["followups"] = followups_for_report(db, report, viewer, language)
     return data
 
 
@@ -201,7 +206,11 @@ def _graded_items(db: Session, attempt) -> list:
             "difficulty": q.get("difficulty"),
             "category": q.get("category"),
             "benchmark_seconds": q.get("benchmark_seconds"),
-            "mistake_type": None if ev.is_correct else chosen.get("error_category"),
+            # A wrong answer too fast to have read the question is a possible guess, whatever option it was.
+            "mistake_type": None if ev.is_correct else (
+                "IMPULSIVE_GUESS" if not unsure and is_rushed(ev.time_spent_seconds, q.get("benchmark_seconds")
+                                                              or DEFAULT_SECONDS.get(q.get("difficulty") or "", 110))
+                else chosen.get("error_category")),
             "unsure": unsure,
             "hint_used": help_used.get(ev.question_id) == "hint",
         })

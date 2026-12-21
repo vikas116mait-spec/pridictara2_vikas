@@ -15,6 +15,8 @@ const ClassesPage = lazy(() => import('./pages/teacher/Classes').then((m) => ({ 
 const ClassDetailPage = lazy(() => import('./pages/teacher/Classes').then((m) => ({ default: m.ClassDetailPage })))
 const PracticePage = lazy(() => import('./pages/PracticePage'))
 const ReportPage = lazy(() => import('./pages/ReportPage'))
+const FollowupPage = lazy(() => import('./pages/FollowupPage'))
+const FollowupsQueue = lazy(() => import('./pages/teacher/Followups'))
 const StartDiagnostic = lazy(() => import('./pages/StartDiagnostic'))
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'))
 const ClassAnalytics = lazy(() => import('./pages/teacher/ClassAnalytics'))
@@ -60,6 +62,8 @@ export default function App() {
           <Route path="/test/adaptive/:sessionId" element={<Protected roles={['STUDENT']}><AdaptiveTest /></Protected>} />
           <Route path="/practice" element={<Protected roles={['STUDENT']}><PracticePage /></Protected>} />
           <Route path="/report/:reportId" element={<ReportPage />} />
+          <Route path="/followup/:followupId" element={<FollowupPage />} />
+          <Route path="/teacher/followups" element={<Protected roles={STAFF}><FollowupsQueue /></Protected>} />
           <Route path="/students/:studentId" element={<StudentDashboard />} />
           <Route path="/parent" element={<Protected roles={['PARENT']}><ParentPage /></Protected>} />
           <Route path="/teacher" element={<Protected roles={STAFF}><ReviewQueue /></Protected>} />

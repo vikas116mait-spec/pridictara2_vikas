@@ -167,6 +167,15 @@ questions). Saved questions, topic names and server messages stay in English (th
   or more of the answers, the report suggests a short recheck before a long practice path.
 - `GET /report/{id}` includes `coverage` for chapter tests: how many of the chapter's topics were tested and which
   were not. A first test on a chapter takes every other topic, so it spans the whole chapter.
+- A wrong answer given in under a quarter of the expected time counts as a *possible guess* (`IMPULSIVE_GUESS`),
+  whatever option was picked: in the mistake counts, the topic's main error and the fallback finding. The AI is told
+  which answers were very quick, and a misconception finding that rests only on very quick answers is dropped.
+- `cognitive_profile.measures` judges the student on eight separate things, each 0-100 with the counts behind it
+  (`null` when there are too few answers): *effort* (answers with time to read), *trying* (right among those),
+  *basics*, *reasoning* (apply, reason, many-step), *harder* questions, *consistency* (easier right before harder;
+  low means patchy basics or guessing), *self_correction* (changed answers that ended right) and *honesty* (of the
+  questions not known, how many were marked "I'm not sure"). See app/services/cognitive.py. The teaching plan
+  receives them too.
 - Class 6 cross-chapter links that named the wrong topics are corrected in the graph file and, at startup, in
   existing databases (app/data/graph_fixes.py); links a teacher has edited are left alone.
 
@@ -182,6 +191,36 @@ share of classmates who scored lower) and per-concept averages, and only when at
 class average, with the first name only. The answer is held to a JSON schema; topics not in the report are dropped.
 It is cached per report and language for `GEMINI_REPORT_CACHE_DAYS`. With `cached_only=true` it never calls
 Gemini, so opening a report costs nothing. Parents get the summary, the topics, a strength and a home tip.
+
+## Follow-ups: check a finding, teach, recheck a week later
+
+When a report says, for example, that a student mixes up perimeter and area, a teacher can start a follow-up
+(app/api/followups.py, app/services/activities.py, content in app/data/activities/*.json, English and Hindi):
+
+1. **Check**: two short questions, no hints. All right → the lesson is skipped.
+2. **Learn**: a worked example with a drawing, then guided questions (a cue after a wrong try, the solution after
+   two; hints recorded as help).
+3. **Try alone**: one question and the student's reason. 4. **Think back**: a tip in their own words.
+5. **One week later**: one new question from a pool, no hints. The teacher can open it early (recorded as early).
+
+All questions are multiple choice and marked on the server. Each wrong option names the rubric checks it fails
+(right measure, right working, right unit), so the rubric fills itself in; the teacher can change it, record a
+verdict on the finding (confirmed, changed, not seen; "not seen" stops the loop) and close it. The outcome is
+*secure* (right a week later with every check met), *improving* or *not yet*.
+
+| Endpoint | Who | What |
+|---|---|---|
+| `GET /followups/activities?concept_id=` | staff | activities that can check a topic's finding |
+| `POST /followups` | staff | start one per student (`student_ids`, `activity_id`, optional `concept_id`, `report_id`); an open one is skipped |
+| `GET /followups/queue?class_id=` | staff | needs a check (latest report shows the finding, no follow-up since), to give a verdict, recheck open, to review, closed |
+| `GET /followups/{id}` | student, staff, parent | the loop; unanswered questions never carry their key; parents get the summary only |
+| `POST /followups/{id}/answer` | the student | `item_id`, `option_id` or `text`, `explanation`, `used_hint`; only the current question |
+| `POST /followups/{id}/review` | staff | `verdict`, `note` (staff only), `rubric`, `close` |
+| `POST /followups/{id}/unlock-recheck` | staff | open the recheck before the week is up |
+| `GET /followups/mine`, `GET /followups/student/{id}` | student / staff, parent | lists, newest first |
+
+`GET /report/{id}` lists the follow-ups started from that report (`followups`) for staff and parents. A new activity
+is a new JSON file in app/data/activities with the same shape; `applies_to` lists the topics it checks.
 
 ## Curriculum files and the learning profile
 
@@ -247,7 +286,8 @@ all 38 questions came through with correct answer keys.
 
 Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
 A database created by older versions of this app is detected and adopted automatically.
-Migrations `0006` (classes, members, assignments, messages, read markers, contact numbers) and `0007` (family codes) only add new tables. `0008` adds two nullable columns to `practice_attempts` (`try_number`, `help_level`).
+Migrations `0006` (classes, members, assignments, messages, read markers, contact numbers) and `0007` (family codes) only add new tables. `0008` adds two nullable columns to `practice_attempts` (`try_number`, `help_level`). `0009` adds the `followups`
+table only.
 
 ```bash
 alembic upgrade head                                   # apply manually

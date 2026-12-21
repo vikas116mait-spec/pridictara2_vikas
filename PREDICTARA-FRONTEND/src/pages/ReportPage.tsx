@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { CognitiveProfile } from '../components/CognitiveProfile'
 import { Findings, TeacherFocus } from '../components/TeacherFocus'
+import { ReportFollowups } from '../components/Followups'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
 import { resultHeadline, useConfetti } from '../lib/fun'
@@ -162,7 +163,9 @@ export default function ReportPage() {
         )}
       </Card>
 
-      {!isOwner && <TeacherFocus report={r} isStaff={isStaff} />}
+      {!isOwner && <TeacherFocus report={r} isStaff={isStaff} onChanged={reload} />}
+
+      {!isOwner && (r.followups?.length ?? 0) > 0 && <ReportFollowups items={r.followups!} />}
 
       {r.learning_difficulty_note && (
         <Card className="flex gap-3 p-5">

@@ -421,3 +421,33 @@ class FamilyCodeDB(Base):
     student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     code = Column(String(12), nullable=False, unique=True, index=True)
     created_at = Column(DateTime, default=utcnow)
+
+
+class FollowupDB(Base):
+    """
+    One student's follow-up on a report finding (see services/activities.py): check, teach, try alone, think back,
+    and a recheck a week later. The teacher records whether the check confirmed the finding and can change the rubric.
+    stage: verify | teach | apply | reflect | recheck | done. verdict: confirmed | revised | dismissed.
+    """
+
+    __tablename__ = "followups"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    student_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    teacher_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    activity_id = Column(String(60), nullable=False)
+    concept_id = Column(String(100), nullable=True)
+    report_id = Column(String(36), ForeignKey("diagnostic_reports.id", ondelete="SET NULL"), nullable=True, index=True)
+    stage = Column(String(20), nullable=False, default="verify")
+    answers = Column(JSON, nullable=False, default=dict)
+    teach_skipped = Column(Boolean, nullable=False, default=False)
+    recheck_item_id = Column(String(20), nullable=True)
+    recheck_due_at = Column(DateTime, nullable=True)
+    recheck_early = Column(Boolean, nullable=False, default=False)
+    teacher_rubric = Column(JSON, nullable=True)
+    verdict = Column(String(20), nullable=True)
+    verdict_note = Column(Text, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, default=utcnow)
+    updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
+    completed_at = Column(DateTime, nullable=True)

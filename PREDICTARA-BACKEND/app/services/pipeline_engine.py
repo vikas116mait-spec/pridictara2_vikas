@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 from app.data.seed_data import LEARNING_MODULES_DB
 from app.models.schemas import (
     ConceptMasteryScore,
+    ErrorCategory,
     GradedItem,
     ImpactEvaluation,
     LearningDeliveryModule,
@@ -14,6 +15,7 @@ from app.models.schemas import (
     RiskPrediction,
     WorkedExample,
 )
+from app.services.cognitive import is_rushed
 from app.services.gemini_service import gemini_service
 from app.services.graph import seed_alias_of
 from app.services.question_bank import UNSURE
@@ -40,6 +42,20 @@ class GradedResponse:
     @property
     def first_correct(self) -> bool:
         return self.first_option.is_correct if self.first_option else self.is_correct
+
+    @property
+    def rushed(self) -> bool:
+        """A wrong answer given too fast to have read the question: counted as a possible guess, not as a slip."""
+        return not self.is_correct and not self.unsure and is_rushed(self.time_spent_seconds, self.question.benchmark_seconds)
+
+    @property
+    def mistake_kind(self) -> Optional[ErrorCategory]:
+        """The kind of mistake this wrong answer shows: the chosen option's kind, unless it was rushed."""
+        if self.is_correct:
+            return None
+        if self.rushed:
+            return ErrorCategory.IMPULSIVE_GUESS
+        return self.option.error_category
 
 
 @dataclass
@@ -96,8 +112,8 @@ class IntelligencePipelineEngine:
         error_distribution: Dict[str, int] = {}
         for r in responses:
             by_concept.setdefault(r.question.concept_id, []).append(r)
-            if not r.is_correct and r.option.error_category:
-                cat = r.option.error_category.value
+            if r.mistake_kind:
+                cat = r.mistake_kind.value
                 error_distribution[cat] = error_distribution.get(cat, 0) + 1
 
         total = len(responses)
@@ -146,7 +162,7 @@ class IntelligencePipelineEngine:
             qids = [r.question.id for r in items]
             patterns = sorted(
                 {
-                    (r.option.error_category.value if r.option.error_category else "CONCEPTUAL_MISCONCEPTION")
+                    (r.mistake_kind.value if r.mistake_kind else "CONCEPTUAL_MISCONCEPTION")
                     for r in items
                     if not r.is_correct
                 }
@@ -177,7 +193,7 @@ class IntelligencePipelineEngine:
                 agreement = abs(accuracy - 0.5) * 2
                 confidence = round(min(0.95, 0.5 + min(n, 6) * 0.05 + agreement * 0.15), 2)
                 # The kind of mistake actually made most often here, not an assumed one.
-                wrong_kinds = [r.option.error_category for r in items if not r.is_correct and r.option.error_category]
+                wrong_kinds = [r.mistake_kind for r in items if r.mistake_kind]
                 err = max(set(wrong_kinds), key=wrong_kinds.count) if wrong_kinds else None
                 # "Confirmed" needs several answers; two answers make a finding likely, not proven.
                 sure = "Confirmed" if n >= 4 else "Likely"
@@ -487,6 +503,8 @@ class IntelligencePipelineEngine:
                     "correct": next((o.text for o in r.question.options if o.is_correct), None),
                     "what_it_suggests": None if r.unsure else r.option.rationale,
                     "seconds": r.time_spent_seconds,
+                    # Too fast to have read the question: weak evidence of any misconception.
+                    "very_quick": r.rushed,
                 }
                 for n, r in enumerate(responses, start=1)
                 if not r.is_correct
@@ -498,8 +516,8 @@ class IntelligencePipelineEngine:
         if not findings:
             kinds: Dict[str, List[int]] = {}
             for n, r in enumerate(responses, start=1):
-                if not r.is_correct and r.option.error_category:
-                    kinds.setdefault(r.option.error_category.value, []).append(n)
+                if r.mistake_kind:
+                    kinds.setdefault(r.mistake_kind.value, []).append(n)
             top = max(kinds.items(), key=lambda kv: len(kv[1]), default=None)
             if top and len(top[1]) >= 3:
                 findings = [{"kind": "mistake_type", "error_category": top[0], "questions": top[1], "finding": ""}]

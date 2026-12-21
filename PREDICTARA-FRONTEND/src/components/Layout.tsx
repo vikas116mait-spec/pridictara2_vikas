@@ -17,6 +17,7 @@ import {
   School,
   Moon,
   Network,
+  Repeat2,
   UserRound,
   Sun,
   FileSpreadsheet,
@@ -48,6 +49,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
   ],
   TEACHER: [
     { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/followups', label: 'Follow-ups', icon: Repeat2 },
     { to: '/teacher/classes', label: 'Classes', icon: School },
     { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
@@ -59,6 +61,7 @@ const NAV: Record<Role, { to: string; label: string; icon: LucideIcon }[]> = {
     { to: '/admin/users', label: 'Users', icon: Users },
     { to: '/admin/import', label: 'Add from Excel', icon: FileSpreadsheet },
     { to: '/teacher', label: 'Review queue', icon: ClipboardCheck },
+    { to: '/teacher/followups', label: 'Follow-ups', icon: Repeat2 },
     { to: '/teacher/classes', label: 'Classes', icon: School },
     { to: '/messages', label: 'Messages', icon: MessageSquare },
     { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },

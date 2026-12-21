@@ -1,11 +1,11 @@
 import clsx from 'clsx'
-import { Brain, CircleHelp, Gauge, History, Lightbulb, RefreshCw, Target, TimerReset, TriangleAlert } from 'lucide-react'
+import { Brain, CircleHelp, Gauge, ListChecks, History, Lightbulb, RefreshCw, Target, TimerReset, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AccuracyTrend } from './charts'
 import { Card, CardHeader, ProgressBar } from './ui'
 import { pct } from '../lib/format'
 import { useT } from '../lib/i18n'
-import type { CognitiveProfile as Profile, Tally } from '../lib/types'
+import type { Measure, CognitiveProfile as Profile, Tally } from '../lib/types'
 
 const THINKING: Record<string, { label: string; hint: string }> = {
   prerequisite_understanding: { label: 'Building blocks', hint: 'Skills from earlier classes this chapter needs' },
@@ -21,7 +21,51 @@ const MISTAKES: Record<string, { label: string; hint: string }> = {
   PREREQUISITE_CONCEPT_GAP: { label: 'Gap from an earlier topic', hint: 'Something learned earlier is not secure yet.' },
   MISCONCEPTION_REPRESENTATION: { label: 'Mixed-up idea', hint: 'Holds an idea about the topic that is not quite right.' },
   CONCEPTUAL_MISCONCEPTION: { label: 'Mixed-up idea', hint: 'Holds an idea about the topic that is not quite right.' },
-  IMPULSIVE_GUESS: { label: 'Possible guess', hint: 'The kind of choice that comes from not working the question out.' },
+  IMPULSIVE_GUESS: { label: 'Possible guess', hint: 'Answered too fast to work it out (under a quarter of the expected time), or chose an option that comes from guessing.' },
+}
+
+/** What each measure means, and what its counts are: "{part} of {whole} ...". */
+const MEASURES: Record<Measure['key'], { label: string; hint: string; counts: string }> = {
+  effort: { label: 'Took time to read', hint: 'Answers given with enough time to read the question (a quarter of the expected time or more).', counts: '{part} of {whole} answers' },
+  trying: { label: 'Right when taking time', hint: 'Right answers among the ones given with time to read: closer to what is really known.', counts: '{part} of {whole} right' },
+  basics: { label: 'Basics', hint: 'Facts, words, rules and skills from earlier classes.', counts: '{part} of {whole} right' },
+  reasoning: { label: 'Using and reasoning', hint: 'Applying a rule, choosing the right reason, many-step problems.', counts: '{part} of {whole} right' },
+  harder: { label: 'Harder questions', hint: 'Hard and advanced questions.', counts: '{part} of {whole} right' },
+  consistency: { label: 'Steady pattern', hint: 'Easier questions right before harder ones. Low means patchy: gaps in the basics or guessing.', counts: '{part} of {whole} pairs steady' },
+  self_correction: { label: 'Fixes own mistakes', hint: 'Changed answers that ended up right.', counts: '{part} of {whole} changes' },
+  honesty: { label: 'Says when unsure', hint: 'Of the questions not known, how many were marked "I\'m not sure" instead of a confident wrong answer.', counts: '{part} of {whole}' },
+}
+const BAND: Record<NonNullable<Measure['band']>, { label: string; color: string }> = {
+  strong: { label: 'Strong', color: 'var(--status-good)' },
+  okay: { label: 'Getting there', color: 'var(--status-serious)' },
+  low: { label: 'Needs attention', color: 'var(--status-critical)' },
+}
+
+function Measures({ items }: { items: Measure[] }) {
+  const { t } = useT()
+  return (
+    <ul className="grid gap-x-6 gap-y-4 md:grid-cols-2">
+      {items.map((m) => {
+        const info = MEASURES[m.key]
+        if (!info) return null
+        const band = m.band ? BAND[m.band] : null
+        return (
+          <li key={m.key}>
+            <div className="flex items-baseline justify-between gap-3 text-sm">
+              <span className="font-medium">{t(info.label)}</span>
+              {m.value == null
+                ? <span className="text-xs text-[var(--text-secondary)]">{t('Not enough answers yet')}</span>
+                : <span className="tabular"><strong>{m.value}</strong><span className="text-[var(--text-secondary)]">/100 · {t(band!.label)}</span></span>}
+            </div>
+            <ProgressBar value={(m.value ?? 0) / 100} color={band?.color ?? 'var(--text-secondary)'} className="mt-1" label={t(info.label)} />
+            <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
+              {t(info.hint)}{m.whole > 0 ? ` (${t(info.counts, { part: m.part, whole: m.whole })})` : ''}
+            </p>
+          </li>
+        )
+      })}
+    </ul>
+  )
 }
 
 const acc = (x: { right: number; total: number }) => (x.total ? x.right / x.total : 0)
@@ -79,6 +123,11 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
     }
     if (why[top[0]]) out.push([5, t(why[top[0]])])
   }
+  const m = Object.fromEntries((p.measures ?? []).map((x) => [x.key, x]))
+  if (m.effort?.band === 'low' && m.trying?.value != null) {
+    out.push([0, t('Many answers came too fast to read the question. When they took time, {part} of {whole} were right: that is a fairer picture.', { part: m.trying.part, whole: m.trying.whole })])
+  }
+  if (m.consistency?.band === 'low') out.push([3, t('Some harder questions were right while easier ones were wrong: patchy basics or guessing. A short talk through the easy ones will show which.')])
   const h = (p.history ?? []).filter((x) => x.accuracy != null)
   if (h.length >= 2) {
     const diff = Math.round(((h[h.length - 1].accuracy ?? 0) - (h[h.length - 2].accuracy ?? 0)) * 100)
@@ -145,6 +194,13 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
             <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><Lightbulb className="size-4 text-amber-500" />{t('What this test shows')}</p>
             <ul className="list-disc space-y-1 pl-5 text-sm">{insights.map((s) => <li key={s}>{s}</li>)}</ul>
           </div>
+        )}
+
+        {(p.measures?.length ?? 0) > 0 && (
+          <Panel icon={ListChecks} title={isOwner ? t('You on each measure') : t('Judged on each measure')}>
+            <Measures items={p.measures!} />
+            <p className="mt-3 text-xs text-[var(--text-secondary)]">{t('Each measure is out of 100 and comes only from this test\'s answers and timing. Strong is 75 or more, getting there 50 or more.')}</p>
+          </Panel>
         )}
 
         <div className="grid gap-4 md:grid-cols-2">

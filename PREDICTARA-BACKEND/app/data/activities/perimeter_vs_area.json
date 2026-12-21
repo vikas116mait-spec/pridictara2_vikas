@@ -1,0 +1,150 @@
+{
+  "id": "perimeter_vs_area",
+  "title": {"en": "Perimeter or area?", "hi": "परिमाप या क्षेत्रफल?"},
+  "summary": {
+    "en": "Checks whether the student mixes up perimeter (around) and area (cover), teaches the difference, and rechecks a week later.",
+    "hi": "जाँचता है कि छात्र परिमाप (चारों ओर) और क्षेत्रफल (ढकना) में उलझता है या नहीं, अंतर सिखाता है और एक हफ़्ते बाद फिर जाँचता है।"
+  },
+  "applies_to": ["PER-01", "PER-03", "PER-04", "PER-07", "PER-08", "PER-10", "PER-11", "PER-15", "PER-16"],
+  "recheck_after_days": 7,
+  "rubric": [
+    {"id": "measure", "label": {"en": "Chooses the right measure (around → perimeter, cover → area)", "hi": "सही माप चुनता है (चारों ओर → परिमाप, ढकना → क्षेत्रफल)"}},
+    {"id": "working", "label": {"en": "Uses the matching working (add the sides, or length × breadth)", "hi": "मेल खाता हल करता है (भुजाएँ जोड़ना, या लंबाई × चौड़ाई)"}},
+    {"id": "unit", "label": {"en": "Gives the matching unit (m for perimeter, sq m for area)", "hi": "मेल खाती इकाई देता है (परिमाप के लिए मी, क्षेत्रफल के लिए वर्ग मी)"}}
+  ],
+  "stages": {
+    "verify": {
+      "title": {"en": "Quick check", "hi": "छोटी जाँच"},
+      "intro": {"en": "Two short questions. Work them out on your own; there are no hints here.", "hi": "दो छोटे सवाल। खुद हल करो; यहाँ कोई संकेत नहीं है।"},
+      "items": [
+        {
+          "id": "V1", "kind": "choice", "explain": true,
+          "prompt": {"en": "A garden is 8 m long and 5 m wide. How much fencing is needed to go all the way around it?", "hi": "एक बगीचा 8 मी लंबा और 5 मी चौड़ा है। इसके चारों ओर बाड़ लगाने के लिए कितनी बाड़ चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "26 m", "hi": "26 मी"}, "correct": true},
+            {"id": "b", "text": {"en": "40 m", "hi": "40 मी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "13 m", "hi": "13 मी"}, "fails": ["working"]},
+            {"id": "d", "text": {"en": "40 sq m", "hi": "40 वर्ग मी"}, "fails": ["measure", "working", "unit"]}
+          ],
+          "explain_prompt": {"en": "How did you decide whether to add or multiply?", "hi": "तुमने कैसे तय किया कि जोड़ना है या गुणा करना है?"}
+        },
+        {
+          "id": "V2", "kind": "choice", "explain": false,
+          "prompt": {"en": "Riya wants to cover the top of a table, 60 cm by 40 cm, with square sheets of paper. What should she work out?", "hi": "रिया 60 सेमी × 40 सेमी की मेज़ के ऊपरी भाग को वर्गाकार कागज़ों से ढकना चाहती है। उसे क्या निकालना चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "The area: 2400 sq cm", "hi": "क्षेत्रफल: 2400 वर्ग सेमी"}, "correct": true},
+            {"id": "b", "text": {"en": "The perimeter: 200 cm", "hi": "परिमाप: 200 सेमी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "The perimeter: 200 sq cm", "hi": "परिमाप: 200 वर्ग सेमी"}, "fails": ["measure", "working", "unit"]},
+            {"id": "d", "text": {"en": "The area: 2400 cm", "hi": "क्षेत्रफल: 2400 सेमी"}, "fails": ["unit"]}
+          ]
+        }
+      ]
+    },
+    "teach": {
+      "title": {"en": "Learn the difference", "hi": "अंतर सीखो"},
+      "example": {
+        "title": {"en": "Around or cover?", "hi": "चारों ओर या ढकना?"},
+        "figure": {"length": 6, "breadth": 4, "unit": "m"},
+        "steps": [
+          {"en": "A floor is 6 m long and 4 m wide.", "hi": "एक फ़र्श 6 मी लंबा और 4 मी चौड़ा है।"},
+          {"en": "A border AROUND the floor: add all four sides. 6 + 4 + 6 + 4 = 20 m. This is the perimeter, a length, so it is in m.", "hi": "फ़र्श के चारों ओर किनारा: चारों भुजाएँ जोड़ो। 6 + 4 + 6 + 4 = 20 मी। यह परिमाप है, एक लंबाई, इसलिए मी में।"},
+          {"en": "Tiles that COVER the floor: count the 1 m squares. 6 rows of 4 = 6 × 4 = 24 sq m. This is the area, so it is in sq m.", "hi": "फ़र्श को ढकने वाली टाइलें: 1 मी के वर्ग गिनो। 4 के 6 पंक्ति = 6 × 4 = 24 वर्ग मी। यह क्षेत्रफल है, इसलिए वर्ग मी में।"}
+        ],
+        "tip": {"en": "Around → add the sides → m. Cover → length × breadth → sq m.", "hi": "चारों ओर → भुजाएँ जोड़ो → मी। ढकना → लंबाई × चौड़ाई → वर्ग मी।"}
+      },
+      "items": [
+        {
+          "id": "T1", "kind": "choice", "explain": false, "tries": 2,
+          "prompt": {"en": "A photo is 9 cm long and 6 cm wide. How much ribbon is needed to go around its edge?", "hi": "एक फ़ोटो 9 सेमी लंबी और 6 सेमी चौड़ी है। इसके किनारे के चारों ओर कितना रिबन चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "30 cm", "hi": "30 सेमी"}, "correct": true},
+            {"id": "b", "text": {"en": "54 cm", "hi": "54 सेमी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "15 cm", "hi": "15 सेमी"}, "fails": ["working"]},
+            {"id": "d", "text": {"en": "54 sq cm", "hi": "54 वर्ग सेमी"}, "fails": ["measure", "working", "unit"]}
+          ],
+          "hint": {"en": "Is the ribbon going around the edge, or covering the photo?", "hi": "रिबन किनारे के चारों ओर जा रहा है, या फ़ोटो को ढक रहा है?"},
+          "cue": {"en": "Not quite. Around the edge means adding all four sides. Try again.", "hi": "पूरा सही नहीं। किनारे के चारों ओर का मतलब है चारों भुजाएँ जोड़ना। फिर कोशिश करो।"},
+          "solution": {"en": "Around the edge: 9 + 6 + 9 + 6 = 30 cm.", "hi": "किनारे के चारों ओर: 9 + 6 + 9 + 6 = 30 सेमी।"}
+        },
+        {
+          "id": "T2", "kind": "choice", "explain": false, "tries": 2,
+          "prompt": {"en": "A wall is 5 m long and 3 m high. How much of the wall does a painter paint?", "hi": "एक दीवार 5 मी लंबी और 3 मी ऊँची है। पेंटर दीवार का कितना भाग रंगता है?"},
+          "options": [
+            {"id": "a", "text": {"en": "15 sq m", "hi": "15 वर्ग मी"}, "correct": true},
+            {"id": "b", "text": {"en": "16 m", "hi": "16 मी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "15 m", "hi": "15 मी"}, "fails": ["unit"]},
+            {"id": "d", "text": {"en": "8 sq m", "hi": "8 वर्ग मी"}, "fails": ["working"]}
+          ],
+          "hint": {"en": "Paint covers the wall. Covering means area.", "hi": "रंग दीवार को ढकता है। ढकना मतलब क्षेत्रफल।"},
+          "cue": {"en": "Not quite. Covering means length × breadth, in square units. Try again.", "hi": "पूरा सही नहीं। ढकना मतलब लंबाई × चौड़ाई, वर्ग इकाई में। फिर कोशिश करो।"},
+          "solution": {"en": "Paint covers the wall: 5 × 3 = 15 sq m.", "hi": "रंग दीवार को ढकता है: 5 × 3 = 15 वर्ग मी।"}
+        }
+      ]
+    },
+    "apply": {
+      "title": {"en": "Try it alone", "hi": "अकेले करके देखो"},
+      "intro": {"en": "One question on your own, then say how you knew.", "hi": "एक सवाल अपने आप, फिर बताओ कि तुम्हें कैसे पता चला।"},
+      "items": [
+        {
+          "id": "A1", "kind": "choice", "explain": true,
+          "prompt": {"en": "A school playground is 20 m long and 15 m wide. It is to be covered with grass. How much grass is needed?", "hi": "स्कूल का खेल का मैदान 20 मी लंबा और 15 मी चौड़ा है। इसे घास से ढकना है। कितनी घास चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "300 sq m", "hi": "300 वर्ग मी"}, "correct": true},
+            {"id": "b", "text": {"en": "70 m", "hi": "70 मी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "70 sq m", "hi": "70 वर्ग मी"}, "fails": ["measure", "working"]},
+            {"id": "d", "text": {"en": "300 m", "hi": "300 मी"}, "fails": ["unit"]}
+          ],
+          "explain_prompt": {"en": "How did you know whether this was perimeter or area?", "hi": "तुम्हें कैसे पता चला कि यह परिमाप है या क्षेत्रफल?"}
+        }
+      ]
+    },
+    "reflect": {
+      "title": {"en": "Think back", "hi": "सोचो"},
+      "items": [
+        {
+          "id": "R1", "kind": "text",
+          "prompt": {"en": "Write a tip for a friend: how do you tell perimeter and area apart?", "hi": "किसी दोस्त के लिए एक टिप लिखो: परिमाप और क्षेत्रफल में अंतर कैसे पहचानते हो?"}
+        }
+      ]
+    },
+    "recheck": {
+      "title": {"en": "One week later", "hi": "एक हफ़्ते बाद"},
+      "intro": {"en": "A new question to see what you remember. No hints.", "hi": "यह देखने के लिए नया सवाल कि तुम्हें क्या याद है। कोई संकेत नहीं।"},
+      "pool": [
+        {
+          "id": "C1", "kind": "choice", "explain": true,
+          "prompt": {"en": "A square field has sides of 12 m. How much wire is needed to go around it once?", "hi": "एक वर्गाकार खेत की भुजा 12 मी है। इसके चारों ओर एक बार तार लगाने के लिए कितना तार चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "48 m", "hi": "48 मी"}, "correct": true},
+            {"id": "b", "text": {"en": "144 m", "hi": "144 मी"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "24 m", "hi": "24 मी"}, "fails": ["working"]},
+            {"id": "d", "text": {"en": "144 sq m", "hi": "144 वर्ग मी"}, "fails": ["measure", "working", "unit"]}
+          ],
+          "explain_prompt": {"en": "Why did you choose that?", "hi": "तुमने यह क्यों चुना?"}
+        },
+        {
+          "id": "C2", "kind": "choice", "explain": true,
+          "prompt": {"en": "A hall is 7 m long and 5 m wide. How many tiles of 1 sq m are needed to cover the floor?", "hi": "एक हॉल 7 मी लंबा और 5 मी चौड़ा है। फ़र्श ढकने के लिए 1 वर्ग मी की कितनी टाइलें चाहिए?"},
+          "options": [
+            {"id": "a", "text": {"en": "35", "hi": "35"}, "correct": true},
+            {"id": "b", "text": {"en": "24", "hi": "24"}, "fails": ["measure", "working"]},
+            {"id": "c", "text": {"en": "12", "hi": "12"}, "fails": ["working"]},
+            {"id": "d", "text": {"en": "70", "hi": "70"}, "fails": ["working"]}
+          ],
+          "explain_prompt": {"en": "Why did you choose that?", "hi": "तुमने यह क्यों चुना?"}
+        },
+        {
+          "id": "C3", "kind": "choice", "explain": true,
+          "prompt": {"en": "Room A is 6 m by 4 m. Room B is 5 m by 5 m. Both have a perimeter of 20 m. Which room needs more carpet?", "hi": "कमरा A 6 मी × 4 मी है। कमरा B 5 मी × 5 मी है। दोनों का परिमाप 20 मी है। किस कमरे में ज़्यादा कालीन लगेगा?"},
+          "options": [
+            {"id": "a", "text": {"en": "Room B (25 sq m)", "hi": "कमरा B (25 वर्ग मी)"}, "correct": true},
+            {"id": "b", "text": {"en": "Room A (24 sq m)", "hi": "कमरा A (24 वर्ग मी)"}, "fails": ["working"]},
+            {"id": "c", "text": {"en": "The same, because the perimeters are equal", "hi": "बराबर, क्योंकि परिमाप बराबर हैं"}, "fails": ["measure"]},
+            {"id": "d", "text": {"en": "We cannot tell", "hi": "पता नहीं चल सकता"}, "fails": ["measure", "working"]}
+          ],
+          "explain_prompt": {"en": "Why did you choose that?", "hi": "तुमने यह क्यों चुना?"}
+        }
+      ]
+    }
+  }
+}

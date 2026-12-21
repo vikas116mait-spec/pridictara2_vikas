@@ -4,9 +4,11 @@ import { useEffect, useState } from 'react'
 import { QuestionTimeline, TopicCompare, type TimelineItem } from './charts'
 import { Alert, Button, Card, CardHeader, MasteryBadge, Pill, ProgressBar } from './ui'
 import { ApiError, post } from '../lib/api'
+import { useApi } from '../lib/hooks'
+import { CheckFinding } from './Followups'
 import { ERROR_LABELS, humanize, pct } from '../lib/format'
 import { useT } from '../lib/i18n'
-import type { Diagnosis, FocusPlan, KeyFinding, Report } from '../lib/types'
+import type { Diagnosis, FocusPlan, FollowupActivity, KeyFinding, Report } from '../lib/types'
 
 const MAX_FOCUS = 3
 
@@ -31,13 +33,16 @@ function focusOrder(matrix: Diagnosis[]): Diagnosis[] {
     .map((x) => x.d)
 }
 
-export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: boolean }) {
+export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report; isStaff: boolean; onChanged?: () => void }) {
   const { t } = useT()
   const graded = r.graded_items ?? []
   const ev = r.evidence_summary ?? {}
   const cmp = r.class_comparison?.enough ? r.class_comparison : null
   const p = r.cognitive_profile
   const [plan, setPlan] = useState<FocusPlan | null>(null)
+  // Activities that can check a finding on a topic (staff only), and the follow-ups already started from this report.
+  const activities = useApi<FollowupActivity[]>(isStaff ? '/followups/activities' : null).data ?? []
+  const activityFor = (conceptId: string) => activities.find((a) => a.applies_to.includes(conceptId))
   const [planBusy, setPlanBusy] = useState(false)
   const [planNote, setPlanNote] = useState<string | null>(null)
   const canPlan = isStaff || !r.awaiting_review
@@ -177,6 +182,12 @@ export function TeacherFocus({ report: r, isStaff }: { report: Report; isStaff: 
                           <p className="mt-3 flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">{t('Then teach')}{ai?.teach && <Sparkles className="size-3 text-violet-500" aria-label={t('Written by AI')} />}</p>
                           <p className="mt-1">{ai?.teach || t(MOVES[topError ?? ''] ?? DEFAULT_MOVE)}</p>
                           <p className="mt-1 flex items-center gap-1 text-xs text-[var(--text-secondary)]"><Timer className="size-3" /> {t('{n} min', { n: ai?.minutes ?? minutes[d.concept_id] ?? 10 })}</p>
+                          {(() => {
+                            const a = activityFor(d.concept_id)
+                            if (!a || !r.student_id || !r.id) return null
+                            const existing = (r.followups ?? []).find((f) => f.activity_id === a.id)
+                            return <div className="mt-3"><CheckFinding activityId={a.id} studentId={r.student_id} reportId={r.id} conceptId={d.concept_id} existing={existing} onDone={() => onChanged?.()} /></div>
+                          })()}
                         </div>
                       )}
                     </div>

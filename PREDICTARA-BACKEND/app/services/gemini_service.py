@@ -106,8 +106,11 @@ def _no_latex(text: str) -> str:
     return text
 
 
-def _clean_findings(raw: Any, wrong_numbers: set) -> List[Dict[str, Any]]:
-    """Keeps well-formed findings; a misconception or habit must point at questions that were really answered wrong."""
+def _clean_findings(raw: Any, wrong_numbers: set, quick_numbers: frozenset = frozenset()) -> List[Dict[str, Any]]:
+    """
+    Keeps well-formed findings; a misconception or habit must point at questions that were really answered wrong.
+    A misconception cannot rest on answers given too fast to read the question (quick_numbers) alone.
+    """
     out = []
     for f in raw if isinstance(raw, list) else []:
         if not isinstance(f, dict) or f.get("kind") not in ("misconception", "habit", "strength"):
@@ -116,7 +119,7 @@ def _clean_findings(raw: Any, wrong_numbers: set) -> List[Dict[str, Any]]:
         qs = sorted({q for q in f.get("questions") or [] if isinstance(q, int)})
         if f["kind"] != "strength":
             qs = [q for q in qs if q in wrong_numbers]
-            if not qs:
+            if not qs or (f["kind"] == "misconception" and all(q in quick_numbers for q in qs)):
                 continue
         if text:
             out.append({"finding": _no_latex(text), "kind": f["kind"], "questions": qs})
@@ -416,7 +419,8 @@ class GeminiFlashService:
             return None
 
     @classmethod
-    def _parse_reports(cls, raw_text: str, wrong_numbers: Optional[set] = None) -> Optional[ThreeTierReports]:
+    def _parse_reports(cls, raw_text: str, wrong_numbers: Optional[set] = None,
+                       quick_numbers: frozenset = frozenset()) -> Optional[ThreeTierReports]:
         parsed = cls._parse_json(raw_text)
         if not isinstance(parsed, dict):
             return None
@@ -425,7 +429,8 @@ class GeminiFlashService:
             return None
         rough = parsed.get("rough_work") if isinstance(parsed.get("rough_work"), list) else []
         return ThreeTierReports(**values, source="gemini", rough_work=[r for r in rough if isinstance(r, dict)],
-                                key_findings=_clean_findings(parsed.get("key_findings"), wrong_numbers or set()))
+                                key_findings=_clean_findings(parsed.get("key_findings"), wrong_numbers or set(),
+                                                              quick_numbers))
 
     # ---------------------------------------------------------
     # Fallback
@@ -527,12 +532,14 @@ class GeminiFlashService:
                     "correct": _prompt_safe(w.get("correct"), 80),
                     "what_it_suggests": _prompt_safe(w.get("what_it_suggests"), 140) or None,
                     "seconds": w.get("seconds"),
+                    "very_quick": bool(w.get("very_quick")),
                 }
                 for w in (wrong_answers or [])[:MAX_WRONG_IN_PROMPT]
             ],
             "student_says_hard": _prompt_safe(student_note, 300) or None,
         }
         wrong_numbers = {w.get("n") for w in (wrong_answers or []) if isinstance(w.get("n"), int)}
+        quick_numbers = frozenset(w.get("n") for w in (wrong_answers or []) if w.get("very_quick"))
         pattern = {
             "grade": grade, "subject": subject.lower().strip(), "risk": risk_level,
             "weak": sorted(weak_concepts), "gaps": sorted(prerequisite_gaps),
@@ -563,7 +570,9 @@ class GeminiFlashService:
             "Base every claim on the evidence. Read the wrong_answers together: when several wrong answers in "
             "different topics come from one idea (for example using the area rule when perimeter is asked), say so "
             "plainly as the main finding instead of listing the topics one by one. Mention what the student said "
-            "they find hard when the answers confirm it, or say gently when they do not.\n"
+            "they find hard when the answers confirm it, or say gently when they do not. A wrong answer marked "
+            "very_quick came too fast to read the question: never use it as evidence of a misconception; when many "
+            "are very quick, say the result may not show what the student knows and suggest a calm recheck.\n"
             "Also return key_findings: at most 3 short sentences, most important first, each with kind "
             "'misconception' (one wrong idea behind several answers), 'habit' (rushing, changing right answers, "
             "guessing) or 'strength', and the question numbers (the n values) it rests on. Only include a "
@@ -588,7 +597,7 @@ class GeminiFlashService:
 
         raw = self._generate("report", parts, max_tokens=self.max_output_tokens, temperature=0.4,
                              schema=schema, images=len(images))
-        reports = self._parse_reports(raw, wrong_numbers) if raw else None
+        reports = self._parse_reports(raw, wrong_numbers, quick_numbers) if raw else None
         if reports is None:
             if raw:
                 self._record_failure("Malformed report JSON (missing keys)", 200)

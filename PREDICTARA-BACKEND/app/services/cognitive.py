@@ -26,6 +26,15 @@ def expected_seconds(item: Dict[str, Any]) -> int:
     return int(item.get("benchmark_seconds") or DEFAULT_SECONDS.get(item.get("difficulty") or "", 110))
 
 
+def is_rushed(seconds: Optional[int], expected: Optional[int]) -> bool:
+    """An answer given in under a quarter of the expected time: too fast to have read the question properly."""
+    return bool(seconds) and seconds > 0 and seconds < (expected or 110) * VERY_FAST_SHARE
+
+
+def rushed(item: Dict[str, Any]) -> bool:
+    return not item.get("unsure") and is_rushed(item.get("time_spent_seconds"), expected_seconds(item))
+
+
 def speed_of(item: Dict[str, Any]) -> Optional[str]:
     """fluent (right, in time), careful (right, slower), hasty (wrong, very quick) or stuck (wrong, otherwise)."""
     spent = item.get("time_spent_seconds")
@@ -88,6 +97,7 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
     for i in items:
         if not i.get("is_correct") and i.get("mistake_type"):
             mistakes[i["mistake_type"]] = mistakes.get(i["mistake_type"], 0) + 1
+    # (A wrong answer too fast to read the question arrives here already marked as a possible guess.)
 
     help_used = {
         "on_own": sum(1 for i in items if i.get("is_correct") and not i.get("hint_used")),
@@ -109,6 +119,7 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "mistakes": dict(sorted(mistakes.items(), key=lambda kv: -kv[1])),
         "help": help_used,
         "session_quality": _session_quality(items),
+        "measures": measures(items),
         "foundations": {"right": sum(1 for i in foundations if i.get("is_correct")), "total": len(foundations)}
         if foundations else None,
         "on_level": {"right": sum(1 for i in on_level if i.get("is_correct")), "total": len(on_level)}
@@ -131,3 +142,72 @@ def _session_quality(items: List[Dict[str, Any]]) -> Dict[str, Any]:
         # How the expected time is set, so the report can say it.
         "expected_from": "question" if any(i.get("benchmark_seconds") for i in timed) else "difficulty",
     }
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Measures: the student judged on several separate things, each from 0 to 100 with the answers it rests on.
+# ---------------------------------------------------------------------------------------------------------------
+BASIC_LEVELS = ("prerequisite_understanding", "basic_understanding")
+REASONING_LEVELS = ("concept_application", "conceptual_reasoning", "higher_order_thinking")
+HARD = ("hard", "advanced")
+DIFFICULTY_RANK = {d: n for n, d in enumerate(DIFFICULTIES)}
+# The fewest answers (or pairs, or changes) a measure needs before it says anything.
+MIN_ANSWERS = {"effort": 5, "trying": 3, "basics": 2, "reasoning": 2, "harder": 2, "consistency": 3,
+               "self_correction": 2, "honesty": 3}
+STRONG, OKAY = 75, 50
+
+
+def _measure(key: str, part: int, whole: int) -> Dict[str, Any]:
+    enough = whole >= MIN_ANSWERS[key]
+    value = round(100 * part / whole) if enough and whole else None
+    band = None if value is None else ("strong" if value >= STRONG else "okay" if value >= OKAY else "low")
+    return {"key": key, "value": value, "part": part, "whole": whole, "band": band}
+
+
+def _consistency(items: List[Dict[str, Any]]) -> tuple:
+    """
+    Pairs of answers of different difficulty with different results. In a steady pattern the easier one is the right
+    one; many harder-right-but-easier-wrong pairs point to guessing or to gaps in the basics.
+    """
+    ranked = [(DIFFICULTY_RANK[i["difficulty"]], bool(i.get("is_correct"))) for i in items
+              if i.get("difficulty") in DIFFICULTY_RANK]  # "I'm not sure" counts as not known
+    steady = pairs = 0
+    for n, (rank_a, right_a) in enumerate(ranked):
+        for rank_b, right_b in ranked[n + 1:]:
+            if rank_a == rank_b or right_a == right_b:
+                continue
+            pairs += 1
+            easier_right = right_a if rank_a < rank_b else right_b
+            steady += 1 if easier_right else 0
+    return steady, pairs
+
+
+def measures(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """
+    effort: answers given with time to read the question. trying: right answers among those. basics and reasoning:
+    right answers by kind of question. harder: right answers on hard questions. consistency: a steady easy-to-hard
+    pattern. self_correction: changed answers that ended right. honesty: of the answers that were not right, how many
+    the student marked "I'm not sure" instead of a confident wrong answer.
+    """
+    timed = [i for i in items if (i.get("time_spent_seconds") or 0) > 0]
+    read = [i for i in timed if not rushed(i)]
+    basics = [i for i in items if i.get("category") in BASIC_LEVELS]
+    reasoning = [i for i in items if i.get("category") in REASONING_LEVELS]
+    harder = [i for i in items if i.get("difficulty") in HARD]
+    changed = [i for i in items if (i.get("answer_changes") or 0) > 0 or i.get("first_selected_option_id")]
+    not_right = [i for i in items if not i.get("is_correct") and not rushed(i)]
+
+    def right(group):
+        return sum(1 for i in group if i.get("is_correct"))
+
+    steady, pairs = _consistency(items)
+    return [
+        _measure("effort", len(read), len(timed)),
+        _measure("trying", right(read), len(read)),
+        _measure("basics", right(basics), len(basics)),
+        _measure("reasoning", right(reasoning), len(reasoning)),
+        _measure("harder", right(harder), len(harder)),
+        _measure("consistency", steady, pairs),
+        _measure("self_correction", right(changed), len(changed)),
+        _measure("honesty", sum(1 for i in not_right if i.get("unsure")), len(not_right)),
+    ]
