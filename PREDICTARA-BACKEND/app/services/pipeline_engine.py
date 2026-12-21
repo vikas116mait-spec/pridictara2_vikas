@@ -17,6 +17,7 @@ from app.models.schemas import (
 )
 from app.services.gemini_service import gemini_service
 from app.services.graph import seed_alias_of
+from app.services.question_bank import UNSURE
 
 
 @dataclass
@@ -31,6 +32,11 @@ class GradedResponse:
     ocr: Optional[Dict[str, Any]] = None
     # What the student picked first, before any change of mind (None = same as the final answer).
     first_option: Optional[QuestionOption] = None
+    hint_used: bool = False
+
+    @property
+    def unsure(self) -> bool:
+        return self.option.id == UNSURE
 
     @property
     def first_correct(self) -> bool:
@@ -114,6 +120,10 @@ class IntelligencePipelineEngine:
             },
             "ocr_processed_steps": sum(1 for r in responses if r.ocr and r.ocr.get("status") == "success"),
             "error_distribution": error_distribution,
+            # "I'm not sure" answers and hints, by question: how much help each answer had.
+            "unsure_count": sum(1 for r in responses if r.unsure),
+            "hint_count": sum(1 for r in responses if r.hint_used),
+            "help": {r.question.id: ("unsure" if r.unsure else "hint") for r in responses if r.unsure or r.hint_used},
         }
 
         # -----------------------------------------------------
@@ -476,6 +486,8 @@ class IntelligencePipelineEngine:
                     first_attempt_correct=r.first_correct,
                     time_spent_seconds=r.time_spent_seconds,
                     answer_changes=r.answer_changes,
+                    unsure=r.unsure,
+                    hint_used=r.hint_used,
                 )
             )
 

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Brain, Gauge, History, Lightbulb, RefreshCw, Target, TimerReset, TriangleAlert } from 'lucide-react'
+import { Brain, CircleHelp, Gauge, History, Lightbulb, RefreshCw, Target, TimerReset, TriangleAlert } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { AccuracyTrend } from './charts'
 import { Card, CardHeader, ProgressBar } from './ui'
@@ -55,6 +55,9 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
     if (s.careful >= 3 && s.careful > s.fluent) out.push([7, t('Gets answers right but takes extra time. Practice will build speed.')])
     else if (answered >= 5 && s.fluent / answered >= 0.6) out.push([9, t('Quick and accurate on most questions.')])
   }
+  const hu = p.help
+  if (hu?.unsure) out.push([4, t(hu.unsure === 1 ? 'Said "I\'m not sure" once instead of guessing: that shows exactly what to explain.' : 'Said "I\'m not sure" {n} times instead of guessing: those show exactly what to explain.', { n: hu.unsure })])
+  if (hu && hu.hints >= 2) out.push([6, t('Used a hint on {n} questions. Next time, try each one alone first.', { n: hu.hints })])
   const c = p.self_check
   if (c?.to_correct) out.push([7, t(c.to_correct === 1 ? 'Checking work paid off: {n} answer was fixed.' : 'Checking work paid off: {n} answers were fixed.', { n: c.to_correct })])
   if (c?.to_incorrect) out.push([5, t(c.to_incorrect === 1 ? '{n} right answer was changed to a wrong one. When the working is checked, trust it.' : '{n} right answers were changed to wrong ones. When the working is checked, trust it.', { n: c.to_incorrect })])
@@ -188,6 +191,16 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
             )}
           </Panel>
         </div>
+
+        {p.help && (p.help.hints > 0 || p.help.unsure > 0) && (
+          <Panel icon={CircleHelp} title={t('Help used')}>
+            <div className="grid grid-cols-3 gap-3">
+              <Tile value={p.help.on_own} label={t('Right on their own')} sub={t('No hint')} color="var(--status-good)" />
+              <Tile value={p.help.with_hint} label={t('Right with a hint')} sub={t('{n} hints in all', { n: p.help.hints })} color="var(--series-1)" />
+              <Tile value={p.help.unsure} label={t('Not sure')} sub={t('Said so instead of guessing')} color="var(--status-serious)" />
+            </div>
+          </Panel>
+        )}
 
         <Panel icon={TriangleAlert} title={t('Types of mistakes')}>
           {totalMistakes === 0 ? <p className="text-sm text-[var(--text-secondary)]">{t('No mistakes to sort in this test.')}</p> : (

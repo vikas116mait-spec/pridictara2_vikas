@@ -66,9 +66,13 @@ def test_practice_attempt_is_graded_on_server(client, headers):
                "selected_option_id": wrong, "is_correct": True}
     first = client.post(f"{API}/practice/attempt", json=payload, headers=headers["student"]).json()
     assert first["is_correct"] is False and first["is_first_attempt"] is True
-    assert first["correct_option_id"] == right
-    second = client.post(f"{API}/practice/attempt", json=payload, headers=headers["student"]).json()
-    assert second["is_first_attempt"] is False
+    # A wrong first try gets a hint and another go, not the answer.
+    assert first["can_retry"] is True and first["cue"] and first["correct_option_id"] is None
+    assert first["solution_steps"] == []
+    second = client.post(f"{API}/practice/attempt", json={**payload, "try_number": 2},
+                         headers=headers["student"]).json()
+    assert second["is_first_attempt"] is False and second["can_retry"] is False
+    assert second["correct_option_id"] == right and second["help_level"] == "after_hint"
 
     dash = client.get(f"{API}/student/dashboard/{_me(client, headers)}", headers=headers["student"]).json()
     assert dash["practice_stats"]["first_attempt_count"] >= 1

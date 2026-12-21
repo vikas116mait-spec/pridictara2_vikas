@@ -41,6 +41,7 @@ interface ClassicSaved {
   questions: PublicQuestion[]
   idx?: number
   answers?: Record<string, string>
+  hinted?: Record<string, boolean>
   changes?: Record<string, number>
   firsts?: Record<string, string>
   seconds?: Record<string, number>
@@ -71,6 +72,8 @@ export function ClassicTest() {
   const changes = useRef<Record<string, number>>(saved?.changes ?? {})
   // The option picked first for each question, kept apart from the final answer.
   const firsts = useRef<Record<string, string>>(saved?.firsts ?? {})
+  // Questions where the student opened a hint before answering.
+  const hinted = useRef<Record<string, boolean>>(saved?.hinted ?? {})
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -84,7 +87,7 @@ export function ClassicTest() {
   useEffect(() => {
     if (!saved || submitted.current) return
     try {
-      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, changes: changes.current, firsts: firsts.current, seconds: timer.totals }))
+      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, changes: changes.current, firsts: firsts.current, hinted: hinted.current, seconds: timer.totals }))
     } catch { /* storage full: progress simply is not saved */ }
   }, [saved, storeKey, idx, answers, timer.totals])
   useLeaveWarning(Object.keys(photos).length > 0 && !busy)
@@ -128,6 +131,7 @@ export function ClassicTest() {
         time_spent_seconds: clampSeconds(timer.totals[x.id]),
         answer_changes: Math.min(changes.current[x.id] ?? 0, 100),
         first_selected_option_id: firsts.current[x.id] ?? answers[x.id],
+        hint_used: Boolean(hinted.current[x.id]),
         ...(photos[x.id] ? { rough_work_image_base64: photos[x.id] } : {}),
       }))
       const res = await post<PipelineResponse>('/pipeline/evaluate', { session_id: sessionId, evidence_list })
@@ -165,7 +169,7 @@ export function ClassicTest() {
       </div>
 
       <Card className="mt-6 p-6 sm:p-8">
-        <QuestionCard question={q} selected={answers[q.id] ?? null} onSelect={select} seconds={timer.current} />
+        <QuestionCard question={q} selected={answers[q.id] ?? null} onSelect={select} seconds={timer.current} allowUnsure onHint={() => { hinted.current[q.id] = true }} />
         <div className="mt-4 flex items-center gap-3 border-t border-black/5 pt-4 dark:border-white/10">
           {photos[q.id] ? (
             <>
@@ -279,6 +283,7 @@ export function AdaptiveTest() {
   const [selected, setSelected] = useState<string | null>(null)
   const changes = useRef(0)
   const first = useRef<string | null>(null)
+  const hintedNow = useRef(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
   const q = view?.question ?? null
@@ -290,6 +295,7 @@ export function AdaptiveTest() {
     setSelected(null)
     changes.current = 0
     first.current = null
+    hintedNow.current = false
   }, [q?.id])
 
   const select = useCallback((id: string) => {
@@ -334,7 +340,7 @@ export function AdaptiveTest() {
     try {
       const next = await post<AdaptiveView>(`/diagnostic/adaptive/${sessionId}/answer`, {
         question_id: q.id, selected_option_id: selected, time_spent_seconds: clampSeconds(timer.totals[q.id]), answer_changes: Math.min(changes.current, 100),
-        first_selected_option_id: first.current ?? selected,
+        first_selected_option_id: first.current ?? selected, hint_used: hintedNow.current,
       })
       setData(next)
     } catch (e) {
@@ -393,7 +399,7 @@ export function AdaptiveTest() {
       <Toast message={levelUp ?? milestone} />
 
       <Card className="mt-6 p-6 sm:p-8">
-        <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} />
+        <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} allowUnsure onHint={() => { hintedNow.current = true }} />
       </Card>
 
       {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}

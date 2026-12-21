@@ -2,9 +2,9 @@ import clsx from 'clsx'
 import { ArrowRight, BookOpenCheck, CheckCircle2, ChevronDown, CircleAlert, ExternalLink, Flame, Hand, LifeBuoy, PlayCircle, Printer, Star, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import QuestionCard from '../components/QuestionCard'
+import { PracticeRoutine } from '../components/PracticeRoutine'
 import { ConfettiLayer } from '../components/fun'
-import { cheerRight, cheerWrong, useConfetti } from '../lib/fun'
+import { useConfetti } from '../lib/fun'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, ProgressBar, Select, Spinner } from '../components/ui'
 import { ApiError, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
@@ -79,10 +79,8 @@ export default function PracticePage() {
 function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; next?: Module; onNext?: () => void; onChanged: () => void }) {
   const { t } = useT()
   const [tier, setTier] = useState(0)
-  const [selected, setSelected] = useState<Record<string, string>>({})
   const [results, setResults] = useState<Record<string, PracticeResult>>({})
   const [openExample, setOpenExample] = useState<number | null>(0)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [worksheet, setWorksheet] = useState(false)
   const [streak, setStreak] = useState(0)
@@ -100,12 +98,10 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
   const done = Object.keys(results).length
   const correct = Object.values(results).filter((r) => r.is_correct).length
 
-  async function check() {
-    if (!q || !selected[q.id]) return
-    setBusy(true)
+  async function handleResult(r: PracticeResult) {
+    if (!q) return
     setError(null)
     try {
-      const r = await post<PracticeResult>('/practice/attempt', { module_id: m.module_id, concept_id: m.concept_id, question_id: q.id, selected_option_id: selected[q.id] })
       const all = { ...results, [q.id]: r }
       setResults(all)
       setStreak((s) => (r.is_correct ? s + 1 : 0))
@@ -122,9 +118,7 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
         if (n >= m.practice_questions.length) onChanged()
       }
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('Could not check the answer'))
-    } finally {
-      setBusy(false)
+      setError(e instanceof ApiError ? e.message : t('Could not save your progress'))
     }
   }
 
@@ -255,26 +249,26 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
           </div>
         )}
 
+        {m.help_record && m.help_record.on_own + m.help_record.after_hint + m.help_record.after_solution > 0 && (
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[var(--text-secondary)]">
+            <span className="font-medium text-[var(--text-primary)]">{t('Your record on this topic:')}</span>
+            <span>{t('right on your own {n}', { n: m.help_record.on_own })}</span>
+            <span aria-hidden>·</span>
+            <span>{t('after a hint {n}', { n: m.help_record.after_hint })}</span>
+            <span aria-hidden>·</span>
+            <span>{t('after seeing how {n}', { n: m.help_record.after_solution })}</span>
+          </p>
+        )}
+
         {q && (
           <>
-            <QuestionCard question={q} selected={selected[q.id] ?? null} onSelect={(id) => setSelected({ ...selected, [q.id]: id })} feedback={result ? { correct_option_id: result.correct_option_id, is_correct: result.is_correct } : null} />
-            {result && (
-              <div className="mt-4 animate-bounce-in">
-                <Alert tone={result.is_correct ? 'success' : 'warning'}>
-                  <p className="font-medium">{result.is_correct ? cheerRight(q.id) : cheerWrong(q.id)}</p>
-                  {result.rationale && <p className="mt-1">{result.rationale}</p>}
-                  {result.solution_steps.length > 0 && <ol className="mt-2 list-decimal space-y-0.5 pl-5">{result.solution_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
-                </Alert>
+            <PracticeRoutine key={q.id} moduleId={m.module_id} conceptId={m.concept_id} question={q} seen={m.practice_questions.map((x) => x.id)} onResult={handleResult} />
+            {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
+            {result && tier < m.practice_questions.length - 1 && (
+              <div className="mt-5 flex justify-end">
+                <Button onClick={() => setTier(tier + 1)}>{t('Next question')} <ArrowRight className="size-4" /></Button>
               </div>
             )}
-            {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
-            <div className="mt-5 flex justify-end gap-2">
-              {!result ? (
-                <Button onClick={check} loading={busy} disabled={!selected[q.id]}>{t('Check answer')}</Button>
-              ) : tier < m.practice_questions.length - 1 ? (
-                <Button onClick={() => setTier(tier + 1)}>{t('Next question')} <ArrowRight className="size-4" /></Button>
-              ) : null}
-            </div>
           </>
         )}
       </Card>

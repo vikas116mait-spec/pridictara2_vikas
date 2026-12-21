@@ -25,8 +25,8 @@ def expected_seconds(item: Dict[str, Any]) -> int:
 def speed_of(item: Dict[str, Any]) -> Optional[str]:
     """fluent (right, in time), careful (right, slower), hasty (wrong, very quick) or stuck (wrong, otherwise)."""
     spent = item.get("time_spent_seconds")
-    if spent is None or spent <= 0:
-        return None
+    if spent is None or spent <= 0 or item.get("unsure"):
+        return None  # an honest "I'm not sure" is neither a rushed nor a stuck answer
     limit = expected_seconds(item)
     if item.get("is_correct"):
         return "fluent" if spent <= limit else "careful"
@@ -85,6 +85,13 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         if not i.get("is_correct") and i.get("mistake_type"):
             mistakes[i["mistake_type"]] = mistakes.get(i["mistake_type"], 0) + 1
 
+    help_used = {
+        "on_own": sum(1 for i in items if i.get("is_correct") and not i.get("hint_used")),
+        "with_hint": sum(1 for i in items if i.get("is_correct") and i.get("hint_used")),
+        "hints": sum(1 for i in items if i.get("hint_used")),
+        "unsure": sum(1 for i in items if i.get("unsure")),
+    }
+
     foundations = [i for i in items if i.get("category") == "prerequisite_understanding"]
     on_level = [i for i in items if i.get("category") != "prerequisite_understanding"]
     return {
@@ -96,6 +103,7 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "self_check": self_check,
         "focus": focus,
         "mistakes": dict(sorted(mistakes.items(), key=lambda kv: -kv[1])),
+        "help": help_used,
         "foundations": {"right": sum(1 for i in foundations if i.get("is_correct")), "total": len(foundations)}
         if foundations else None,
         "on_level": {"right": sum(1 for i in on_level if i.get("is_correct")), "total": len(on_level)}

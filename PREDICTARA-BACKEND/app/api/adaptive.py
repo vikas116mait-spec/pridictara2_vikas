@@ -39,6 +39,7 @@ class AdaptiveAnswerRequest(BaseModel):
     time_spent_seconds: int = Field(ge=0, le=3600)
     answer_changes: int = Field(default=0, ge=0, le=100)
     first_selected_option_id: Optional[str] = Field(default=None, max_length=150)
+    hint_used: bool = False
 
 
 def _session(db: Session, user: UserDB, session_id: str) -> AssessmentSessionDB:
@@ -141,6 +142,8 @@ def answer_adaptive(
     adaptive.record_answer(state, qdict, option.id, is_correct, payload.time_spent_seconds, payload.answer_changes)
     if payload.answer_changes and any(o["id"] == payload.first_selected_option_id for o in qdict.get("options", [])):
         state["answers"][-1]["first_selected_option_id"] = payload.first_selected_option_id
+    if payload.hint_used:
+        state["answers"][-1]["hint_used"] = True
 
     pool = s.questions or []
     if adaptive.should_stop(pool, state):
@@ -166,7 +169,7 @@ def finish_adaptive(session_id: str, user: UserDB = Depends(get_current_user), d
         QuestionTelemetry(
             question_id=a["question_id"], selected_option_id=a["selected_option_id"],
             time_spent_seconds=a["time_spent_seconds"], answer_changes=a["answer_changes"],
-            first_selected_option_id=a.get("first_selected_option_id"),
+            first_selected_option_id=a.get("first_selected_option_id"), hint_used=bool(a.get("hint_used")),
         )
         for a in answers
     ]

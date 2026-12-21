@@ -38,6 +38,9 @@ export function greeting() {
   return tr(h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening')
 }
 
+/** Sent instead of an option id when the student taps "I'm not sure" (the server counts it apart from wrong answers). */
+export const UNSURE = '__unsure__'
+
 export const ERROR_LABELS: Record<string, string> = {
   CALCULATION_ARITHMETIC: 'Calculation slip',
   FORMULA_CONFUSION: 'Formula confusion',

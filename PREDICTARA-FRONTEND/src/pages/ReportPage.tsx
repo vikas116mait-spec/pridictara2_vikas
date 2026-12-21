@@ -312,7 +312,7 @@ export default function ReportPage() {
                 <li key={g.question_id} className="flex gap-3 px-3 py-3">
                   {g.is_correct ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[var(--status-good)]" aria-label={t('Correct')} /> : <XCircle className="mt-0.5 size-5 shrink-0 text-[var(--status-critical)]" aria-label={t('Incorrect')} />}
                   <div className="min-w-0 flex-1 text-sm">
-                    <p className="font-medium">{i + 1}. {g.prompt ? stripTag(g.prompt) : conceptName}</p>
+                    <p className="font-medium">{i + 1}. {g.prompt ? stripTag(g.prompt) : conceptName}{(g.unsure || g.hint_used) && <span className="ml-2 inline-flex gap-1 align-middle">{g.unsure && <Pill className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{t('Not sure')}</Pill>}{g.hint_used && <Pill className="bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">{t('Used a hint')}</Pill>}</span>}</p>
                     {g.selected_text && <p className="mt-1 text-[var(--text-secondary)]">{isOwner ? t('Your answer') : t('Answer')}: {g.selected_text}{!g.is_correct && g.correct_text && <> · {t('Correct')}: <span className="text-[var(--text-primary)]">{g.correct_text}</span></>}</p>}
                     {g.first_selected_text && <p className="mt-1 text-xs text-[var(--text-secondary)]">{t('First choice')}: {g.first_selected_text}</p>}
                     {!g.is_correct && g.rationale && <p className="mt-1 text-xs text-[var(--text-secondary)]">{g.rationale}</p>}
@@ -360,7 +360,7 @@ function ConceptEvidence({ d, items, open, onToggle, isStaff }: { d: Diagnosis; 
             <div key={g.question_id} className="flex gap-2 rounded-lg bg-black/[0.03] p-2.5 text-xs dark:bg-white/[0.04]">
               {g.is_correct ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-[var(--status-good)]" aria-label={t('Correct')} /> : <XCircle className="mt-0.5 size-4 shrink-0 text-[var(--status-critical)]" aria-label={t('Incorrect')} />}
               <div className="min-w-0">
-                <p>{g.prompt ? stripTag(g.prompt) : g.question_id}</p>
+                <p>{g.prompt ? stripTag(g.prompt) : g.question_id}{(g.unsure || g.hint_used) && <span className="ml-2 inline-flex gap-1 align-middle">{g.unsure && <Pill className="bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">{t('Not sure')}</Pill>}{g.hint_used && <Pill className="bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300">{t('Used a hint')}</Pill>}</span>}</p>
                 <p className="mt-1 text-[var(--text-secondary)]">
                   {t('Chose')}: {g.selected_text ?? '—'}
                   {g.first_selected_text && <> ({t('first choice')}: {g.first_selected_text})</>}

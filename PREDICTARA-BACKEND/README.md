@@ -69,6 +69,21 @@ admins create other accounts (`/auth/user/create`), change roles, reset password
 Practice questions work the same way: `POST /api/v1/practice/attempt` grades the answer and returns feedback.
 Any `is_correct` sent by a client is ignored.
 
+- A wrong first try (`try_number: 1`) returns `can_retry: true` and a `cue` (the misconception behind the chosen
+  option, or a general prompt), but **not** the correct option, rationale or steps. Try 2 always reveals them.
+- Each attempt is saved with `try_number` and `help_level`: `on_own`, `after_hint` (a hint was used, or this is
+  the second try) or `after_solution` (the client sends `help: "solution"` for a similar question after the
+  worked solution).
+- `POST /api/v1/practice/hint` returns the first solution step (or a general first step) for "I'm not sure".
+- `GET /api/v1/practice/similar/{question_id}?exclude=a,b` returns another practice question on the same
+  concept, same difficulty first; 404 if there is none.
+- `GET /modules/catalog` includes `help_record` per concept: right answers on own / after a hint / after a
+  solution, and the last date of each.
+
+In tests, the option id `__unsure__` means "I'm not sure": it is graded wrong, shown as "I'm not sure" in the
+report, and counted in `evidence_summary.unsure_count`. The client also sends `hint_used` per question;
+reports count both under `cognitive_profile.help`.
+
 ## Adaptive diagnostics
 
 `POST /api/v1/diagnostic/adaptive/start` returns the first question; each `POST .../{session_id}/answer`
@@ -200,7 +215,7 @@ all 38 questions came through with correct answer keys.
 
 Migrations live in [alembic/versions](alembic/versions) and run automatically on startup (`AUTO_MIGRATE=true`).
 A database created by older versions of this app is detected and adopted automatically.
-Migrations `0006` (classes, members, assignments, messages, read markers, contact numbers) and `0007` (family codes) only add new tables.
+Migrations `0006` (classes, members, assignments, messages, read markers, contact numbers) and `0007` (family codes) only add new tables. `0008` adds two nullable columns to `practice_attempts` (`try_number`, `help_level`).
 
 ```bash
 alembic upgrade head                                   # apply manually

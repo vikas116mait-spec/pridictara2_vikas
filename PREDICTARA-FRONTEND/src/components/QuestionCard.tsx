@@ -1,7 +1,7 @@
 import clsx from 'clsx'
-import { CheckCircle2, Clock, Lightbulb, XCircle } from 'lucide-react'
+import { CheckCircle2, CircleHelp, Clock, Lightbulb, XCircle } from 'lucide-react'
 import { useEffect } from 'react'
-import { duration } from '../lib/format'
+import { duration, UNSURE } from '../lib/format'
 import { useT } from '../lib/i18n'
 import type { PublicQuestion } from '../lib/types'
 import { useTutor } from './Tutor'
@@ -26,6 +26,8 @@ export default function QuestionCard({
   feedback,
   disabled,
   showHint = true,
+  allowUnsure = false,
+  onHint,
 }: {
   question: PublicQuestion
   selected: string | null
@@ -34,6 +36,10 @@ export default function QuestionCard({
   feedback?: { correct_option_id: string | null; is_correct: boolean } | null
   disabled?: boolean
   showHint?: boolean
+  /** Show an "I'm not sure" choice under the options (selecting it sends UNSURE). */
+  allowUnsure?: boolean
+  /** Called when the student opens a hint, so the answer can be recorded as "with a hint". */
+  onHint?: () => void
 }) {
   const tutor = useTutor()
   const { t } = useT()
@@ -99,9 +105,25 @@ export default function QuestionCard({
         })}
       </div>
 
+      {allowUnsure && !feedback && (
+        <button
+          role="radio"
+          aria-checked={selected === UNSURE}
+          disabled={disabled}
+          onClick={() => onSelect(UNSURE)}
+          className={clsx(
+            'mt-3 flex w-full items-center gap-3 rounded-2xl border-2 border-dashed p-3 text-left text-sm transition',
+            selected === UNSURE ? 'border-amber-400 bg-amber-50 font-medium dark:bg-amber-500/10' : 'border-black/10 text-[var(--text-secondary)] hover:border-amber-300 dark:border-white/15',
+          )}
+        >
+          <CircleHelp className="size-5 shrink-0 text-amber-500" />
+          <span className="flex-1">{t("I'm not sure")}<span className="block text-xs font-normal text-[var(--text-secondary)]">{t('Better than guessing: it tells your teacher what to explain.')}</span></span>
+        </button>
+      )}
+
       {showHint && (
         <button
-          onClick={() => tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? t('Why is this the answer?') : t('Can I have a hint?') })}
+          onClick={() => { onHint?.(); tutor.open({ question_id: question.id, concept_id: question.concept_id, concept_name: question.concept_name, question_title: question.concept_name, selected_option_id: selected ?? undefined, starter: feedback ? t('Why is this the answer?') : t('Can I have a hint?') }) }}
           className="mt-4 inline-flex items-center gap-1.5 text-sm font-medium text-brand-600 hover:underline dark:text-brand-300"
         >
           <Lightbulb className="size-4" /> {feedback ? t('Explain this to me') : t('Get a hint')}

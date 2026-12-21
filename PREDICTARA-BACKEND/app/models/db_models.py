@@ -266,6 +266,10 @@ class PracticeAttemptDB(Base):
     is_correct = Column(Boolean, nullable=False)
     is_first_attempt = Column(Boolean, default=True)
     time_spent_seconds = Column(Integer, default=30)
+    # 1 = first try at the question in this go, 2 = the retry after a hint. NULL on older rows.
+    try_number = Column(Integer, nullable=True)
+    # on_own | after_hint | after_solution (a fresh question after seeing a worked solution). NULL = on_own.
+    help_level = Column(String(20), nullable=True)
     created_at = Column(DateTime, default=utcnow)
 
 

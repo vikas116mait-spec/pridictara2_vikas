@@ -121,6 +121,8 @@ class QuestionTelemetry(BaseModel):
     answer_changes: int = Field(default=0, ge=0, le=100)
     # The option the student picked first, before any change of mind (defaults to the final answer).
     first_selected_option_id: Optional[str] = Field(default=None, max_length=150)
+    # The student opened a hint (the tutor) on this question before answering.
+    hint_used: bool = False
     option_switch_sequence: List[Dict[str, Any]] = []
     rough_work_image_base64: Optional[str] = None
     # Legacy fields from older clients. Ignored: the server derives both from the question bank.
@@ -165,6 +167,8 @@ class GradedItem(BaseModel):
     first_attempt_correct: Optional[bool] = None
     time_spent_seconds: Optional[int] = None
     answer_changes: Optional[int] = None
+    unsure: bool = False
+    hint_used: bool = False
 
 
 # -------------------------------------------------------------
@@ -526,6 +530,10 @@ class ModuleCompletionRequest(BaseModel):
     progress_percent: int = Field(default=100, ge=0, le=100)
 
 
+class PracticeHintRequest(BaseModel):
+    question_id: str = Field(max_length=150)
+
+
 class PracticeAttemptRequest(BaseModel):
     user_id: Optional[str] = Field(default=None, max_length=64)  # legacy: ignored; taken from the token
     module_id: str = Field(max_length=100)
@@ -535,6 +543,11 @@ class PracticeAttemptRequest(BaseModel):
     selected_option_id: str = Field(max_length=150)
     is_correct: Optional[bool] = None  # legacy: ignored; graded on the server
     time_spent_seconds: int = Field(default=30, ge=0, le=3600)
+    # 1 = first try at this question, 2 = the retry after a hint. A wrong first try gets a hint, not the answer.
+    try_number: int = Field(default=1, ge=1, le=2)
+    # Help seen before this answer: none, hint (a hint or the first step) or solution (a worked solution of a
+    # similar question just before).
+    help: Literal["none", "hint", "solution"] = "none"
 
 
 class TeacherInterventionRequest(BaseModel):

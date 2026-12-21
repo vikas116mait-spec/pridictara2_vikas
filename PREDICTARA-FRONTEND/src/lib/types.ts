@@ -130,6 +130,8 @@ export interface GradedItem {
   first_attempt_correct?: boolean | null
   time_spent_seconds?: number | null
   answer_changes?: number | null
+  unsure?: boolean
+  hint_used?: boolean
   difficulty?: string | null
   category?: string | null
   benchmark_seconds?: number | null
@@ -147,6 +149,7 @@ export interface CognitiveProfile {
   self_check: { changed: number; to_correct: number; to_incorrect: number; no_effect: number }
   focus: { first_half: number | null; second_half: number | null; first_half_seconds: number | null; second_half_seconds: number | null } | null
   mistakes: Record<string, number>
+  help: { on_own: number; with_hint: number; hints: number; unsure: number }
   foundations: { right: number; total: number } | null
   on_level: { right: number; total: number } | null
   history: { report_id: string; date: string | null; accuracy: number | null; is_current: boolean }[]
@@ -242,6 +245,9 @@ export interface Dashboard {
     total_practice_attempts: number
     first_attempt_accuracy: number | null
     subsequent_attempt_accuracy: number | null
+    right_on_own?: number
+    right_after_hint?: number
+    right_after_solution?: number
   }
   next_recommended_activity: string
   assessment_history: { id: string; mode: string; is_reassessment: boolean; completed_at: string | null; time_spent_seconds: number }[]
@@ -292,7 +298,11 @@ export interface Module {
   practice_questions: PublicQuestion[]
   completion_status: 'pending' | 'in_progress' | 'completed'
   progress_percent: number
+  /** Right answers by the help they needed (see the server's learning.help_record). */
+  help_record?: HelpRecord | null
 }
+
+export interface HelpRecord { on_own: number; after_hint: number; after_solution: number; last_on_own: string | null; last_with_help: string | null }
 
 export interface PracticeResult {
   is_correct: boolean
@@ -300,6 +310,10 @@ export interface PracticeResult {
   correct_option_id: string | null
   rationale?: string | null
   solution_steps: string[]
+  /** A wrong first try: a hint (cue) and another go, without the answer. */
+  can_retry?: boolean
+  cue?: string | null
+  help_level?: 'on_own' | 'after_hint' | 'after_solution'
 }
 
 export interface AdaptiveView {

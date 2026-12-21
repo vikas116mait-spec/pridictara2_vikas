@@ -354,6 +354,7 @@ def run_evaluation(
                 time_spent_seconds=e.time_spent_seconds,
                 answer_changes=e.answer_changes,
                 first_option=first,
+                hint_used=e.hint_used,
             )
         )
     if session.kind != "adaptive":

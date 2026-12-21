@@ -39,10 +39,11 @@ def test_legacy_database_is_adopted_and_upgraded(tmp_path):
     _run(UPGRADE, db_path)
 
     con = sqlite3.connect(db_path)
-    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0007_family_codes"
+    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0008_practice_help"
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"assessment_sessions", "parent_student_links", "classes", "class_members", "assignments", "messages",
             "message_reads", "contact_channels", "family_codes"} <= tables
+    assert {"try_number", "help_level"} <= {r[1] for r in con.execute("PRAGMA table_info(practice_attempts)")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(diagnostic_reports)")}
     assert {"grade_level", "subject"} <= cols
     # Legacy unsalted hash cleared so the account must be reset.

@@ -240,14 +240,19 @@ flowchart LR
 5. **Prescription.** Which modules to do, with a reason for each.
 6. **Recovery path.** Ordered so foundations come before the topics that depend on them.
 7. **Delivery.** Learning modules: explanation, worked examples, practice at four difficulty levels,
-   common slips, teacher-attached videos and activities, and a printable worksheet.
+   common slips, teacher-attached videos and activities, and a printable worksheet. Practice follows a fixed
+   routine: a wrong first answer gets a hint (the usual slip behind that answer) and a second try; a second
+   wrong answer shows the worked solution and offers a similar question to try alone. Every right answer is
+   saved as *on your own*, *after a hint* or *after seeing how*, and the lesson shows that record.
+   Tests and practice have an **"I'm not sure"** choice: it counts as wrong but is recorded as "not sure"
+   rather than a guess, and in practice it shows the first step of the solution.
 8. **Impact.** A retake re-tests the same concepts. Predictara reports the mastery change, flags gaps that
    are *still open after practice*, adds a small number of step-back modules, and tells the teacher.
 9. **Reports.** Separate written reports for the student, parent and teacher, plus a **learning profile**
    worked out from the answers: results by kind of thinking (building blocks, remember, apply, reason, think
    deeper) and by difficulty; speed against the expected time (quick and right, slow but right, too quick and
    wrong, slow and wrong); answer changes (wrong to right, right to wrong); first half against second half of
-   the test; types of mistakes; the score trend in the subject; and up to five plain-language takeaways. The
+   the test; help used (right on their own, right with a hint, "not sure"); types of mistakes; the score trend in the subject; and up to five plain-language takeaways. The
    report can be printed or saved as a PDF.
 10. **Teacher moderation.** Reports can wait in a review queue, with a deadline, before release.
 
@@ -305,7 +310,7 @@ All routes are under `/api/v1`. The full, interactive reference is generated at
 | Auth | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`, user and parent-link management for admins |
 | Diagnostics | `GET /onboarding/options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
 | Adaptive | `POST /diagnostic/adaptive/start`, `POST /diagnostic/adaptive/{session_id}/answer`, `POST .../finish` |
-| Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt` |
+| Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt`, `POST /practice/hint`, `GET /practice/similar/{question_id}` |
 | Teacher | `GET /teacher/analytics`, `GET /teacher/weekly-report`, `POST /teacher/interventions` (all take an optional `class_id`) |
 | Classes | `GET/POST /classes`, `GET /classes/{id}`, `POST /classes/{id}/students`, `POST /classes/join`, `POST /classes/{id}/assignments`, `GET /student/assignments` |
 | Family & import | `GET /family/code/{student_id}`, `POST /family/check`, `POST /parent/link-child`, `GET /import/template`, `POST /admin/import/students` |

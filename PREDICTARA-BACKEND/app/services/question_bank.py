@@ -188,7 +188,19 @@ def find_practice_question(db: Session, question_id: str) -> Optional[Question]:
     return question_from_db(dq) if dq else None
 
 
+# Sent instead of an option id when the student taps "I'm not sure". It counts as not right, but is kept apart
+# from wrong answers: an honest "don't know" is different evidence from a guess or a mixed-up idea.
+UNSURE = "__unsure__"
+
+
+def unsure_option(question: Question) -> QuestionOption:
+    return QuestionOption(id=UNSURE, key="?", text="I'm not sure", is_correct=False,
+                          rationale="Said they were not sure.")
+
+
 def grade(question: Question, selected_option_id: str) -> Tuple[bool, QuestionOption]:
+    if selected_option_id == UNSURE:
+        return False, unsure_option(question)
     option = next((o for o in question.options if o.id == selected_option_id), None)
     if option is None:
         raise HTTPException(

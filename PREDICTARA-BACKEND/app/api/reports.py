@@ -15,6 +15,7 @@ from app.models.db_models import (
 )
 from app.services.cognitive import cognitive_profile
 from app.services.graph import canonical_id
+from app.services.question_bank import UNSURE
 
 router = APIRouter(tags=["reports & dashboards"])
 
@@ -120,14 +121,17 @@ def _graded_items(db: Session, attempt) -> list:
     rank = {qid: i for i, qid in enumerate(order)}
     evidence = db.query(AttemptEvidenceDB).filter_by(attempt_id=attempt.id).all()
     evidence.sort(key=lambda e: rank.get(e.question_id, len(rank)))
-    first_choices = {}
+    first_choices, help_used = {}, {}
     if attempt.report is not None:
         first_choices = (attempt.report.evidence_summary or {}).get("first_choices") or {}
+        help_used = (attempt.report.evidence_summary or {}).get("help") or {}
     items = []
     for ev in evidence:
         q = questions.get(ev.question_id) or {}
         options = q.get("options") or []
-        chosen = next((o for o in options if o.get("id") == ev.selected_option_id), {})
+        unsure = ev.selected_option_id == UNSURE
+        chosen = {"text": "I'm not sure"} if unsure else next(
+            (o for o in options if o.get("id") == ev.selected_option_id), {})
         right = next((o for o in options if o.get("is_correct")), {})
         first = next((o for o in options if o.get("id") == first_choices.get(ev.question_id)), None)
         items.append({
@@ -151,6 +155,8 @@ def _graded_items(db: Session, attempt) -> list:
             "category": q.get("category"),
             "benchmark_seconds": q.get("benchmark_seconds"),
             "mistake_type": None if ev.is_correct else chosen.get("error_category"),
+            "unsure": unsure,
+            "hint_used": help_used.get(ev.question_id) == "hint",
         })
     return items
 
@@ -296,6 +302,10 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
             "first_attempt_accuracy": accuracy(first),
             "subsequent_attempt_count": len(later),
             "subsequent_attempt_accuracy": accuracy(later),
+            # Right answers by the help they needed: the change from "with help" to "on their own" is the learning.
+            "right_on_own": sum(1 for p in practice if p.is_correct and (p.help_level or "on_own") == "on_own"),
+            "right_after_hint": sum(1 for p in practice if p.is_correct and p.help_level == "after_hint"),
+            "right_after_solution": sum(1 for p in practice if p.is_correct and p.help_level == "after_solution"),
         },
         "next_recommended_activity": next_activity,
         "next_action": next_action,

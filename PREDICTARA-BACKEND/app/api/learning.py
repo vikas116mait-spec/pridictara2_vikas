@@ -16,7 +16,7 @@ from app.models.db_models import (
     PracticeAttemptDB,
     UserDB,
 )
-from app.models.schemas import ModuleCompletionRequest, PracticeAttemptRequest
+from app.models.schemas import ModuleCompletionRequest, PracticeAttemptRequest, PracticeHintRequest
 from app.services.graph import (
     canonical_id,
     concept_exists,
@@ -27,6 +27,7 @@ from app.services.graph import (
 )
 from app.services.question_bank import (
     DIFFICULTIES,
+    UNSURE,
     bank_questions,
     canonical,
     correct_option,
@@ -167,6 +168,26 @@ def _module_content(cid: str, name: str, rec: Optional[CurriculumRecordDB], meta
     }
 
 
+def help_record(db: Session, user_id: str, concept_ids: Optional[List[str]] = None) -> Dict[str, dict]:
+    """
+    Per topic: right answers on the student's own, right after a hint, and right on a fresh question after seeing
+    a worked solution, with when each last happened. "Needed a hint on Monday, on their own on Friday."
+    """
+    q = db.query(PracticeAttemptDB).filter(PracticeAttemptDB.user_id == user_id, PracticeAttemptDB.is_correct.is_(True))
+    if concept_ids is not None:
+        if not concept_ids:
+            return {}
+        q = q.filter(PracticeAttemptDB.concept_id.in_(concept_ids))
+    out: Dict[str, dict] = {}
+    for a in q.order_by(PracticeAttemptDB.created_at):
+        level = a.help_level or "on_own"
+        rec = out.setdefault(canonical_id(a.concept_id), {"on_own": 0, "after_hint": 0, "after_solution": 0,
+                                                          "last_on_own": None, "last_with_help": None})
+        rec[level] = rec.get(level, 0) + 1
+        rec["last_on_own" if level == "on_own" else "last_with_help"] = iso(a.created_at)
+    return out
+
+
 def _resources(records: List[CurriculumRecordDB]) -> List[dict]:
     return [
         {"id": r.id, "title": r.name, "url": r.evidence_or_trigger, "kind": r.relation or "video",
@@ -218,6 +239,7 @@ def get_modules_catalog(
     interventions = linked_records(db, ids, "intervention")
     resources = linked_records(db, ids, "resource")
     history = _worked_examples_from_history(db, target_user, ids)
+    helped = help_record(db, target_user, ids)
     completions: Dict[str, ModuleCompletionDB] = {}
     for c in db.query(ModuleCompletionDB).filter_by(user_id=target_user):
         completions[f"mod_{canonical_id(c.concept_id)}"] = c
@@ -258,6 +280,7 @@ def get_modules_catalog(
             "completion_status": comp.status if comp else "pending",
             "progress_percent": comp.progress_percent if comp else 0,
             "completed_at": iso(comp.completed_at) if comp else None,
+            "help_record": helped.get(cid),
         })
     return {"modules": modules}
 
@@ -331,21 +354,40 @@ def complete_learning_module(
     }
 
 
-@router.post("/practice/attempt")
-def record_practice_attempt(
-    payload: PracticeAttemptRequest, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)
-):
-    """Grades a practice answer on the server and records it (first vs repeat attempt)."""
-    question = find_practice_question(db, payload.question_id)
+HELP_LEVELS = {"none": "on_own", "hint": "after_hint", "solution": "after_solution"}
+GENERIC_CUE = "Not quite. Read the question again slowly and check each step of your working."
+
+
+def _practice_question_for(db: Session, user: UserDB, question_id: str):
+    question = find_practice_question(db, question_id)
     if question is None:
         raise HTTPException(status_code=404, detail="Unknown practice question")
     if question.id in open_question_ids(db, user.id):
         raise HTTPException(status_code=409, detail="This question is part of a test you are taking. Finish the test first.")
+    return question
+
+
+@router.post("/practice/attempt")
+def record_practice_attempt(
+    payload: PracticeAttemptRequest, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)
+):
+    """
+    Grades a practice answer on the server and records it with the help the student had.
+
+    A wrong first try gets one hint (the mistake that answer usually comes from) and a second try; the right answer
+    and the worked solution are shown only after a right answer or a second wrong one.
+    """
+    question = _practice_question_for(db, user, payload.question_id)
+    if payload.selected_option_id == UNSURE:
+        raise HTTPException(status_code=422, detail="Ask for the first step instead (POST /practice/hint)")
     is_correct, option = grade(question, payload.selected_option_id)
 
     is_first = (
         db.query(PracticeAttemptDB.id).filter_by(user_id=user.id, question_id=question.id).first() is None
     )
+    help_level = HELP_LEVELS[payload.help]
+    if payload.try_number > 1 and help_level == "on_own":
+        help_level = "after_hint"  # a retry always follows the hint given after the first try
     db.add(PracticeAttemptDB(
         user_id=user.id,
         module_id=f"mod_{question.concept_id}",
@@ -356,20 +398,59 @@ def record_practice_attempt(
         is_correct=is_correct,
         is_first_attempt=is_first,
         time_spent_seconds=payload.time_spent_seconds,
+        try_number=payload.try_number,
+        help_level=help_level,
     ))
     db.commit()
 
+    reveal = is_correct or payload.try_number >= 2
     right = correct_option(question)
     return {
         "status": "RECORDED",
         "is_first_attempt": is_first,
         "is_correct": is_correct,
         "difficulty": question.difficulty,
-        # Feedback is revealed only after the student has answered.
-        "correct_option_id": right.id if right else None,
-        "rationale": option.rationale,
-        "solution_steps": question.solution_steps,
+        "try_number": payload.try_number,
+        "help_level": help_level,
+        # After a wrong first try: a hint and another go, but not the answer.
+        "can_retry": not reveal,
+        "cue": None if reveal else (option.rationale or GENERIC_CUE),
+        # Feedback is revealed only after a right answer or the second try.
+        "correct_option_id": (right.id if right else None) if reveal else None,
+        "rationale": option.rationale if reveal else None,
+        "solution_steps": question.solution_steps if reveal else [],
     }
+
+
+@router.post("/practice/hint")
+def practice_hint(payload: PracticeHintRequest, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    """For "I'm not sure": the first step of the worked solution, so the student can carry on from there."""
+    question = _practice_question_for(db, user, payload.question_id)
+    steps = question.solution_steps or []
+    return {"question_id": question.id,
+            "first_step": steps[0] if len(steps) > 1 else "Start by writing down what the question gives you and what it asks for."}
+
+
+@router.get("/practice/similar/{question_id}")
+def similar_practice_question(
+    question_id: str,
+    exclude: str = Query("", description="Comma-separated question ids the student has already seen"),
+    user: UserDB = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """
+    A fresh practice question on the same topic (same difficulty when there is one), for after a worked solution:
+    can the student now do one on their own?
+    """
+    question = _practice_question_for(db, user, question_id)
+    seen = {question.id} | {x for x in exclude.split(",") if x} | open_question_ids(db, user.id)
+    pool = [q for q in bank_questions(db, [question.concept_id], practice=True) if q.id not in seen]
+    seed_mod = LEARNING_MODULES_DB.get(seed_alias_of(question.concept_id) or "")
+    pool += [canonical(q) for q in (seed_mod.practice_questions if seed_mod else []) if canonical(q).id not in seen]
+    if not pool:
+        raise HTTPException(status_code=404, detail="There is no other practice question on this topic yet.")
+    pool.sort(key=lambda q: (q.difficulty != question.difficulty, q.id))
+    return to_public(pool[0])
 
 
 @router.get("/practice/question/{question_id}")
