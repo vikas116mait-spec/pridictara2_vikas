@@ -121,7 +121,7 @@ and no API key.
 - Interactive API docs: http://localhost:8000/docs
 - Health check: http://localhost:8000/health
 
-**Optional, recommended for a realistic demo:** load the 952 sample questions into the local database and
+**Optional, recommended for a realistic demo:** load the 1,762 sample questions into the local database and
 let tests use them without teacher approval.
 
 ```bash
@@ -243,7 +243,12 @@ flowchart LR
    common slips, teacher-attached videos and activities, and a printable worksheet.
 8. **Impact.** A retake re-tests the same concepts. Predictara reports the mastery change, flags gaps that
    are *still open after practice*, adds a small number of step-back modules, and tells the teacher.
-9. **Reports.** Separate written reports for the student, parent and teacher.
+9. **Reports.** Separate written reports for the student, parent and teacher, plus a **learning profile**
+   worked out from the answers: results by kind of thinking (building blocks, remember, apply, reason, think
+   deeper) and by difficulty; speed against the expected time (quick and right, slow but right, too quick and
+   wrong, slow and wrong); answer changes (wrong to right, right to wrong); first half against second half of
+   the test; types of mistakes; the score trend in the subject; and up to five plain-language takeaways. The
+   report can be printed or saved as a PDF.
 10. **Teacher moderation.** Reports can wait in a review queue, with a deadline, before release.
 
 **The diagnostic itself.** A full chapter diagnostic has 20 questions in a fixed blueprint:
@@ -269,11 +274,17 @@ delivered.
   prerequisite links, misconceptions, interventions and mastery rules. The source files are in
   [`docs/`](docs) and the loaded graph is in
   [`app/data/class6_knowledge_graph.json`](PREDICTARA-BACKEND/app/data/class6_knowledge_graph.json).
-  Other grades (5, 7–10) and Science currently have a chapter list with one concept per chapter.
-- **Sample questions.** 952 multiple-choice questions across 76 chapters ship in
+  Grade 6 Science and Grade 7 Mathematics and Science have 5–6 topics per chapter, with prerequisite links
+  (including links back to Grade 6), a common mistake, a help idea and a mastery rule for each topic. They live
+  in [`app/data/curriculum/`](PREDICTARA-BACKEND/app/data/curriculum), one file per book. Grade 7 Mathematics
+  has the new *Ganita Prakash* book (15 chapters) and the old NCERT book (12 chapters, shown after it and
+  marked "(old book)"). Grades 5 and 8–10 still have one concept per chapter.
+- **Sample questions.** 1,762 multiple-choice questions across 103 chapters ship in
   [`app/data/sample_questions/`](PREDICTARA-BACKEND/app/data/sample_questions). They load as **drafts** and
   are used in tests only after a teacher approves them (Curriculum → *Approve all drafts*), unless
-  `AI_QUESTIONS_REQUIRE_REVIEW=false`.
+  `AI_QUESTIONS_REQUIRE_REVIEW=false`. Re-running the loader adds new questions and moves a question whose
+  topic changed in the file (matched by its text), keeping its id. `python -m scripts.check_curriculum` checks
+  the curriculum and question files without a database.
 - **Editing.** Teachers can add and edit concepts, links and questions in the curriculum editor, draft new
   content with AI (a second, independent AI pass checks each answer key), and attach video or activity
   links to a concept.
@@ -432,10 +443,11 @@ a function may run for at most 60 seconds; and the tutor and AI rate limits appl
 
 This is a working product build, not a finished commercial release. What to know:
 
-- **Content depth varies.** Grade 6 Mathematics has the full concept graph. Other grades and Science have
-  one concept per chapter, and their diagnostics are correspondingly coarse.
-- **Sample questions need review.** The 952 sample questions were spot-checked, not fully verified, which
-  is why they wait for teacher approval by default.
+- **Content depth varies.** Grade 6 Mathematics has the full concept graph; Grade 6 Science and Grade 7
+  Mathematics and Science have 5–6 topics per chapter. Grades 5 and 8–10 have one concept per chapter, and
+  their diagnostics are correspondingly coarse.
+- **Sample questions need review.** The sample questions were written and then re-solved by a separate AI
+  checker, but not by a teacher, which is why they wait for teacher approval by default.
 - **No built-in videos.** Modules show a video or activity only when a teacher has attached a link.
 - **Module explanations are short** outside the hand-written fraction modules: they are assembled from the
   graph's learning objective, intervention and misconception text.

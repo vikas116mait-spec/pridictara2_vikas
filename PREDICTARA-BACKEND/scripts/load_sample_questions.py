@@ -5,6 +5,9 @@ Loads the hand-written sample question set (app/data/sample_questions/*.jsonl) i
     python -m scripts.load_sample_questions --dry-run  # only report what would happen
     python -m scripts.load_sample_questions --remove   # delete every sample question again
 
+A question whose topic ("c") was changed in the file is moved to the new topic, keeping its id, so students'
+past answers still point at it. It is matched by its exact question text.
+
 Questions are saved as drafts: they appear in the curriculum editor and are used in tests only after a teacher
 approves them (or straight away if AI_QUESTIONS_REQUIRE_REVIEW=false). Uses the database from .env.
 """
@@ -98,6 +101,14 @@ def read_items(data_dir: Path):
                 yield path.name, n, None, str(e)
 
 
+def move(db, row: QuestionDB, q: Question) -> None:
+    """Points an already loaded question at its new topic; its id, options and answers stay as they are."""
+    row.concept_id, row.concept_name, row.chapter_id, row.title = q.concept_id, q.concept_name, q.chapter_id, q.title
+    spec = db.get(CurriculumRecordDB, f"AS-SMP-{row.id[len(ID_PREFIX):].upper()}")
+    if spec is not None:
+        spec.source_or_target, spec.prefix, spec.name = q.concept_id, record_prefix(q.concept_id), q.title
+
+
 def remove(db) -> int:
     n = db.query(QuestionDB).filter(QuestionDB.id.like(f"{ID_PREFIX}%")).delete(synchronize_session=False)
     db.query(CurriculumRecordDB).filter(
@@ -123,8 +134,10 @@ def main() -> int:
             return 0
 
         concepts = {c.id: c for c in db.query(CurriculumRecordDB).filter_by(record_type="concept").all()}
-        have = {qid for (qid,) in db.query(QuestionDB.id).filter(QuestionDB.id.like(f"{ID_PREFIX}%"))}
-        added = skipped = 0
+        loaded = db.query(QuestionDB).filter(QuestionDB.id.like(f"{ID_PREFIX}%")).all()
+        have = {q.id for q in loaded}
+        by_prompt = {q.prompt.strip(): q for q in loaded}
+        added = skipped = moved = 0
         problems = []
         now = utcnow()
         for fname, n, item, err in read_items(args.dir):
@@ -136,6 +149,14 @@ def main() -> int:
                 problems.append(f"{fname}:{n}: concept {item['concept']!r} is not in this database")
                 continue
             q = build(item, concept)
+            same = by_prompt.get(q.prompt)
+            if same is not None:
+                if same.concept_id != concept.id:
+                    move(db, same, q)
+                    moved += 1
+                else:
+                    skipped += 1
+                continue
             if q.id in have:
                 skipped += 1
                 continue
@@ -151,7 +172,8 @@ def main() -> int:
             ))
             added += 1
         db.rollback() if args.dry_run else db.commit()
-        print(f"{'Would add' if args.dry_run else 'Added'} {added}, already present {skipped}, problems {len(problems)}.")
+        print(f"{'Would add' if args.dry_run else 'Added'} {added}, moved to a new topic {moved}, "
+              f"already present {skipped}, problems {len(problems)}.")
         for p in problems[:40]:
             print("  !", p)
         return 1 if problems else 0

@@ -32,6 +32,10 @@ from app.services.question_bank import question_to_db
 logger = logging.getLogger("predictara.seed")
 
 KG_PATH = Path(__file__).resolve().parent.parent / "data" / "class6_knowledge_graph.json"
+CURRICULUM_DIR = Path(__file__).resolve().parent.parent / "data" / "curriculum"
+STARTER_AUTHOR = "NCERT Curriculum Framework"
+RECORD_FIELDS = ("name", "description", "source_or_target", "relation", "evidence_or_trigger",
+                 "intervention_or_followup", "domain", "status", "verified_by", "verification_notes")
 
 DEMO_SCHOOL = {"id": "sch_demo_01", "name": "Predictara Model School", "code": "DEMO_SCH_01"}
 DEMO_USERS = [
@@ -149,6 +153,68 @@ def _seed_curriculum(db: Session) -> None:
                 )
             )
             existing_records.add(cid)
+
+    _seed_curriculum_files(db, existing_chapters, existing_records)
+    _rename_old_book_chapters(db)
+
+
+def load_curriculum_files(directory: Path = CURRICULUM_DIR) -> list:
+    """Every app/data/curriculum/*.json book: {"chapters": [...], "records": [...]}, sorted by file name."""
+    return [json.loads(p.read_text(encoding="utf-8")) for p in sorted(directory.glob("*.json"))]
+
+
+def _is_untouched_starter(rec: CurriculumRecordDB) -> bool:
+    """The placeholder "Introduction to <chapter>" concept made by the seed and never edited by a teacher."""
+    return rec.verified_by == STARTER_AUTHOR and (rec.name or "").startswith("Introduction to ")
+
+
+def _seed_curriculum_files(db: Session, existing_chapters: set, existing_records: set) -> None:
+    """
+    Topics, prerequisite links, common mistakes, help ideas and mastery rules for the chapters in
+    app/data/curriculum/. Only adds what is missing, except that it replaces a chapter's placeholder
+    "Introduction to ..." topic with the real first topic of the same id.
+    """
+    books = load_curriculum_files()
+    chapters = {ch["prefix"]: ch for ch in ADDITIONAL_CHAPTERS}
+    for book in books:
+        for ch in book.get("chapters", []):
+            chapters[ch["prefix"]] = ch
+            if ch["id"] not in existing_chapters:
+                db.add(ChapterDB(**{k: ch[k] for k in ("id", "number", "name", "prefix", "domain", "pages",
+                                                       "class_level", "subject")}))
+                existing_chapters.add(ch["id"])
+    db.flush()
+    for book in books:
+        for item in book.get("records", []):
+            rid = item["id"]
+            r_type = item["record_type"]
+            prefix = record_prefix(item.get("source_or_target", "").split("->")[-1].split("/")[0].strip()) \
+                if r_type != "concept" else record_prefix(rid)
+            ch = chapters.get(prefix, {})
+            values = {k: item.get(k) for k in RECORD_FIELDS if item.get(k) is not None}
+            values.setdefault("status", "draft")
+            values.setdefault("verified_by", "Predictara content team (AI-written, unreviewed)")
+            if rid in existing_records:
+                rec = db.get(CurriculumRecordDB, rid)
+                if rec is not None and r_type == "concept" and _is_untouched_starter(rec):
+                    for k, v in values.items():
+                        setattr(rec, k, v)
+                continue
+            db.add(CurriculumRecordDB(
+                id=rid, record_type=r_type, prefix=prefix,
+                chapter_id=ch.get("id") if r_type == "concept" else None,
+                class_level=ch.get("class_level", 7), subject=ch.get("subject", "Mathematics"), **values,
+            ))
+            existing_records.add(rid)
+
+
+def _rename_old_book_chapters(db: Session) -> None:
+    """Adds " (old book)" to the old Class 7 Mathematics chapters, unless a teacher renamed them."""
+    for ch in ADDITIONAL_CHAPTERS:
+        if ch.get("old_name"):
+            row = db.get(ChapterDB, ch["id"])
+            if row is not None and row.name == ch["old_name"]:
+                row.name = ch["name"]
 
 
 def seed_database() -> None:

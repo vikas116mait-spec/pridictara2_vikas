@@ -1,8 +1,9 @@
 import clsx from 'clsx'
-import { BookOpenCheck, Camera, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, PartyPopper, Route, Sparkles, Star, TrendingUp, XCircle } from 'lucide-react'
+import { BookOpenCheck, Camera, Printer, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, PartyPopper, Route, Sparkles, Star, TrendingUp, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
+import { CognitiveProfile } from '../components/CognitiveProfile'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
 import { resultHeadline, useConfetti } from '../lib/fun'
@@ -39,6 +40,15 @@ export default function ReportPage() {
   const navigate = useNavigate()
   const { pieces: confettiPieces, burst } = useConfetti()
   const celebrated = useRef(false)
+  // Printing opens every folded section, so the paper copy has everything.
+  const [printing, setPrinting] = useState(false)
+  useEffect(() => {
+    const before = () => setPrinting(true)
+    const after = () => setPrinting(false)
+    window.addEventListener('beforeprint', before)
+    window.addEventListener('afterprint', after)
+    return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
+  }, [])
 
   // Right after a student submits: a burst of confetti for a strong result or a measured improvement.
   useEffect(() => {
@@ -94,12 +104,12 @@ export default function ReportPage() {
 
   return (
     // Flex column so the student's own view can move the detailed topic breakdown to the end (CSS order).
-    <div className="flex flex-col gap-6">
+    <div className="print-area flex flex-col gap-6">
       <PageHeader
         eyebrow={`${r.subject ?? (isOwner ? t('Skill check') : t('Diagnostic'))}${r.grade ? ` · ${r.grade}` : ''}`}
         title={isOwner ? headline.title : t("{name}'s diagnostic", { name: r.student_name })}
         subtitle={isOwner ? <>{headline.sub} <span className="whitespace-nowrap text-xs">· {t('Completed {date}', { date: dateTime(r.created_at) })}</span></> : t('Completed {date}', { date: dateTime(r.created_at) })}
-        action={<div className="flex flex-wrap items-center gap-2">{!isOwner && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
+        action={<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" icon={Printer} className="no-print" onClick={() => { setPrinting(true); setAllAnswers(true); setTimeout(() => window.print(), 50) }}>{t('Print / Save as PDF')}</Button>{!isOwner && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
           {r.moderator_status === 'PENDING_REVIEW' ? <Pill><Hourglass className="mr-1 size-3" /> {t('Awaiting teacher review')}</Pill>
             : r.moderator_status === 'APPROVED' ? <Pill><CheckCircle2 className="mr-1 size-3 text-[var(--status-good)]" /> {t('Reviewed by teacher')}</Pill> : null}</div>}
       />
@@ -172,8 +182,10 @@ export default function ReportPage() {
         </Card>
       )}
 
+      {r.cognitive_profile && <CognitiveProfile profile={r.cognitive_profile} isOwner={isOwner} />}
+
       {/* Diagnosis per concept */}
-      <details className={clsx('group', isOwner && 'order-1')} open={!isOwner || undefined}>
+      <details className={clsx('group', isOwner && 'order-1')} open={printing || !isOwner || undefined}>
         <summary className={clsx('mb-3 flex list-none items-center justify-between gap-3 text-lg font-semibold [&::-webkit-details-marker]:hidden', isOwner && 'cursor-pointer rounded-2xl border border-black/[0.06] bg-[var(--surface-1)] px-5 py-4 dark:border-white/10')}>
           {isOwner ? t('See topic by topic') : t('Concept by concept')}
           {isOwner && <ChevronDown className="size-4 transition group-open:rotate-180" />}
@@ -198,7 +210,7 @@ export default function ReportPage() {
                   <Sparkles className="size-3" /> {t('Ask tutor')}
                 </button>
               </div>
-              <ConceptEvidence d={d} items={graded.filter((g) => g.concept_id === d.concept_id)} open={openEvidence === d.concept_id} onToggle={() => setOpenEvidence(openEvidence === d.concept_id ? null : d.concept_id)} isStaff={isStaff} />
+              <ConceptEvidence d={d} items={graded.filter((g) => g.concept_id === d.concept_id)} open={printing || openEvidence === d.concept_id} onToggle={() => setOpenEvidence(openEvidence === d.concept_id ? null : d.concept_id)} isStaff={isStaff} />
             </Card>
           ))}
         </div>

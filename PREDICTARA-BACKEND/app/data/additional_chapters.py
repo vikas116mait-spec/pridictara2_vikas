@@ -1,19 +1,26 @@
-"""Chapters for grades 5, 7-10 and Grade 6 Science, seeded alongside the Class 6 Mathematics CIG."""
+"""Chapters for grades 5, 7-10 and Grade 6 Science, seeded alongside the Class 6 Mathematics CIG.
+
+Grade 7 Mathematics is listed twice on purpose: the chapters below are the old NCERT book, kept for schools that
+still use it, and are named "... (old book)". The new Ganita Prakash chapters live in app/data/curriculum/.
+"old_name" lets the seed rename a chapter that was created before the suffix was added.
+"""
+
+OLD_BOOK = " (old book)"
 
 ADDITIONAL_CHAPTERS = [
-    # Grade 7 Mathematics
-    {"id": "CH01_INT7", "number": 1, "name": "Integers", "prefix": "INT7", "domain": "Number Systems & Arithmetic", "pages": 24, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH02_FRC7", "number": 2, "name": "Fractions and Decimals", "prefix": "FRC7", "domain": "Fractions & Rational Numbers", "pages": 26, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH03_DAT7", "number": 3, "name": "Data Handling", "prefix": "DAT7", "domain": "Statistics & Data Handling", "pages": 22, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH04_EQU7", "number": 4, "name": "Simple Equations", "prefix": "EQU7", "domain": "Algebra & Linear Equations", "pages": 20, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH05_LIN7", "number": 5, "name": "Lines and Angles", "prefix": "LIN7", "domain": "Geometry", "pages": 20, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH06_TRI7", "number": 6, "name": "The Triangle and its Properties", "prefix": "TRI7", "domain": "Geometry & Triangles", "pages": 24, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH07_CMP7", "number": 7, "name": "Comparing Quantities", "prefix": "CMP7", "domain": "Ratio, Proportions & Percentages", "pages": 22, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH08_RAT7", "number": 8, "name": "Rational Numbers", "prefix": "RAT7", "domain": "Rational Numbers", "pages": 20, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH09_PER7", "number": 9, "name": "Perimeter and Area", "prefix": "PER7", "domain": "Mensuration & Geometry", "pages": 24, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH10_ALG7", "number": 10, "name": "Algebraic Expressions", "prefix": "ALG7", "domain": "Algebraic Expressions", "pages": 22, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH11_EXP7", "number": 11, "name": "Exponents and Powers", "prefix": "EXP7", "domain": "Number Theory & Powers", "pages": 18, "class_level": 7, "subject": "Mathematics"},
-    {"id": "CH12_SYM7", "number": 12, "name": "Symmetry", "prefix": "SYM7", "domain": "Transformational Geometry", "pages": 16, "class_level": 7, "subject": "Mathematics"},
+    # Grade 7 Mathematics (old NCERT book)
+    {"id": "CH01_INT7", "number": 1, "name": "Integers" + OLD_BOOK, "old_name": "Integers", "prefix": "INT7", "domain": "Number Systems & Arithmetic", "pages": 24, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH02_FRC7", "number": 2, "name": "Fractions and Decimals" + OLD_BOOK, "old_name": "Fractions and Decimals", "prefix": "FRC7", "domain": "Fractions & Rational Numbers", "pages": 26, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH03_DAT7", "number": 3, "name": "Data Handling" + OLD_BOOK, "old_name": "Data Handling", "prefix": "DAT7", "domain": "Statistics & Data Handling", "pages": 22, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH04_EQU7", "number": 4, "name": "Simple Equations" + OLD_BOOK, "old_name": "Simple Equations", "prefix": "EQU7", "domain": "Algebra & Linear Equations", "pages": 20, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH05_LIN7", "number": 5, "name": "Lines and Angles" + OLD_BOOK, "old_name": "Lines and Angles", "prefix": "LIN7", "domain": "Geometry", "pages": 20, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH06_TRI7", "number": 6, "name": "The Triangle and its Properties" + OLD_BOOK, "old_name": "The Triangle and its Properties", "prefix": "TRI7", "domain": "Geometry & Triangles", "pages": 24, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH07_CMP7", "number": 7, "name": "Comparing Quantities" + OLD_BOOK, "old_name": "Comparing Quantities", "prefix": "CMP7", "domain": "Ratio, Proportions & Percentages", "pages": 22, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH08_RAT7", "number": 8, "name": "Rational Numbers" + OLD_BOOK, "old_name": "Rational Numbers", "prefix": "RAT7", "domain": "Rational Numbers", "pages": 20, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH09_PER7", "number": 9, "name": "Perimeter and Area" + OLD_BOOK, "old_name": "Perimeter and Area", "prefix": "PER7", "domain": "Mensuration & Geometry", "pages": 24, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH10_ALG7", "number": 10, "name": "Algebraic Expressions" + OLD_BOOK, "old_name": "Algebraic Expressions", "prefix": "ALG7", "domain": "Algebraic Expressions", "pages": 22, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH11_EXP7", "number": 11, "name": "Exponents and Powers" + OLD_BOOK, "old_name": "Exponents and Powers", "prefix": "EXP7", "domain": "Number Theory & Powers", "pages": 18, "class_level": 7, "subject": "Mathematics"},
+    {"id": "CH12_SYM7", "number": 12, "name": "Symmetry" + OLD_BOOK, "old_name": "Symmetry", "prefix": "SYM7", "domain": "Transformational Geometry", "pages": 16, "class_level": 7, "subject": "Mathematics"},
     # Grade 8 Mathematics
     {"id": "CH01_RAT8", "number": 1, "name": "Rational Numbers", "prefix": "RAT8", "domain": "Number Systems", "pages": 20, "class_level": 8, "subject": "Mathematics"},
     {"id": "CH02_LEQ8", "number": 2, "name": "Linear Equations in One Variable", "prefix": "LEQ8", "domain": "Algebra", "pages": 22, "class_level": 8, "subject": "Mathematics"},

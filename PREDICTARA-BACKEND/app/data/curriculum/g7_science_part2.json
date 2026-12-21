@@ -1,0 +1,1698 @@
+{
+ "book": "NCERT Curiosity, Class 7 Science (2025), chapters 7-12",
+ "chapters": [
+  {
+   "id": "CH07_HEA7",
+   "number": 7,
+   "name": "Heat Transfer in Nature",
+   "prefix": "HEA7",
+   "domain": "Heat and Energy",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH08_TIM7",
+   "number": 8,
+   "name": "Measurement of Time and Motion",
+   "prefix": "TIM7",
+   "domain": "Motion and Measurement",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH09_LPA7",
+   "number": 9,
+   "name": "Life Processes in Animals",
+   "prefix": "LPA7",
+   "domain": "Life Processes",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH10_LPP7",
+   "number": 10,
+   "name": "Life Processes in Plants",
+   "prefix": "LPP7",
+   "domain": "Life Processes",
+   "pages": 18,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH11_LGT7",
+   "number": 11,
+   "name": "Light: Shadows and Reflections",
+   "prefix": "LGT7",
+   "domain": "Light",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH12_EMS7",
+   "number": 12,
+   "name": "Earth, Moon, and the Sun",
+   "prefix": "EMS7",
+   "domain": "Earth and Space",
+   "pages": 18,
+   "class_level": 7,
+   "subject": "Science"
+  }
+ ],
+ "records": [
+  {
+   "record_type": "concept",
+   "id": "HEA7-01",
+   "name": "Heat moving through solids (conduction)",
+   "description": "Explain that heat moves from the hotter part to the colder part of a solid, and sort materials into good and poor conductors of heat.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "concept",
+   "id": "HEA7-02",
+   "name": "Heat moving through liquids and gases (convection)",
+   "description": "Describe how heated water or air becomes lighter and rises while cooler water or air sinks, setting up convection currents.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "concept",
+   "id": "HEA7-03",
+   "name": "Heat reaching us without a medium (radiation)",
+   "description": "Explain that heat from the Sun or a fire reaches us by radiation, which needs no medium, and that dark surfaces absorb more heat than light ones.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "concept",
+   "id": "HEA7-04",
+   "name": "Land breeze and sea breeze",
+   "description": "Explain why in the day the breeze blows from the sea to the land and at night from the land to the sea, using how fast land and water heat up and cool down.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "concept",
+   "id": "HEA7-05",
+   "name": "The water cycle",
+   "description": "Describe how heat from the Sun makes water evaporate, the vapour cool and condense into clouds, and water return as rain, hail or snow.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "concept",
+   "id": "HEA7-06",
+   "name": "Water going into the ground (groundwater)",
+   "description": "Explain how rain water seeps into the soil (infiltration) to become groundwater, and why paving all land and over-pumping lower the water level.",
+   "domain": "Heat and Energy"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-01__HEA7-02",
+   "name": "HEA7-01__HEA7-02",
+   "source_or_target": "HEA7-01 -> HEA7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-02__HEA7-03",
+   "name": "HEA7-02__HEA7-03",
+   "source_or_target": "HEA7-02 -> HEA7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-02__HEA7-04",
+   "name": "HEA7-02__HEA7-04",
+   "source_or_target": "HEA7-02 -> HEA7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-03__HEA7-04",
+   "name": "HEA7-03__HEA7-04",
+   "source_or_target": "HEA7-03 -> HEA7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-02__HEA7-05",
+   "name": "HEA7-02__HEA7-05",
+   "source_or_target": "HEA7-02 -> HEA7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "HEA7-05__HEA7-06",
+   "name": "HEA7-05__HEA7-06",
+   "source_or_target": "HEA7-05 -> HEA7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-01",
+   "name": "Thinks a metal spoon feels cold because it is giving out cold.",
+   "description": "Thinks a metal spoon feels cold because it is giving out cold.",
+   "source_or_target": "HEA7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the steel plate 'has more cold in it' than the wooden table in the same room.",
+   "intervention_or_followup": "Explain that the metal takes heat away from the hand quickly; both are at the same temperature."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-01",
+   "name": "HEA7-01",
+   "source_or_target": "HEA7-01",
+   "relation": "supports_recovery",
+   "description": "Dip a steel spoon, a wooden spoon and a plastic spoon in hot water; feel the handles after two minutes and rank them.",
+   "evidence_or_trigger": "Names metals as good conductors and wood, plastic and air as poor conductors with a reason.",
+   "intervention_or_followup": "Dip a steel spoon, a wooden spoon and a plastic spoon in hot water; feel the handles after two minutes and rank them."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-01",
+   "name": "HEA7-01",
+   "source_or_target": "HEA7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts which of two handles gets hot first and explains it using conduction."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-02",
+   "name": "Thinks heat in water travels only from particle to particle like in a solid.",
+   "description": "Thinks heat in water travels only from particle to particle like in a solid.",
+   "source_or_target": "HEA7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the water at the bottom of a heated pan stays hottest because the heat cannot move up.",
+   "intervention_or_followup": "Show a pinch of sawdust or a crystal of potassium permanganate rising and falling in heated water."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-02",
+   "name": "HEA7-02",
+   "source_or_target": "HEA7-02",
+   "relation": "supports_recovery",
+   "description": "Heat water with a few tea leaves or a coloured crystal at one side of the pan and draw the path the colour takes.",
+   "evidence_or_trigger": "Draws warm water rising and cool water sinking in a loop.",
+   "intervention_or_followup": "Heat water with a few tea leaves or a coloured crystal at one side of the pan and draw the path the colour takes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-02",
+   "name": "HEA7-02",
+   "source_or_target": "HEA7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why a room heater is placed low and an exhaust fan high."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-03",
+   "name": "Thinks the Sun's heat reaches Earth by convection through air all the way from the Sun.",
+   "description": "Thinks the Sun's heat reaches Earth by convection through air all the way from the Sun.",
+   "source_or_target": "HEA7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says sunlight is carried to Earth by moving air.",
+   "intervention_or_followup": "Ask what is between the Sun and Earth (almost empty space) and so which way of heat transfer needs no medium."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-03",
+   "name": "HEA7-03",
+   "source_or_target": "HEA7-03",
+   "relation": "supports_recovery",
+   "description": "Keep water in a black-painted tin and a white tin in the sun for 30 minutes; compare how warm they are.",
+   "evidence_or_trigger": "Predicts that dark clothes in summer make us feel hotter and gives the reason.",
+   "intervention_or_followup": "Keep water in a black-painted tin and a white tin in the sun for 30 minutes; compare how warm they are."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-03",
+   "name": "HEA7-03",
+   "source_or_target": "HEA7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names radiation for a new example and links colour of a surface to how much heat it takes in."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-04",
+   "name": "Mixes up day and night: says the sea breeze blows at night.",
+   "description": "Mixes up day and night: says the sea breeze blows at night.",
+   "source_or_target": "HEA7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the cool breeze from the sea comes at night when the sea is warmer.",
+   "intervention_or_followup": "Ask which gets hot faster in the day, sand or sea water; the air above the hotter part rises and cooler air moves in."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-04",
+   "name": "HEA7-04",
+   "source_or_target": "HEA7-04",
+   "relation": "supports_recovery",
+   "description": "Draw a beach at noon and at midnight; mark which is warmer and draw arrows for rising air and the breeze.",
+   "evidence_or_trigger": "Correctly draws the direction of breeze for both day and night.",
+   "intervention_or_followup": "Draw a beach at noon and at midnight; mark which is warmer and draw arrows for rising air and the breeze."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-04",
+   "name": "HEA7-04",
+   "source_or_target": "HEA7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains the direction of breeze at a coast for both day and night."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-05",
+   "name": "Thinks clouds are made of water vapour (a gas) rather than tiny drops of water.",
+   "description": "Thinks clouds are made of water vapour (a gas) rather than tiny drops of water.",
+   "source_or_target": "HEA7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a cloud is 'a big lump of vapour'.",
+   "intervention_or_followup": "Show the 'steam' above a kettle: the visible white part is tiny drops, formed when vapour cools."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-05",
+   "name": "HEA7-05",
+   "source_or_target": "HEA7-05",
+   "relation": "supports_recovery",
+   "description": "Arrange cards: sea water, evaporation, rising vapour, condensation, clouds, rain, rivers; then join them into a loop.",
+   "evidence_or_trigger": "Places evaporation and condensation in the right order and names the heat source.",
+   "intervention_or_followup": "Arrange cards: sea water, evaporation, rising vapour, condensation, clouds, rain, rivers; then join them into a loop."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-05",
+   "name": "HEA7-05",
+   "source_or_target": "HEA7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains each step of the water cycle and what heating or cooling causes it."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-HEA7-06",
+   "name": "Thinks groundwater is a never-ending underground river that cannot run out.",
+   "description": "Thinks groundwater is a never-ending underground river that cannot run out.",
+   "source_or_target": "HEA7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says borewells can be pumped as much as we like because there is always water underground.",
+   "intervention_or_followup": "Compare groundwater to a bank account: rain puts water in, pumping takes it out."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-HEA7-06",
+   "name": "HEA7-06",
+   "source_or_target": "HEA7-06",
+   "relation": "supports_recovery",
+   "description": "Pour the same amount of water on a patch of soil, grass and cement; note where it soaks in fastest.",
+   "evidence_or_trigger": "Names infiltration and explains why rainwater harvesting helps.",
+   "intervention_or_followup": "Pour the same amount of water on a patch of soil, grass and cement; note where it soaks in fastest."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-HEA7-06",
+   "name": "HEA7-06",
+   "source_or_target": "HEA7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains how rain becomes groundwater and names one way people lower or raise the water table."
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-01",
+   "name": "Old ways of measuring time",
+   "description": "Describe how people measured time with sundials, water clocks and sand clocks (hourglasses), and say what each depends on.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-02",
+   "name": "The simple pendulum and its time period",
+   "description": "Describe a simple pendulum and find its time period as the time for one complete oscillation, and know that a longer thread gives a longer time period.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-03",
+   "name": "Units of time and distance",
+   "description": "Use the second as the basic (SI) unit of time and the metre as the unit of length, and change between seconds, minutes, hours, metres and kilometres.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-04",
+   "name": "Speed: distance covered in unit time",
+   "description": "Find speed as total distance divided by total time and write it with the correct unit, such as m/s or km/h.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-05",
+   "name": "Uniform and non-uniform motion",
+   "description": "Tell uniform linear motion (equal distance in equal time intervals) apart from non-uniform motion, and know that average speed is used for non-uniform motion.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "concept",
+   "id": "TIM7-06",
+   "name": "Using speed to find distance or time",
+   "description": "Use distance = speed × time and time = distance / speed to solve everyday travel problems.",
+   "domain": "Motion and Measurement"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-01__TIM7-02",
+   "name": "TIM7-01__TIM7-02",
+   "source_or_target": "TIM7-01 -> TIM7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-02__TIM7-03",
+   "name": "TIM7-02__TIM7-03",
+   "source_or_target": "TIM7-02 -> TIM7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-01__TIM7-03",
+   "name": "TIM7-01__TIM7-03",
+   "source_or_target": "TIM7-01 -> TIM7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-03__TIM7-04",
+   "name": "TIM7-03__TIM7-04",
+   "source_or_target": "TIM7-03 -> TIM7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-04__TIM7-05",
+   "name": "TIM7-04__TIM7-05",
+   "source_or_target": "TIM7-04 -> TIM7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-04__TIM7-06",
+   "name": "TIM7-04__TIM7-06",
+   "source_or_target": "TIM7-04 -> TIM7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-01",
+   "name": "Thinks a sundial can tell the time at night or on a cloudy day.",
+   "description": "Thinks a sundial can tell the time at night or on a cloudy day.",
+   "source_or_target": "TIM7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the sundial at Jantar Mantar works at any hour.",
+   "intervention_or_followup": "Ask what makes the shadow on a sundial and what happens when there is no sunlight."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-01",
+   "name": "TIM7-01",
+   "source_or_target": "TIM7-01",
+   "relation": "supports_recovery",
+   "description": "Make a simple sand clock from two bottles and time how long the sand takes to run through.",
+   "evidence_or_trigger": "Explains that a sand clock measures a fixed length of time, not the time of day.",
+   "intervention_or_followup": "Make a simple sand clock from two bottles and time how long the sand takes to run through."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-01",
+   "name": "TIM7-01",
+   "source_or_target": "TIM7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner matches each old clock to what it depends on (Sun's shadow, flowing water, falling sand)."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-02",
+   "name": "Counts one swing from one side to the other as one oscillation.",
+   "description": "Counts one swing from one side to the other as one oscillation.",
+   "source_or_target": "TIM7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says one oscillation is when the bob goes from the left end to the right end.",
+   "intervention_or_followup": "Mark the start point; one oscillation ends only when the bob comes back to the same point."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-02",
+   "name": "TIM7-02",
+   "source_or_target": "TIM7-02",
+   "relation": "supports_recovery",
+   "description": "Time 20 oscillations of a thread pendulum, divide by 20; repeat with a longer thread and compare.",
+   "evidence_or_trigger": "Finds the time period by dividing total time by the number of oscillations.",
+   "intervention_or_followup": "Time 20 oscillations of a thread pendulum, divide by 20; repeat with a longer thread and compare."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-02",
+   "name": "TIM7-02",
+   "source_or_target": "TIM7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner calculates a time period from timed oscillations and predicts the effect of a longer thread."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-03",
+   "name": "Changes units by multiplying or dividing by 100 for time.",
+   "description": "Changes units by multiplying or dividing by 100 for time.",
+   "source_or_target": "TIM7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 2 hours as 200 minutes.",
+   "intervention_or_followup": "Write the chain 1 hour = 60 minutes, 1 minute = 60 seconds and check each step."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-03",
+   "name": "TIM7-03",
+   "source_or_target": "TIM7-03",
+   "relation": "supports_recovery",
+   "description": "Make a conversion card: 1 min = 60 s, 1 h = 60 min = 3600 s, 1 km = 1000 m; practise five quick conversions.",
+   "evidence_or_trigger": "Converts correctly between hours, minutes and seconds.",
+   "intervention_or_followup": "Make a conversion card: 1 min = 60 s, 1 h = 60 min = 3600 s, 1 km = 1000 m; practise five quick conversions."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-03",
+   "name": "TIM7-03",
+   "source_or_target": "TIM7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner converts mixed units of time and length correctly in two new problems."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-04",
+   "name": "Divides time by distance, or multiplies them, to get speed.",
+   "description": "Divides time by distance, or multiplies them, to get speed.",
+   "source_or_target": "TIM7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Gives speed of a car going 120 km in 2 hours as 240 km/h.",
+   "intervention_or_followup": "Ask: how far does it go in ONE hour? Share the distance equally over the hours."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-04",
+   "name": "TIM7-04",
+   "source_or_target": "TIM7-04",
+   "relation": "supports_recovery",
+   "description": "Race classmates over 50 m, time each with a stopwatch, and work out each speed in m/s.",
+   "evidence_or_trigger": "Writes speed = distance / time with the unit.",
+   "intervention_or_followup": "Race classmates over 50 m, time each with a stopwatch, and work out each speed in m/s."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-04",
+   "name": "TIM7-04",
+   "source_or_target": "TIM7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds and compares speeds from distance and time, with correct units."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-05",
+   "name": "Thinks any motion in a straight line is uniform.",
+   "description": "Thinks any motion in a straight line is uniform.",
+   "source_or_target": "TIM7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a bus that stops at signals on a straight road 'uniform motion'.",
+   "intervention_or_followup": "Look at distances covered in each minute; ask whether they are all equal."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-05",
+   "name": "TIM7-05",
+   "source_or_target": "TIM7-05",
+   "relation": "supports_recovery",
+   "description": "Give a table of distance covered each minute for two cyclists (in words); the learner marks which moves uniformly.",
+   "evidence_or_trigger": "Checks that the distance in each equal time is the same before calling motion uniform.",
+   "intervention_or_followup": "Give a table of distance covered each minute for two cyclists (in words); the learner marks which moves uniformly."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-05",
+   "name": "TIM7-05",
+   "source_or_target": "TIM7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner classifies new examples as uniform or non-uniform using equal distances in equal times."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TIM7-06",
+   "name": "Uses the wrong rearrangement, for example time = speed / distance.",
+   "description": "Uses the wrong rearrangement, for example time = speed / distance.",
+   "source_or_target": "TIM7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Finds the time for 150 km at 50 km/h as 1/3 hour.",
+   "intervention_or_followup": "Check the answer: does the speed times the time give back the distance?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TIM7-06",
+   "name": "TIM7-06",
+   "source_or_target": "TIM7-06",
+   "relation": "supports_recovery",
+   "description": "Plan a school trip: given distance and bus speed, the learner finds the travel time; then swap what is given.",
+   "evidence_or_trigger": "Picks the right form of the speed rule and checks the answer.",
+   "intervention_or_followup": "Plan a school trip: given distance and bus speed, the learner finds the travel time; then swap what is given."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TIM7-06",
+   "name": "TIM7-06",
+   "source_or_target": "TIM7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves distance and time problems from speed, including a change of unit."
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-01",
+   "name": "How different animals take in food",
+   "description": "Describe how different animals take in food in different ways (for example, a snake swallows whole, a butterfly sucks nectar, a cow chews the cud).",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-02",
+   "name": "Parts of the human digestive system",
+   "description": "Name the parts of the alimentary canal in order (mouth, food pipe, stomach, small intestine, large intestine) and the glands that help (salivary glands, liver, pancreas).",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-03",
+   "name": "What happens to food in each part",
+   "description": "Explain what happens in each part: chewing and saliva in the mouth, churning and digestive juices in the stomach, digestion and absorption in the small intestine, water absorbed in the large intestine.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-04",
+   "name": "Breathing in and out",
+   "description": "Describe breathing as taking in air rich in oxygen (inhaling) and giving out air with more carbon dioxide (exhaling) through the nose, windpipe and lungs, and how the chest moves.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-05",
+   "name": "Respiration gives energy",
+   "description": "Explain that in our cells food (glucose) is broken down using oxygen to release energy, giving out carbon dioxide and water, and that this is different from breathing.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPA7-06",
+   "name": "Breathing in other animals",
+   "description": "Describe how other animals take in oxygen: fish through gills from water, earthworms through moist skin, and frogs through gills as tadpoles and through lungs and skin as adults.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-01__LPA7-02",
+   "name": "LPA7-01__LPA7-02",
+   "source_or_target": "LPA7-01 -> LPA7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-02__LPA7-03",
+   "name": "LPA7-02__LPA7-03",
+   "source_or_target": "LPA7-02 -> LPA7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-03__LPA7-05",
+   "name": "LPA7-03__LPA7-05",
+   "source_or_target": "LPA7-03 -> LPA7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-01__LPA7-04",
+   "name": "LPA7-01__LPA7-04",
+   "source_or_target": "LPA7-01 -> LPA7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-04__LPA7-05",
+   "name": "LPA7-04__LPA7-05",
+   "source_or_target": "LPA7-04 -> LPA7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-04__LPA7-06",
+   "name": "LPA7-04__LPA7-06",
+   "source_or_target": "LPA7-04 -> LPA7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-01",
+   "name": "Thinks all animals take in and chew food the same way people do.",
+   "description": "Thinks all animals take in and chew food the same way people do.",
+   "source_or_target": "LPA7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a butterfly chews the flower with teeth.",
+   "intervention_or_followup": "Compare the mouthparts: a straw-like tube cannot chew, it can only suck."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-01",
+   "name": "LPA7-01",
+   "source_or_target": "LPA7-01",
+   "relation": "supports_recovery",
+   "description": "Match pictures described in words (frog, snake, butterfly, cow, mosquito) to how each takes in food.",
+   "evidence_or_trigger": "Matches each animal to its way of taking in food with a reason.",
+   "intervention_or_followup": "Match pictures described in words (frog, snake, butterfly, cow, mosquito) to how each takes in food."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-01",
+   "name": "LPA7-01",
+   "source_or_target": "LPA7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains how three different animals take in food and links it to their body parts."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-02",
+   "name": "Thinks food goes from the stomach to the large intestine first.",
+   "description": "Thinks food goes from the stomach to the large intestine first.",
+   "source_or_target": "LPA7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Puts the large intestine before the small intestine.",
+   "intervention_or_followup": "Trace the path with a finger on a body outline and say the names in order."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-02",
+   "name": "LPA7-02",
+   "source_or_target": "LPA7-02",
+   "relation": "supports_recovery",
+   "description": "Lay out cards for each part on a body outline and join them with a string in the order food travels.",
+   "evidence_or_trigger": "Places all parts in the right order without help.",
+   "intervention_or_followup": "Lay out cards for each part on a body outline and join them with a string in the order food travels."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-02",
+   "name": "LPA7-02",
+   "source_or_target": "LPA7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the parts in order and says one job of each."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-03",
+   "name": "Thinks digestion happens only in the stomach.",
+   "description": "Thinks digestion happens only in the stomach.",
+   "source_or_target": "LPA7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the small intestine only carries food to the large intestine.",
+   "intervention_or_followup": "Chew a plain roti for a minute and notice it tastes sweet: digestion has already started in the mouth."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-03",
+   "name": "LPA7-03",
+   "source_or_target": "LPA7-03",
+   "relation": "supports_recovery",
+   "description": "Make a 'food journey' strip where the learner writes one change that happens to the food in each part.",
+   "evidence_or_trigger": "Names where digestion starts, where most absorption happens and where water is absorbed.",
+   "intervention_or_followup": "Make a 'food journey' strip where the learner writes one change that happens to the food in each part."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-03",
+   "name": "LPA7-03",
+   "source_or_target": "LPA7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains the change in food in each part and where digested food goes into the blood."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-04",
+   "name": "Thinks we breathe in only oxygen and breathe out only carbon dioxide.",
+   "description": "Thinks we breathe in only oxygen and breathe out only carbon dioxide.",
+   "source_or_target": "LPA7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says exhaled air has no oxygen in it.",
+   "intervention_or_followup": "Remind that air is a mixture; exhaled air still has oxygen, just less, and more carbon dioxide."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-04",
+   "name": "LPA7-04",
+   "source_or_target": "LPA7-04",
+   "relation": "supports_recovery",
+   "description": "Place hands on the ribs, breathe in deeply and out; note the chest rising and falling. Count breaths per minute at rest and after jumping.",
+   "evidence_or_trigger": "Explains that the chest gets bigger when we inhale and that the breathing rate goes up with exercise.",
+   "intervention_or_followup": "Place hands on the ribs, breathe in deeply and out; note the chest rising and falling. Count breaths per minute at rest and after jumping."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-04",
+   "name": "LPA7-04",
+   "source_or_target": "LPA7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner describes the path of air and compares inhaled and exhaled air correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-05",
+   "name": "Thinks breathing and respiration are the same thing.",
+   "description": "Thinks breathing and respiration are the same thing.",
+   "source_or_target": "LPA7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says respiration happens only in the lungs.",
+   "intervention_or_followup": "Separate the two: breathing moves air in and out; respiration releases energy from food in every cell."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-05",
+   "name": "LPA7-05",
+   "source_or_target": "LPA7-05",
+   "relation": "supports_recovery",
+   "description": "Breathe out through a straw into lime water and watch it turn milky; discuss where the carbon dioxide came from.",
+   "evidence_or_trigger": "Says that carbon dioxide is made in the cells when food is used for energy.",
+   "intervention_or_followup": "Breathe out through a straw into lime water and watch it turn milky; discuss where the carbon dioxide came from."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-05",
+   "name": "LPA7-05",
+   "source_or_target": "LPA7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner tells breathing apart from respiration and writes what goes in and comes out of respiration."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPA7-06",
+   "name": "Thinks fish do not need oxygen or take it from the water itself (H2O) rather than oxygen dissolved in it.",
+   "description": "Thinks fish do not need oxygen or take it from the water itself (H2O) rather than oxygen dissolved in it.",
+   "source_or_target": "LPA7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says fish breathe water and so do not use oxygen.",
+   "intervention_or_followup": "Explain that some oxygen is dissolved in water; gills take out this dissolved oxygen."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPA7-06",
+   "name": "LPA7-06",
+   "source_or_target": "LPA7-06",
+   "relation": "supports_recovery",
+   "description": "Make a table in words: animal, where it lives, breathing part. Fill it for fish, earthworm, tadpole, adult frog, cow.",
+   "evidence_or_trigger": "Matches each animal to its breathing part with a reason linked to where it lives.",
+   "intervention_or_followup": "Make a table in words: animal, where it lives, breathing part. Fill it for fish, earthworm, tadpole, adult frog, cow."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPA7-06",
+   "name": "LPA7-06",
+   "source_or_target": "LPA7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the breathing part of four animals and explains why an earthworm's skin must stay moist."
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-01",
+   "name": "Photosynthesis: plants make their own food",
+   "description": "Explain that green leaves use sunlight, carbon dioxide and water, with the help of chlorophyll, to make food (glucose, stored as starch) and give out oxygen.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-02",
+   "name": "Testing a leaf for starch",
+   "description": "Describe how a leaf is tested for starch with iodine (blue-black colour), and use the test to show that sunlight and chlorophyll are needed.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-03",
+   "name": "Stomata and exchange of gases",
+   "description": "Explain that tiny pores called stomata, mostly on the underside of leaves, let carbon dioxide in and oxygen and water vapour out.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-04",
+   "name": "Transport of water, minerals and food",
+   "description": "Explain that roots absorb water and minerals, xylem carries them up to the leaves, and phloem carries food made in the leaves to all parts.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-05",
+   "name": "Experiments on what plants need and give out",
+   "description": "Read the experiments in the book: plants given both sunlight and water grow best; a destarched leaf kept with caustic soda (which absorbs carbon dioxide) makes no starch, so carbon dioxide is needed; and gas bubbling from a water plant in sunlight makes a lit matchstick burn brightly, so oxygen is given out.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "concept",
+   "id": "LPP7-06",
+   "name": "Respiration in plants",
+   "description": "Explain that all parts of a plant, including roots, respire day and night, taking in oxygen and giving out carbon dioxide, and why overwatering harms roots.",
+   "domain": "Life Processes"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-01__LPP7-02",
+   "name": "LPP7-01__LPP7-02",
+   "source_or_target": "LPP7-01 -> LPP7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-01__LPP7-03",
+   "name": "LPP7-01__LPP7-03",
+   "source_or_target": "LPP7-01 -> LPP7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-03__LPP7-04",
+   "name": "LPP7-03__LPP7-04",
+   "source_or_target": "LPP7-03 -> LPP7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-01__LPP7-04",
+   "name": "LPP7-01__LPP7-04",
+   "source_or_target": "LPP7-01 -> LPP7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-01__LPP7-06",
+   "name": "LPP7-01__LPP7-06",
+   "source_or_target": "LPP7-01 -> LPP7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-01",
+   "name": "Thinks plants get their food ready-made from the soil.",
+   "description": "Thinks plants get their food ready-made from the soil.",
+   "source_or_target": "LPP7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says roots 'eat' food from the soil.",
+   "intervention_or_followup": "Ask what the soil gives (water and minerals) and what the leaves make from air, water and sunlight."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-01",
+   "name": "LPP7-01",
+   "source_or_target": "LPP7-01",
+   "relation": "supports_recovery",
+   "description": "Write the word sentence: carbon dioxide + water → (sunlight, chlorophyll) → glucose + oxygen, and label where each comes from.",
+   "evidence_or_trigger": "Names all four needs and both products.",
+   "intervention_or_followup": "Write the word sentence: carbon dioxide + water → (sunlight, chlorophyll) → glucose + oxygen, and label where each comes from."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-01",
+   "name": "LPP7-01",
+   "source_or_target": "LPP7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner lists what photosynthesis needs and makes, and where each comes from."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-02",
+   "name": "Thinks a leaf kept in the dark will still show starch, since leaves always have food.",
+   "description": "Thinks a leaf kept in the dark will still show starch, since leaves always have food.",
+   "source_or_target": "LPP7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Predicts a blue-black colour for a leaf covered with black paper for two days.",
+   "intervention_or_followup": "Remind that the plant uses up its stored starch; without light no new starch is made."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-02",
+   "name": "LPP7-02",
+   "source_or_target": "LPP7-02",
+   "relation": "supports_recovery",
+   "description": "Cover part of a potted plant's leaf with black paper for two days, then test with iodine (with a teacher) and compare parts.",
+   "evidence_or_trigger": "Explains the blue-black and brown parts using light.",
+   "intervention_or_followup": "Cover part of a potted plant's leaf with black paper for two days, then test with iodine (with a teacher) and compare parts."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-02",
+   "name": "LPP7-02",
+   "source_or_target": "LPP7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the iodine result for a covered leaf and a variegated leaf, with reasons."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-03",
+   "name": "Thinks leaves take in air through their veins.",
+   "description": "Thinks leaves take in air through their veins.",
+   "source_or_target": "LPP7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says carbon dioxide enters through the leaf veins.",
+   "intervention_or_followup": "Look at a leaf peel under a microscope or magnifier and find the pores with guard cells."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-03",
+   "name": "LPP7-03",
+   "source_or_target": "LPP7-03",
+   "relation": "supports_recovery",
+   "description": "Coat the underside of one leaf with petroleum jelly and the top of another; compare after a few days.",
+   "evidence_or_trigger": "Says that gases pass through stomata and that most are on the lower side.",
+   "intervention_or_followup": "Coat the underside of one leaf with petroleum jelly and the top of another; compare after a few days."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-03",
+   "name": "LPP7-03",
+   "source_or_target": "LPP7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains what goes in and out through stomata and where they are found."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-04",
+   "name": "Mixes up xylem and phloem.",
+   "description": "Mixes up xylem and phloem.",
+   "source_or_target": "LPP7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says phloem carries water up from the roots.",
+   "intervention_or_followup": "Use a memory link: Phloem carries food (both have an 'f' sound); xylem carries water up from the roots."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-04",
+   "name": "LPP7-04",
+   "source_or_target": "LPP7-04",
+   "relation": "supports_recovery",
+   "description": "Keep a white flower or celery stalk in coloured water overnight and see where the colour reaches.",
+   "evidence_or_trigger": "Explains that water rises through tubes in the stem.",
+   "intervention_or_followup": "Keep a white flower or celery stalk in coloured water overnight and see where the colour reaches."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-04",
+   "name": "LPP7-04",
+   "source_or_target": "LPP7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner says what xylem and phloem carry and in which direction."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-05",
+   "name": "Thinks the gas bubbling from a water plant in sunlight is carbon dioxide.",
+   "description": "Thinks the gas bubbling from a water plant in sunlight is carbon dioxide.",
+   "source_or_target": "LPP7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the gas collected from a water plant in sunlight is carbon dioxide, or that a plant only takes gases in.",
+   "intervention_or_followup": "Recall that the gas made a lit matchstick burn with an intense flame; ask which gas helps things burn, and what the plant was doing in sunlight."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-05",
+   "name": "LPP7-05",
+   "source_or_target": "LPP7-05",
+   "relation": "supports_recovery",
+   "description": "Make a table for the three experiments in words: what was changed, what happened, and what it shows (sunlight and water for growth, carbon dioxide for starch, oxygen given out).",
+   "evidence_or_trigger": "Says what each experiment shows and which one thing was different in it.",
+   "intervention_or_followup": "Make a table for the three experiments in words: what was changed, what happened, and what it shows (sunlight and water for growth, carbon dioxide for starch, oxygen given out)."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-05",
+   "name": "LPP7-05",
+   "source_or_target": "LPP7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads the three-pot, caustic soda and water-plant experiments correctly and says what each one shows."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LPP7-06",
+   "name": "Thinks plants only photosynthesise and never respire, or respire only at night.",
+   "description": "Thinks plants only photosynthesise and never respire, or respire only at night.",
+   "source_or_target": "LPP7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says plants give out only oxygen and never carbon dioxide.",
+   "intervention_or_followup": "Remind that every living cell needs energy all the time, so respiration never stops."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LPP7-06",
+   "name": "LPP7-06",
+   "source_or_target": "LPP7-06",
+   "relation": "supports_recovery",
+   "description": "Keep germinating seeds in a closed bottle; after a day, show that the air inside turns lime water milky.",
+   "evidence_or_trigger": "Explains the milky lime water as carbon dioxide from the seeds' respiration.",
+   "intervention_or_followup": "Keep germinating seeds in a closed bottle; after a day, show that the air inside turns lime water milky."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LPP7-06",
+   "name": "LPP7-06",
+   "source_or_target": "LPP7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains that plants respire all the time and tells photosynthesis and respiration apart."
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-01",
+   "name": "Light travels in a straight line",
+   "description": "Show that light travels in straight lines and use this to explain why we cannot see a candle through a bent pipe.",
+   "domain": "Light"
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-02",
+   "name": "Transparent, translucent and opaque objects",
+   "description": "Sort objects as transparent (light passes almost fully), translucent (light passes partly) or opaque (no light passes).",
+   "domain": "Light"
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-03",
+   "name": "How shadows form",
+   "description": "Explain that a shadow forms when an opaque object blocks light, that it forms on the side away from the light, and that its size changes with distance from the light.",
+   "domain": "Light"
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-04",
+   "name": "Pinhole camera images",
+   "description": "Describe how a pinhole camera forms an upside-down (inverted) image on a screen because light travels in straight lines.",
+   "domain": "Light"
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-05",
+   "name": "Reflection of light",
+   "description": "Explain that light bounces back (is reflected) from surfaces, that smooth shiny surfaces like mirrors reflect light well in one direction, and that we see objects when light from them enters our eyes.",
+   "domain": "Light"
+  },
+  {
+   "record_type": "concept",
+   "id": "LGT7-06",
+   "name": "Images in a plane mirror",
+   "description": "Describe the image in a plane mirror: upright, same size, as far behind the mirror as the object is in front, and left and right swapped (lateral inversion).",
+   "domain": "Light"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-01__LGT7-02",
+   "name": "LGT7-01__LGT7-02",
+   "source_or_target": "LGT7-01 -> LGT7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-02__LGT7-03",
+   "name": "LGT7-02__LGT7-03",
+   "source_or_target": "LGT7-02 -> LGT7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-01__LGT7-03",
+   "name": "LGT7-01__LGT7-03",
+   "source_or_target": "LGT7-01 -> LGT7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-01__LGT7-04",
+   "name": "LGT7-01__LGT7-04",
+   "source_or_target": "LGT7-01 -> LGT7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-01__LGT7-05",
+   "name": "LGT7-01__LGT7-05",
+   "source_or_target": "LGT7-01 -> LGT7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-05__LGT7-06",
+   "name": "LGT7-05__LGT7-06",
+   "source_or_target": "LGT7-05 -> LGT7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-01",
+   "name": "Thinks light can bend around corners like sound.",
+   "description": "Thinks light can bend around corners like sound.",
+   "source_or_target": "LGT7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Expects to see a candle flame through a bent pipe.",
+   "intervention_or_followup": "Look through a straight pipe and then bend it; ask why the flame disappears."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-01",
+   "name": "LGT7-01",
+   "source_or_target": "LGT7-01",
+   "relation": "supports_recovery",
+   "description": "Line up three cardboard sheets with holes in front of a candle; shift one sheet and notice the flame vanishes.",
+   "evidence_or_trigger": "Explains the result using light travelling in straight lines.",
+   "intervention_or_followup": "Line up three cardboard sheets with holes in front of a candle; shift one sheet and notice the flame vanishes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-01",
+   "name": "LGT7-01",
+   "source_or_target": "LGT7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner uses straight-line travel of light to explain a new observation."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-02",
+   "name": "Calls butter paper or frosted glass transparent because some light comes through.",
+   "description": "Calls butter paper or frosted glass transparent because some light comes through.",
+   "source_or_target": "LGT7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls tracing paper transparent.",
+   "intervention_or_followup": "Check whether we can see clearly through it; if only partly, it is translucent."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-02",
+   "name": "LGT7-02",
+   "source_or_target": "LGT7-02",
+   "relation": "supports_recovery",
+   "description": "Hold a torch behind glass, butter paper, cardboard, a steel plate and a plastic sheet; sort them into three groups.",
+   "evidence_or_trigger": "Sorts objects correctly into the three groups.",
+   "intervention_or_followup": "Hold a torch behind glass, butter paper, cardboard, a steel plate and a plastic sheet; sort them into three groups."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-02",
+   "name": "LGT7-02",
+   "source_or_target": "LGT7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts five new objects correctly and says which ones make shadows."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-03",
+   "name": "Thinks the shadow shows the colour of the object.",
+   "description": "Thinks the shadow shows the colour of the object.",
+   "source_or_target": "LGT7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a red ball makes a red shadow.",
+   "intervention_or_followup": "Shine a torch on objects of different colours; all shadows are dark."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-03",
+   "name": "LGT7-03",
+   "source_or_target": "LGT7-03",
+   "relation": "supports_recovery",
+   "description": "Move a hand closer to and farther from a torch with a wall behind; record how the shadow size changes.",
+   "evidence_or_trigger": "Predicts a bigger shadow when the object is closer to the light.",
+   "intervention_or_followup": "Move a hand closer to and farther from a torch with a wall behind; record how the shadow size changes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-03",
+   "name": "LGT7-03",
+   "source_or_target": "LGT7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts where a shadow falls and how its size changes in a new set-up."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-04",
+   "name": "Expects the image in a pinhole camera to be upright.",
+   "description": "Expects the image in a pinhole camera to be upright.",
+   "source_or_target": "LGT7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Draws a tree upright on the screen of a pinhole camera.",
+   "intervention_or_followup": "Draw two straight rays from top and bottom of the object through the hole and see where they land."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-04",
+   "name": "LGT7-04",
+   "source_or_target": "LGT7-04",
+   "relation": "supports_recovery",
+   "description": "Make a pinhole camera from a box and tracing paper; look at a bright window or a lamp.",
+   "evidence_or_trigger": "Draws the image inverted and explains it with crossing rays.",
+   "intervention_or_followup": "Make a pinhole camera from a box and tracing paper; look at a bright window or a lamp."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-04",
+   "name": "LGT7-04",
+   "source_or_target": "LGT7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why the pinhole image is inverted using straight rays."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-05",
+   "name": "Thinks we see objects because light goes out from our eyes.",
+   "description": "Thinks we see objects because light goes out from our eyes.",
+   "source_or_target": "LGT7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says we can see in a dark room if we open our eyes wide.",
+   "intervention_or_followup": "Ask why we cannot see anything in a fully dark room; light must come from the object to our eyes."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-05",
+   "name": "LGT7-05",
+   "source_or_target": "LGT7-05",
+   "relation": "supports_recovery",
+   "description": "Use a mirror to send a torch beam onto a target on the wall; change the mirror's angle and see the beam move.",
+   "evidence_or_trigger": "Explains that the mirror changes the direction of light.",
+   "intervention_or_followup": "Use a mirror to send a torch beam onto a target on the wall; change the mirror's angle and see the beam move."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-05",
+   "name": "LGT7-05",
+   "source_or_target": "LGT7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains reflection in a new example and how we see non-luminous objects."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LGT7-06",
+   "name": "Thinks the image is formed on the surface of the mirror.",
+   "description": "Thinks the image is formed on the surface of the mirror.",
+   "source_or_target": "LGT7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says if you stand 2 m from a mirror your image is 2 m from you.",
+   "intervention_or_followup": "Walk toward a mirror: the image also comes forward; it is as far behind as you are in front."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LGT7-06",
+   "name": "LGT7-06",
+   "source_or_target": "LGT7-06",
+   "relation": "supports_recovery",
+   "description": "Hold up a card with your name in front of a mirror and read the image; raise your right hand and see which hand the image raises.",
+   "evidence_or_trigger": "Explains lateral inversion and the distance of the image.",
+   "intervention_or_followup": "Hold up a card with your name in front of a mirror and read the image; raise your right hand and see which hand the image raises."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LGT7-06",
+   "name": "LGT7-06",
+   "source_or_target": "LGT7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the size, distance and left-right change of an image in a plane mirror."
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-01",
+   "name": "Rotation of the Earth: day and night",
+   "description": "Explain that the Earth spins on its axis once in about 24 hours, so the half facing the Sun has day and the other half has night.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-02",
+   "name": "Sun seems to rise in the east and set in the west",
+   "description": "Explain that the Sun seems to move from east to west across the sky because the Earth rotates from west to east.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-03",
+   "name": "Revolution of the Earth: a year",
+   "description": "Explain that the Earth goes around the Sun in about 365 days (a year) while also spinning on its tilted axis.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-04",
+   "name": "Seasons: the tilted axis of the Earth",
+   "description": "Explain that seasons happen because the Earth's axis is tilted and keeps its tilt as the Earth goes around the Sun, so the hemisphere tilted towards the Sun gets more intense sunlight for longer days (summer); know that the hemispheres have opposite seasons, that distance from the Sun is not the reason, and the solstices and equinoxes.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-05",
+   "name": "Solar eclipse",
+   "description": "Explain that a solar eclipse happens when the Moon comes between the Sun and the Earth and its shadow falls on the Earth, and that we must never look at the Sun directly.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "concept",
+   "id": "EMS7-06",
+   "name": "Lunar eclipse",
+   "description": "Explain that a lunar eclipse happens when the Earth comes between the Sun and the Moon and the Earth's shadow falls on the Moon, which can happen only on a full moon night.",
+   "domain": "Earth and Space"
+  },
+  {
+   "record_type": "edge",
+   "id": "EMS7-01__EMS7-02",
+   "name": "EMS7-01__EMS7-02",
+   "source_or_target": "EMS7-01 -> EMS7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "EMS7-01__EMS7-03",
+   "name": "EMS7-01__EMS7-03",
+   "source_or_target": "EMS7-01 -> EMS7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "EMS7-03__EMS7-04",
+   "name": "EMS7-03__EMS7-04",
+   "source_or_target": "EMS7-03 -> EMS7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-01",
+   "name": "Thinks day and night happen because the Sun goes around the Earth.",
+   "description": "Thinks day and night happen because the Sun goes around the Earth.",
+   "source_or_target": "EMS7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says night comes when the Sun goes behind the Earth.",
+   "intervention_or_followup": "Shine a torch on a ball and spin the ball slowly; watch places move from light to dark."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-01",
+   "name": "EMS7-01",
+   "source_or_target": "EMS7-01",
+   "relation": "supports_recovery",
+   "description": "Use a torch and a globe in a dark room; stick a small paper figure on India and spin the globe.",
+   "evidence_or_trigger": "Explains day and night with the Earth's rotation.",
+   "intervention_or_followup": "Use a torch and a globe in a dark room; stick a small paper figure on India and spin the globe."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-01",
+   "name": "EMS7-01",
+   "source_or_target": "EMS7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains day and night with rotation and says how long one rotation takes."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-02",
+   "name": "Thinks the Sun really moves across the sky every day.",
+   "description": "Thinks the Sun really moves across the sky every day.",
+   "source_or_target": "EMS7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the Sun travels from east to west above us.",
+   "intervention_or_followup": "Sit on a merry-go-round or a moving train: things outside seem to move the opposite way."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-02",
+   "name": "EMS7-02",
+   "source_or_target": "EMS7-02",
+   "relation": "supports_recovery",
+   "description": "Watch a stick's shadow in the morning and evening; note the direction of the Sun and of the shadow.",
+   "evidence_or_trigger": "Explains apparent motion using the direction of the Earth's spin.",
+   "intervention_or_followup": "Watch a stick's shadow in the morning and evening; note the direction of the Sun and of the shadow."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-02",
+   "name": "EMS7-02",
+   "source_or_target": "EMS7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why the Sun seems to rise in the east and predicts the shadow direction at sunrise."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-03",
+   "name": "Mixes up rotation and revolution.",
+   "description": "Mixes up rotation and revolution.",
+   "source_or_target": "EMS7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says one revolution of the Earth gives one day.",
+   "intervention_or_followup": "Act it out: spin in place (rotation) while walking around a lamp (revolution)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-03",
+   "name": "EMS7-03",
+   "source_or_target": "EMS7-03",
+   "relation": "supports_recovery",
+   "description": "Two learners act as Sun and Earth: the Earth spins while slowly walking around the Sun; count spins per trip.",
+   "evidence_or_trigger": "Uses 'rotation' for spinning (day) and 'revolution' for going around the Sun (year).",
+   "intervention_or_followup": "Two learners act as Sun and Earth: the Earth spins while slowly walking around the Sun; count spins per trip."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-03",
+   "name": "EMS7-03",
+   "source_or_target": "EMS7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner matches rotation to a day and revolution to a year in new questions."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-04",
+   "name": "Thinks summer happens when the Earth is closer to the Sun.",
+   "description": "Thinks summer happens when the Earth is closer to the Sun.",
+   "source_or_target": "EMS7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says it is hot in summer because the Earth is nearer the Sun then.",
+   "intervention_or_followup": "Point out that the Earth is closest to the Sun in January, when it is winter in India; then use a tilted globe and a torch to show which half gets more direct sunlight."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-04",
+   "name": "EMS7-04",
+   "source_or_target": "EMS7-04",
+   "relation": "supports_recovery",
+   "description": "Carry a globe around a lamp, keeping its tilt pointing the same way, and note which half leans towards the lamp in the June and December positions.",
+   "evidence_or_trigger": "Explains summer with the tilt (more intense sunlight, longer days) and says the other hemisphere has winter then.",
+   "intervention_or_followup": "Carry a globe around a lamp, keeping its tilt pointing the same way, and note which half leans towards the lamp in the June and December positions."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-04",
+   "name": "EMS7-04",
+   "source_or_target": "EMS7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains seasons with the tilted axis, not distance from the Sun, and says the two hemispheres have opposite seasons."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-05",
+   "name": "Mixes up the order of Sun, Moon and Earth in a solar eclipse.",
+   "description": "Mixes up the order of Sun, Moon and Earth in a solar eclipse.",
+   "source_or_target": "EMS7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says in a solar eclipse the Earth is between the Sun and the Moon.",
+   "intervention_or_followup": "Ask whose shadow falls on whom: in a solar eclipse the Sun is hidden from us, so the Moon must be in front of it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-05",
+   "name": "EMS7-05",
+   "source_or_target": "EMS7-05",
+   "relation": "supports_recovery",
+   "description": "Use a torch (Sun), a small ball (Moon) and a big ball (Earth) to show the Moon's shadow falling on the Earth.",
+   "evidence_or_trigger": "Places the three in the right order and names the safe way to watch.",
+   "intervention_or_followup": "Use a torch (Sun), a small ball (Moon) and a big ball (Earth) to show the Moon's shadow falling on the Earth."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-05",
+   "name": "EMS7-05",
+   "source_or_target": "EMS7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gives the correct order for a solar eclipse and one safety rule."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-EMS7-06",
+   "name": "Thinks a lunar eclipse can happen on any night.",
+   "description": "Thinks a lunar eclipse can happen on any night.",
+   "source_or_target": "EMS7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a lunar eclipse can happen on a new moon night.",
+   "intervention_or_followup": "Ask which side of the Earth the Moon must be on for the Earth's shadow to reach it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-EMS7-06",
+   "name": "EMS7-06",
+   "source_or_target": "EMS7-06",
+   "relation": "supports_recovery",
+   "description": "Repeat the torch-and-balls model, now moving the small ball into the big ball's shadow.",
+   "evidence_or_trigger": "Explains why a lunar eclipse needs a full moon.",
+   "intervention_or_followup": "Repeat the torch-and-balls model, now moving the small ball into the big ball's shadow."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-EMS7-06",
+   "name": "EMS7-06",
+   "source_or_target": "EMS7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gives the order for a lunar eclipse and explains why it happens only at full moon."
+  },
+  {
+   "record_type": "edge",
+   "id": "LPA7-05__LPP7-06",
+   "name": "LPA7-05__LPP7-06",
+   "source_or_target": "LPA7-05 -> LPP7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-03__EMS7-05",
+   "name": "LGT7-03__EMS7-05",
+   "source_or_target": "LGT7-03 -> EMS7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-03__EMS7-06",
+   "name": "LGT7-03__EMS7-06",
+   "source_or_target": "LGT7-03 -> EMS7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TIM7-01__EMS7-02",
+   "name": "TIM7-01__EMS7-02",
+   "source_or_target": "TIM7-01 -> EMS7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-02__HEA7-01",
+   "name": "TMP6-02__HEA7-01",
+   "source_or_target": "TMP6-02 -> HEA7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-05__HEA7-05",
+   "name": "WTR6-05__HEA7-05",
+   "source_or_target": "WTR6-05 -> HEA7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-02__TIM7-03",
+   "name": "MOT6-02__TIM7-03",
+   "source_or_target": "MOT6-02 -> TIM7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-05__TIM7-02",
+   "name": "MOT6-05__TIM7-02",
+   "source_or_target": "MOT6-05 -> TIM7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-01__LPA7-03",
+   "name": "NUT6-01__LPA7-03",
+   "source_or_target": "NUT6-01 -> LPA7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-02__LPA7-05",
+   "name": "LIV6-02__LPA7-05",
+   "source_or_target": "LIV6-02 -> LPA7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-02__LPP7-02",
+   "name": "NUT6-02__LPP7-02",
+   "source_or_target": "NUT6-02 -> LPP7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-02__LPP7-06",
+   "name": "LIV6-02__LPP7-06",
+   "source_or_target": "LIV6-02 -> LPP7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-05__LGT7-02",
+   "name": "MAT6-05__LGT7-02",
+   "source_or_target": "MAT6-05 -> LGT7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-05__LGT7-03",
+   "name": "MAT6-05__LGT7-03",
+   "source_or_target": "MAT6-05 -> LGT7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-03__EMS7-03",
+   "name": "AST6-03__EMS7-03",
+   "source_or_target": "AST6-03 -> EMS7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-01__LPP7-05",
+   "name": "LPP7-01__LPP7-05",
+   "source_or_target": "LPP7-01 -> LPP7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LPP7-02__LPP7-05",
+   "name": "LPP7-02__LPP7-05",
+   "source_or_target": "LPP7-02 -> LPP7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-05__LPP7-05",
+   "name": "SCI6-05__LPP7-05",
+   "source_or_target": "SCI6-05 -> LPP7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "EMS7-01__EMS7-04",
+   "name": "EMS7-01__EMS7-04",
+   "source_or_target": "EMS7-01 -> EMS7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-04__EMS7-05",
+   "name": "AST6-04__EMS7-05",
+   "source_or_target": "AST6-04 -> EMS7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LGT7-05__EMS7-06",
+   "name": "LGT7-05__EMS7-06",
+   "source_or_target": "LGT7-05 -> EMS7-06",
+   "relation": "supports"
+  }
+ ]
+}

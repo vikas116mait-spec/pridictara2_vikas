@@ -136,6 +136,18 @@ The frontend sends `X-Language: hi` when a student or parent has chosen Hindi. T
 test questions are written in Hindi (measured: 19 of 20 written, about 40 s; slots not filled in time use saved
 questions). Saved questions, topic names and server messages stay in English (the frontend translates the common ones).
 
+## Curriculum files and the learning profile
+
+- `app/data/curriculum/*.json` hold one book each (Grade 6 Science; Grade 7 Mathematics, new and old book;
+  Grade 7 Science): `{"chapters": [...], "records": [...]}`. The seed adds what is missing at every start and
+  replaces a chapter's untouched "Introduction to ..." placeholder topic with the real first topic. Old-book
+  Grade 7 chapters are renamed "... (old book)" and listed after the new book (`graph.chapter_order`).
+- `python -m scripts.check_curriculum [CHAPTER ...]` checks those files and `app/data/sample_questions/`
+  (format, ids, links, at least 5 topics, 18 questions and 2 test questions per topic) without a database.
+- `GET /report/{id}` returns `cognitive_profile` (see `app/services/cognitive.py`): results by kind of
+  thinking and difficulty, speed against each question's expected time, answer changes, first and second
+  half, mistake types and the score trend in the subject. Nothing extra is stored.
+
 ## AI tutor
 
 `POST /api/v1/tutor/ask` with `{"message", "concept_id"?, "question_id"?, "selected_option_id"?, "history"?}`.

@@ -15,7 +15,10 @@ def test_full_graph_is_seeded(client, headers):
     # 189 concepts from the JSON graph plus one starter concept per additional chapter.
     assert counts["concept"] >= 189 + 66
     assert counts["edge"] >= 216
-    assert counts["misconception"] == 40
+    # 40 from the Class 6 Mathematics graph plus the ones in app/data/curriculum/.
+    from app.core.init_db import load_curriculum_files
+    extra = sum(1 for b in load_curriculum_files() for r in b["records"] if r["record_type"] == "misconception")
+    assert counts["misconception"] == 40 + extra
 
 
 def test_chapter_graph_uses_exact_ids(client, headers):

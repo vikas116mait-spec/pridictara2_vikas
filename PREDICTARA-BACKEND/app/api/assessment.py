@@ -22,7 +22,7 @@ from app.models.db_models import (
 from app.models.schemas import AssessmentSubmission, OCRRequest, PipelineResponse, Question, QuestionTelemetry
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.gemini_service import gemini_service
-from app.services.graph import canonical_id, concept_metadata, curriculum_for
+from app.services.graph import canonical_id, chapter_order, concept_metadata, curriculum_for
 from app.services.pipeline_engine import GradedResponse, PipelineInput, pipeline_engine
 from app.services.question_bank import canonical, grade, to_public
 from app.services.sessions import abandon_open_sessions, claim_for_submission, is_live, release_claim, resolve_target
@@ -103,7 +103,7 @@ def get_onboarding_options(
     chapters = (
         db.query(ChapterDB)
         .filter(ChapterDB.class_level == grade, ChapterDB.subject.ilike(f"%{subject}%"))
-        .order_by(ChapterDB.number.asc())
+        .order_by(*chapter_order())
         .all()
     )
     chapter_ids = [ch.id for ch in chapters]

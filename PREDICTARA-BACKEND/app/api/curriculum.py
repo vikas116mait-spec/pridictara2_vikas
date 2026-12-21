@@ -32,6 +32,7 @@ from app.services.graph import (
     CURRICULA,
     DEPENDENCY_RELATIONS,
     PRIOR_GRADE_PREFIXES,
+    chapter_order,
     chapter_to_dict,
     concept_exists,
     find_chapter,
@@ -117,7 +118,7 @@ def get_knowledge_graph_chapters(
         query = query.filter(ChapterDB.class_level == class_level)
     if subject and subject != "ALL":
         query = query.filter(ChapterDB.subject.ilike(subject))
-    chapters = query.order_by(ChapterDB.class_level, ChapterDB.number).all()
+    chapters = query.order_by(*chapter_order()).all()
 
     concept_counts = dict(
         db.query(CurriculumRecordDB.prefix, func.count(CurriculumRecordDB.id))
@@ -222,7 +223,7 @@ def get_cross_network_knowledge_graph(_: UserDB = Depends(require_staff), db: Se
 
 
 def _full_graph(db: Session) -> dict:
-    chapters = db.query(ChapterDB).order_by(ChapterDB.class_level, ChapterDB.number).all()
+    chapters = db.query(ChapterDB).order_by(*chapter_order()).all()
     by_type: Dict[str, List[dict]] = {t: [] for t in RECORD_TYPES}
     for r in db.query(CurriculumRecordDB).order_by(CurriculumRecordDB.id).all():
         by_type.setdefault(r.record_type, []).append(record_to_dict(r))
@@ -276,7 +277,7 @@ def get_verification_stats(
         ch_query = ch_query.filter(ChapterDB.subject.ilike(subject))
 
     chapters_stats = []
-    for ch in ch_query.order_by(ChapterDB.class_level, ChapterDB.number).all():
+    for ch in ch_query.order_by(*chapter_order()).all():
         t, v, rv, p = tally(by_prefix.get(ch.prefix, []))
         chapters_stats.append({
             "chapter_id": ch.id, "chapter_name": ch.name, "prefix": ch.prefix,

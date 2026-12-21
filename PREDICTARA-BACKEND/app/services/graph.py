@@ -9,6 +9,12 @@ from app.core.database import iso
 from app.data.seed_data import CONCEPTS_DB
 from app.models.db_models import ChapterDB, CurriculumRecordDB
 
+
+def chapter_order():
+    """Chapter sort order: by grade, then the current book before any "(old book)" chapters, then number."""
+    return (ChapterDB.class_level, ChapterDB.name.like("%(old book)"), ChapterDB.number)
+
+
 # Edge relations where the source must be learned before the target.
 DEPENDENCY_RELATIONS = {"prerequisite_of", "prerequisite_for", "requires", "supports"}
 
@@ -33,13 +39,15 @@ CURRICULA = [
     {"class_level": 6, "subject": "Mathematics", "board": "NCERT", "curriculum_name": "Ganita Prakash",
      "description": "National Curriculum Framework for Middle Stage (Class 6 Mathematics)", "is_primary": True},
     {"class_level": 7, "subject": "Mathematics", "board": "NCERT", "curriculum_name": "Ganita Prakash (Grade 7)",
-     "description": "NCERT Class 7 Mathematics Curriculum Ontology", "is_primary": False},
+     "description": "NCERT Class 7 Mathematics: Ganita Prakash Parts 1 and 2, plus the old book's chapters", "is_primary": False},
     {"class_level": 8, "subject": "Mathematics", "board": "NCERT", "curriculum_name": "Mathematics Grade 8",
      "description": "NCERT Class 8 Mathematics Curriculum Ontology", "is_primary": False},
     {"class_level": 5, "subject": "Mathematics", "board": "NCERT", "curriculum_name": "Math-Magic (Grade 5 Foundations)",
      "description": "Prior-Grade Foundational Anchors for Class 6 Middle School Transition", "is_primary": False},
     {"class_level": 6, "subject": "Science", "board": "NCERT", "curriculum_name": "Curiosity (Science Grade 6)",
      "description": "Interdisciplinary STEM Anchors (Physics, Chemistry, Biology & Earth Sciences)", "is_primary": False},
+    {"class_level": 7, "subject": "Science", "board": "NCERT", "curriculum_name": "Curiosity (Science Grade 7)",
+     "description": "NCERT Class 7 Science (Physics, Chemistry, Biology & Earth Sciences)", "is_primary": False},
 ]
 DEFAULT_BOARD = "NCERT"
 

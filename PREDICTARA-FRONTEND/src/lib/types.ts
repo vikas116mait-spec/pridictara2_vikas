@@ -131,6 +131,25 @@ export interface GradedItem {
   time_spent_seconds?: number | null
   answer_changes?: number | null
   difficulty?: string | null
+  category?: string | null
+  benchmark_seconds?: number | null
+  mistake_type?: string | null
+}
+
+export interface Tally { key: string; right: number; total: number }
+
+/** How the student learns, from one test (see the server's services/cognitive.py). */
+export interface CognitiveProfile {
+  thinking: Tally[]
+  difficulty: Tally[]
+  speed: { fluent: number; careful: number; hasty: number; stuck: number }
+  pace: { avg_seconds: number | null; expected_seconds: number | null }
+  self_check: { changed: number; to_correct: number; to_incorrect: number; no_effect: number }
+  focus: { first_half: number | null; second_half: number | null; first_half_seconds: number | null; second_half_seconds: number | null } | null
+  mistakes: Record<string, number>
+  foundations: { right: number; total: number } | null
+  on_level: { right: number; total: number } | null
+  history: { report_id: string; date: string | null; accuracy: number | null; is_current: boolean }[]
 }
 
 export interface EvidenceSummary {
@@ -173,6 +192,7 @@ export interface RetakeTarget {
 
 export interface Report {
   graded_items?: GradedItem[]
+  cognitive_profile?: Partial<CognitiveProfile>
   retake?: RetakeTarget | null
   is_reassessment?: boolean
   assessment_id?: string | null

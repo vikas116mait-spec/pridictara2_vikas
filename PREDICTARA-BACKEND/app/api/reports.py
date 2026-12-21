@@ -13,6 +13,7 @@ from app.models.db_models import (
     PracticeAttemptDB,
     UserDB,
 )
+from app.services.cognitive import cognitive_profile
 from app.services.graph import canonical_id
 
 router = APIRouter(tags=["reports & dashboards"])
@@ -84,6 +85,7 @@ def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user),
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
     data["graded_items"] = _graded_items(db, attempt)
+    data["cognitive_profile"] = cognitive_profile(data["graded_items"], _score_history(db, report))
     data["retake"] = _retake_target(attempt)
     data["is_reassessment"] = bool(attempt and attempt.is_reassessment)
     data["assessment_id"] = attempt.assessment_id if attempt else None
@@ -146,8 +148,33 @@ def _graded_items(db: Session, attempt) -> list:
             "time_spent_seconds": ev.time_spent_seconds,
             "answer_changes": ev.answer_changes or 0,
             "difficulty": q.get("difficulty"),
+            "category": q.get("category"),
+            "benchmark_seconds": q.get("benchmark_seconds"),
+            "mistake_type": None if ev.is_correct else chosen.get("error_category"),
         })
     return items
+
+
+HISTORY_POINTS = 8
+
+
+def _score_history(db: Session, report: DiagnosticReportDB) -> list:
+    """The student's scores in the same subject up to and including this report, oldest first."""
+    rows = (
+        db.query(DiagnosticReportDB.id, DiagnosticReportDB.created_at, DiagnosticReportDB.evidence_summary)
+        .filter(DiagnosticReportDB.student_id == report.student_id,
+                DiagnosticReportDB.subject == report.subject if report.subject is not None
+                else DiagnosticReportDB.subject.is_(None),
+                DiagnosticReportDB.created_at <= report.created_at)
+        .order_by(DiagnosticReportDB.created_at.desc())
+        .limit(HISTORY_POINTS)
+        .all()
+    )
+    return [
+        {"report_id": rid, "date": iso(created), "accuracy": (summary or {}).get("accuracy"),
+         "is_current": rid == report.id}
+        for rid, created, summary in reversed(rows)
+    ]
 
 
 @router.get("/user/{user_id}/history")

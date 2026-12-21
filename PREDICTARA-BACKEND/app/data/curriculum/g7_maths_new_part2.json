@@ -1,0 +1,1834 @@
+{
+ "book": "NCERT Ganita Prakash, Class 7 Part 2 (2025)",
+ "chapters": [
+  {
+   "id": "CH09_GTW7",
+   "number": 9,
+   "name": "Geometric Twins",
+   "prefix": "GTW7",
+   "domain": "Geometry",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH10_OPI7",
+   "number": 10,
+   "name": "Operations with Integers",
+   "prefix": "OPI7",
+   "domain": "Number Systems & Arithmetic",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH11_FCG7",
+   "number": 11,
+   "name": "Finding Common Ground",
+   "prefix": "FCG7",
+   "domain": "Number Theory",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH12_MDC7",
+   "number": 12,
+   "name": "Another Peek Beyond the Point",
+   "prefix": "MDC7",
+   "domain": "Number Systems & Arithmetic",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH13_CTD7",
+   "number": 13,
+   "name": "Connecting the Dots",
+   "prefix": "CTD7",
+   "domain": "Statistics & Data Handling",
+   "pages": 30,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH14_CTL7",
+   "number": 14,
+   "name": "Constructions and Tilings",
+   "prefix": "CTL7",
+   "domain": "Geometry",
+   "pages": 24,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH15_FUN7",
+   "number": 15,
+   "name": "Finding the Unknown",
+   "prefix": "FUN7",
+   "domain": "Algebra & Linear Equations",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Mathematics"
+  }
+ ],
+ "records": [
+  {
+   "record_type": "concept",
+   "id": "GTW7-01",
+   "name": "Congruent figures and matching parts",
+   "description": "Tell whether two figures are congruent (same shape and same size) and match their corresponding sides and angles from the order of the letters.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "GTW7-02",
+   "name": "Congruent triangles by three sides (SSS)",
+   "description": "Decide that two triangles are congruent when all three pairs of sides are equal, and name the matching vertices.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "GTW7-03",
+   "name": "Two sides and the angle between (SAS)",
+   "description": "Use two sides and the included angle to test congruence, and explain why an angle that is not between the two sides is not enough.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "GTW7-04",
+   "name": "Using angles: ASA and AAS",
+   "description": "Use two angles and one side to test congruence; know that three equal angles (AAA) give the same shape but not always the same size.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "GTW7-05",
+   "name": "Angles of isosceles and equilateral triangles",
+   "description": "Use the fact that angles opposite equal sides are equal, and that every angle of an equilateral triangle is 60°, to find missing angles.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "edge",
+   "id": "GTW7-01__GTW7-02",
+   "name": "GTW7-01__GTW7-02",
+   "source_or_target": "GTW7-01 -> GTW7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "GTW7-02__GTW7-03",
+   "name": "GTW7-02__GTW7-03",
+   "source_or_target": "GTW7-02 -> GTW7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "GTW7-03__GTW7-04",
+   "name": "GTW7-03__GTW7-04",
+   "source_or_target": "GTW7-03 -> GTW7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "GTW7-02__GTW7-05",
+   "name": "GTW7-02__GTW7-05",
+   "source_or_target": "GTW7-02 -> GTW7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "GTW7-03__GTW7-05",
+   "name": "GTW7-03__GTW7-05",
+   "source_or_target": "GTW7-03 -> GTW7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-12__GTW7-01",
+   "name": "LIN-12__GTW7-01",
+   "source_or_target": "LIN-12 -> GTW7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-19__GTW7-03",
+   "name": "LIN-19__GTW7-03",
+   "source_or_target": "LIN-19 -> GTW7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-GTW7-01",
+   "name": "Thinks figures with the same shape but different sizes are congruent.",
+   "description": "Thinks figures with the same shape but different sizes are congruent.",
+   "source_or_target": "GTW7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a small square and a big square congruent.",
+   "intervention_or_followup": "Place one figure on the other: congruent figures must cover each other exactly, so size matters too."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-GTW7-01",
+   "name": "GTW7-01",
+   "source_or_target": "GTW7-01",
+   "relation": "supports_recovery",
+   "description": "Cut out pairs of shapes from paper; the learner tests each pair by placing one on the other and lists the matching sides.",
+   "evidence_or_trigger": "Says 'congruent' only for pairs that cover each other exactly, and names matching parts correctly.",
+   "intervention_or_followup": "Cut out pairs of shapes from paper; the learner tests each pair by placing one on the other and lists the matching sides."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-GTW7-01",
+   "name": "GTW7-01",
+   "source_or_target": "GTW7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly sorts four pairs of figures and names matching parts from a statement like ΔABC ≅ ΔPQR."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-GTW7-02",
+   "name": "Matches vertices by the order of letters on the page, not by equal sides.",
+   "description": "Matches vertices by the order of letters on the page, not by equal sides.",
+   "source_or_target": "GTW7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes ΔABC ≅ ΔLMN without checking which sides are equal.",
+   "intervention_or_followup": "First pair up equal sides, then find where each pair of sides meets: that gives the matching vertices."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-GTW7-02",
+   "name": "GTW7-02",
+   "source_or_target": "GTW7-02",
+   "relation": "supports_recovery",
+   "description": "Give two triangles with side lengths written on them in a jumbled order; the learner pairs equal sides with colours, then writes the congruence.",
+   "evidence_or_trigger": "Pairs the equal sides first and writes the vertices in matching order.",
+   "intervention_or_followup": "Give two triangles with side lengths written on them in a jumbled order; the learner pairs equal sides with colours, then writes the congruence."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-GTW7-02",
+   "name": "GTW7-02",
+   "source_or_target": "GTW7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes two correct SSS congruence statements with jumbled letters without help."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-GTW7-03",
+   "name": "Uses any angle with two sides, not only the angle between them.",
+   "description": "Uses any angle with two sides, not only the angle between them.",
+   "source_or_target": "GTW7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says two triangles are congruent by SAS when the equal angle is opposite one of the sides.",
+   "intervention_or_followup": "Ask: where do the two sides meet? Only the angle at that corner can be used for SAS."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-GTW7-03",
+   "name": "GTW7-03",
+   "source_or_target": "GTW7-03",
+   "relation": "supports_recovery",
+   "description": "Use two straws joined by a pin: fixing the angle between them fixes the third side; then show a case where the angle is elsewhere and the straw can swing to two places.",
+   "evidence_or_trigger": "Points to the corner where the two given sides meet before using SAS.",
+   "intervention_or_followup": "Use two straws joined by a pin: fixing the angle between them fixes the third side; then show a case where the angle is elsewhere and the straw can swing to two places."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-GTW7-03",
+   "name": "GTW7-03",
+   "source_or_target": "GTW7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner decides correctly in three cases whether SAS applies, including one where the angle is not included."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-GTW7-04",
+   "name": "Believes three equal angles are enough to make triangles congruent.",
+   "description": "Believes three equal angles are enough to make triangles congruent.",
+   "source_or_target": "GTW7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says two triangles with angles 50°, 60°, 70° must be congruent.",
+   "intervention_or_followup": "Draw a small and a large triangle with the same three angles: same shape, different size."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-GTW7-04",
+   "name": "GTW7-04",
+   "source_or_target": "GTW7-04",
+   "relation": "supports_recovery",
+   "description": "Learner draws two triangles with the same angles but a different side length, then compares them by placing one over the other.",
+   "evidence_or_trigger": "Explains that at least one matching side is needed along with the angles.",
+   "intervention_or_followup": "Learner draws two triangles with the same angles but a different side length, then compares them by placing one over the other."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-GTW7-04",
+   "name": "GTW7-04",
+   "source_or_target": "GTW7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks the right rule (ASA, AAS or 'not enough') in three new cases."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-GTW7-05",
+   "name": "Thinks the angle between the two equal sides equals the other two angles.",
+   "description": "Thinks the angle between the two equal sides equals the other two angles.",
+   "source_or_target": "GTW7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "In an isosceles triangle with AB = AC, says ∠A = ∠B.",
+   "intervention_or_followup": "Mark the equal sides, then mark the angles that face them; only those two angles are equal."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-GTW7-05",
+   "name": "GTW7-05",
+   "source_or_target": "GTW7-05",
+   "relation": "supports_recovery",
+   "description": "Fold a paper isosceles triangle along its line of symmetry so the two base angles lie on each other.",
+   "evidence_or_trigger": "Marks the base angles as equal and finds the third angle with the angle sum.",
+   "intervention_or_followup": "Fold a paper isosceles triangle along its line of symmetry so the two base angles lie on each other."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-GTW7-05",
+   "name": "GTW7-05",
+   "source_or_target": "GTW7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds missing angles in three isosceles or equilateral triangles without help."
+  },
+  {
+   "record_type": "concept",
+   "id": "OPI7-01",
+   "name": "Adding and subtracting integers (revision)",
+   "description": "Add and subtract positive and negative integers using the number line or tokens, including subtracting a negative.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "OPI7-02",
+   "name": "Multiplying a positive and a negative integer",
+   "description": "Multiply when one number is negative, seeing it as repeated addition of a negative, and know the answer is negative.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "OPI7-03",
+   "name": "Multiplying two negative integers",
+   "description": "Use patterns to see that a negative times a negative is positive, and find the sign of products with several factors.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "OPI7-04",
+   "name": "Dividing integers",
+   "description": "Divide integers using the link with multiplication and the sign rules, and know that division by zero is not defined.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "OPI7-05",
+   "name": "Integer expressions and properties",
+   "description": "Evaluate expressions with integers in the right order, and use properties such as changing the order and the distributive property to make work easier.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "edge",
+   "id": "OPI7-01__OPI7-02",
+   "name": "OPI7-01__OPI7-02",
+   "source_or_target": "OPI7-01 -> OPI7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "OPI7-02__OPI7-03",
+   "name": "OPI7-02__OPI7-03",
+   "source_or_target": "OPI7-02 -> OPI7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "OPI7-03__OPI7-04",
+   "name": "OPI7-03__OPI7-04",
+   "source_or_target": "OPI7-03 -> OPI7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "OPI7-03__OPI7-05",
+   "name": "OPI7-03__OPI7-05",
+   "source_or_target": "OPI7-03 -> OPI7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "OPI7-04__OPI7-05",
+   "name": "OPI7-04__OPI7-05",
+   "source_or_target": "OPI7-04 -> OPI7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "INT-11__OPI7-01",
+   "name": "INT-11__OPI7-01",
+   "source_or_target": "INT-11 -> OPI7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "INT-13__OPI7-01",
+   "name": "INT-13__OPI7-01",
+   "source_or_target": "INT-13 -> OPI7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "G5-NUM-02__OPI7-02",
+   "name": "G5-NUM-02__OPI7-02",
+   "source_or_target": "G5-NUM-02 -> OPI7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-OPI7-01",
+   "name": "Treats subtracting a negative number as subtracting.",
+   "description": "Treats subtracting a negative number as subtracting.",
+   "source_or_target": "OPI7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes (-7) - (-12) = -19.",
+   "intervention_or_followup": "Use tokens: taking away negative tokens leaves the value bigger, so subtracting -12 is the same as adding 12."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-OPI7-01",
+   "name": "OPI7-01",
+   "source_or_target": "OPI7-01",
+   "relation": "supports_recovery",
+   "description": "Model each sum with red and green tokens and zero pairs; the learner writes the matching number sentence.",
+   "evidence_or_trigger": "Rewrites each subtraction as adding the opposite and gets the sign right.",
+   "intervention_or_followup": "Model each sum with red and green tokens and zero pairs; the learner writes the matching number sentence."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-OPI7-01",
+   "name": "OPI7-01",
+   "source_or_target": "OPI7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves four mixed addition and subtraction questions with negatives correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-OPI7-02",
+   "name": "Ignores the sign and gives a positive product.",
+   "description": "Ignores the sign and gives a positive product.",
+   "source_or_target": "OPI7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 4 × (-6) = 24.",
+   "intervention_or_followup": "Write 4 × (-6) as (-6) + (-6) + (-6) + (-6) and count on the number line."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-OPI7-02",
+   "name": "OPI7-02",
+   "source_or_target": "OPI7-02",
+   "relation": "supports_recovery",
+   "description": "Learner shows 3 × (-5) as three jumps of 5 to the left on a number line, then writes the rule in their own words.",
+   "evidence_or_trigger": "Gets a negative answer for every positive × negative product.",
+   "intervention_or_followup": "Learner shows 3 × (-5) as three jumps of 5 to the left on a number line, then writes the rule in their own words."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-OPI7-02",
+   "name": "OPI7-02",
+   "source_or_target": "OPI7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gets four positive × negative products right, including a word problem."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-OPI7-03",
+   "name": "Thinks negative times negative is negative.",
+   "description": "Thinks negative times negative is negative.",
+   "source_or_target": "OPI7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes (-5) × (-8) = -40.",
+   "intervention_or_followup": "Continue the pattern (-3) × 2, (-3) × 1, (-3) × 0, (-3) × (-1): each answer goes up by 3."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-OPI7-03",
+   "name": "OPI7-03",
+   "source_or_target": "OPI7-03",
+   "relation": "supports_recovery",
+   "description": "Learner completes a pattern table for (-4) × 3 down to (-4) × (-3) and states what happens after zero.",
+   "evidence_or_trigger": "Uses the pattern to justify that the product of two negatives is positive.",
+   "intervention_or_followup": "Learner completes a pattern table for (-4) × 3 down to (-4) × (-3) and states what happens after zero."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-OPI7-03",
+   "name": "OPI7-03",
+   "source_or_target": "OPI7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds the sign and value of four products, including one with three negative factors."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-OPI7-04",
+   "name": "Thinks dividing a negative by a negative gives a negative answer.",
+   "description": "Thinks dividing a negative by a negative gives a negative answer.",
+   "source_or_target": "OPI7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes (-72) ÷ (-9) = -8.",
+   "intervention_or_followup": "Check with multiplication: -8 × (-9) = 72, not -72, so the answer must be 8."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-OPI7-04",
+   "name": "OPI7-04",
+   "source_or_target": "OPI7-04",
+   "relation": "supports_recovery",
+   "description": "For each division, the learner writes the matching multiplication fact and checks the sign.",
+   "evidence_or_trigger": "Checks every quotient by multiplying back.",
+   "intervention_or_followup": "For each division, the learner writes the matching multiplication fact and checks the sign."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-OPI7-04",
+   "name": "OPI7-04",
+   "source_or_target": "OPI7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner divides four pairs of integers with mixed signs correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-OPI7-05",
+   "name": "Works strictly left to right, ignoring that multiplication comes before subtraction.",
+   "description": "Works strictly left to right, ignoring that multiplication comes before subtraction.",
+   "source_or_target": "OPI7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Works out 8 - 3 × (-4) as 5 × (-4) = -20.",
+   "intervention_or_followup": "Underline the multiplication part first and work it out before adding or subtracting."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-OPI7-05",
+   "name": "OPI7-05",
+   "source_or_target": "OPI7-05",
+   "relation": "supports_recovery",
+   "description": "Give expressions with the multiplication part circled; the learner simplifies the circled part first, then the rest.",
+   "evidence_or_trigger": "Does multiplication before addition and subtraction, and keeps track of signs.",
+   "intervention_or_followup": "Give expressions with the multiplication part circled; the learner simplifies the circled part first, then the rest."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-OPI7-05",
+   "name": "OPI7-05",
+   "source_or_target": "OPI7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner evaluates three integer expressions correctly and uses a property to shorten one."
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-01",
+   "name": "Prime factorisation",
+   "description": "Write a number as a product of prime numbers using a factor tree or repeated division.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-02",
+   "name": "Common factors and HCF",
+   "description": "List the common factors of two numbers and pick the highest one, the HCF.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-03",
+   "name": "Common multiples and LCM",
+   "description": "List common multiples of two numbers and pick the lowest one, the LCM.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-04",
+   "name": "HCF and LCM using prime factors",
+   "description": "Find HCF and LCM quickly from prime factorisations: shared primes for the HCF, every prime the most times it appears for the LCM.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-05",
+   "name": "HCF or LCM? Solving word problems",
+   "description": "Decide whether a real problem (equal packing, cutting, meeting times) needs the HCF or the LCM, and solve it.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "concept",
+   "id": "FCG7-06",
+   "name": "Link between HCF and LCM",
+   "description": "Use HCF × LCM = product of the two numbers, and know that the HCF always divides the LCM.",
+   "domain": "Number Theory"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-01__FCG7-02",
+   "name": "FCG7-01__FCG7-02",
+   "source_or_target": "FCG7-01 -> FCG7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-01__FCG7-03",
+   "name": "FCG7-01__FCG7-03",
+   "source_or_target": "FCG7-01 -> FCG7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-01__FCG7-04",
+   "name": "FCG7-01__FCG7-04",
+   "source_or_target": "FCG7-01 -> FCG7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-02__FCG7-04",
+   "name": "FCG7-02__FCG7-04",
+   "source_or_target": "FCG7-02 -> FCG7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-03__FCG7-04",
+   "name": "FCG7-03__FCG7-04",
+   "source_or_target": "FCG7-03 -> FCG7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-02__FCG7-05",
+   "name": "FCG7-02__FCG7-05",
+   "source_or_target": "FCG7-02 -> FCG7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-03__FCG7-05",
+   "name": "FCG7-03__FCG7-05",
+   "source_or_target": "FCG7-03 -> FCG7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FCG7-04__FCG7-06",
+   "name": "FCG7-04__FCG7-06",
+   "source_or_target": "FCG7-04 -> FCG7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PRM-12__FCG7-01",
+   "name": "PRM-12__FCG7-01",
+   "source_or_target": "PRM-12 -> FCG7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PRM-03__FCG7-02",
+   "name": "PRM-03__FCG7-02",
+   "source_or_target": "PRM-03 -> FCG7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PRM-05__FCG7-03",
+   "name": "PRM-05__FCG7-03",
+   "source_or_target": "PRM-05 -> FCG7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-01",
+   "name": "Stops the factor tree at a composite number.",
+   "description": "Stops the factor tree at a composite number.",
+   "source_or_target": "FCG7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 60 = 2 × 3 × 10.",
+   "intervention_or_followup": "Check every factor: if it can still be split, keep going until all are prime."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-01",
+   "name": "FCG7-01",
+   "source_or_target": "FCG7-01",
+   "relation": "supports_recovery",
+   "description": "Learner builds factor trees on paper and circles each prime; any uncircled end must be split again.",
+   "evidence_or_trigger": "Ends every branch with a prime number.",
+   "intervention_or_followup": "Learner builds factor trees on paper and circles each prime; any uncircled end must be split again."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-01",
+   "name": "FCG7-01",
+   "source_or_target": "FCG7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes the prime factorisation of three two- or three-digit numbers correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-02",
+   "name": "Gives a common factor that is not the highest one.",
+   "description": "Gives a common factor that is not the highest one.",
+   "source_or_target": "FCG7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the HCF of 12 and 18 is 3.",
+   "intervention_or_followup": "List all factors of both numbers in two rows and circle every common one; then take the largest."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-02",
+   "name": "FCG7-02",
+   "source_or_target": "FCG7-02",
+   "relation": "supports_recovery",
+   "description": "Learner lists factors of both numbers in pairs (1 × 12, 2 × 6 ...) and marks those found in both lists.",
+   "evidence_or_trigger": "Finds all common factors before picking the highest.",
+   "intervention_or_followup": "Learner lists factors of both numbers in pairs (1 × 12, 2 × 6 ...) and marks those found in both lists."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-02",
+   "name": "FCG7-02",
+   "source_or_target": "FCG7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds the HCF of three pairs of numbers, including a pair with HCF 1."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-03",
+   "name": "Always multiplies the two numbers to get the LCM.",
+   "description": "Always multiplies the two numbers to get the LCM.",
+   "source_or_target": "FCG7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the LCM of 4 and 6 is 24.",
+   "intervention_or_followup": "Write the multiples of both numbers side by side and look for the first one that appears in both lists."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-03",
+   "name": "FCG7-03",
+   "source_or_target": "FCG7-03",
+   "relation": "supports_recovery",
+   "description": "Learner skip-counts both numbers on two number lines and marks the first place they meet.",
+   "evidence_or_trigger": "Finds the first common multiple instead of multiplying.",
+   "intervention_or_followup": "Learner skip-counts both numbers on two number lines and marks the first place they meet."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-03",
+   "name": "FCG7-03",
+   "source_or_target": "FCG7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds the LCM of three pairs correctly, including one where the LCM is less than the product."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-04",
+   "name": "Mixes up the rules and takes all primes for the HCF or only shared primes for the LCM.",
+   "description": "Mixes up the rules and takes all primes for the HCF or only shared primes for the LCM.",
+   "source_or_target": "FCG7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "From 48 = 2×2×2×2×3 and 60 = 2×2×3×5 gives HCF = 240.",
+   "intervention_or_followup": "Remember: HCF is the small one, made only from what both share; LCM is the big one, made from everything needed."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-04",
+   "name": "FCG7-04",
+   "source_or_target": "FCG7-04",
+   "relation": "supports_recovery",
+   "description": "Write both factorisations in columns by prime; the learner circles shared primes for the HCF and takes the longer column of each prime for the LCM.",
+   "evidence_or_trigger": "Uses shared primes for HCF and highest counts for LCM correctly.",
+   "intervention_or_followup": "Write both factorisations in columns by prime; the learner circles shared primes for the HCF and takes the longer column of each prime for the LCM."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-04",
+   "name": "FCG7-04",
+   "source_or_target": "FCG7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds both HCF and LCM of two numbers from prime factors without help."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-05",
+   "name": "Uses the LCM for a sharing or cutting problem, or the HCF for a 'when will they meet' problem.",
+   "description": "Uses the LCM for a sharing or cutting problem, or the HCF for a 'when will they meet' problem.",
+   "source_or_target": "FCG7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Answers 144 boxes when packing 48 laddoos and 36 barfis equally.",
+   "intervention_or_followup": "Ask: is the answer smaller than the numbers (splitting into equal parts: HCF) or bigger (meeting again: LCM)?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-05",
+   "name": "FCG7-05",
+   "source_or_target": "FCG7-05",
+   "relation": "supports_recovery",
+   "description": "Sort six word problems into 'split into equal groups' and 'happen together again' before solving any.",
+   "evidence_or_trigger": "Chooses HCF or LCM correctly and checks the answer is sensible.",
+   "intervention_or_followup": "Sort six word problems into 'split into equal groups' and 'happen together again' before solving any."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-05",
+   "name": "FCG7-05",
+   "source_or_target": "FCG7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks the right method and solves two HCF and two LCM word problems."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FCG7-06",
+   "name": "Forgets to divide and gives the product of HCF and LCM as the missing number.",
+   "description": "Forgets to divide and gives the product of HCF and LCM as the missing number.",
+   "source_or_target": "FCG7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "With HCF 4, LCM 48 and one number 12, says the other number is 192.",
+   "intervention_or_followup": "Write the rule as a sentence first: HCF × LCM = first number × second number, then fill in what is known."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FCG7-06",
+   "name": "FCG7-06",
+   "source_or_target": "FCG7-06",
+   "relation": "supports_recovery",
+   "description": "Learner checks the rule on three pairs they already know (like 4 and 6) before using it to find a missing number.",
+   "evidence_or_trigger": "Uses the rule to find a missing number and checks it by finding the HCF again.",
+   "intervention_or_followup": "Learner checks the rule on three pairs they already know (like 4 and 6) before using it to find a missing number."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FCG7-06",
+   "name": "FCG7-06",
+   "source_or_target": "FCG7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds a missing number with the rule and explains why HCF 6 and LCM 50 is impossible."
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-01",
+   "name": "Multiplying and dividing decimals by 10, 100, 1000",
+   "description": "Shift the decimal point the right number of places when multiplying or dividing by 10, 100 or 1000.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-02",
+   "name": "Multiplying two decimals",
+   "description": "Multiply decimals by multiplying as whole numbers and then placing the decimal point using the total number of decimal places.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-03",
+   "name": "Long division with a decimal answer",
+   "description": "Continue long division past the decimal point to divide whole numbers and get a decimal answer.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-04",
+   "name": "Dividing a decimal by a whole number",
+   "description": "Divide a decimal by a whole number, keeping the decimal point in the right place in the answer.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-05",
+   "name": "Dividing by a decimal",
+   "description": "Divide by a decimal by multiplying both numbers by 10, 100... so the divisor becomes a whole number.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "concept",
+   "id": "MDC7-06",
+   "name": "Bigger or smaller? Estimating products and quotients",
+   "description": "Predict whether a product or quotient will be bigger or smaller than the starting number, e.g. multiplying by a number less than 1 makes it smaller.",
+   "domain": "Number Systems & Arithmetic"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-01__MDC7-02",
+   "name": "MDC7-01__MDC7-02",
+   "source_or_target": "MDC7-01 -> MDC7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-01__MDC7-03",
+   "name": "MDC7-01__MDC7-03",
+   "source_or_target": "MDC7-01 -> MDC7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-03__MDC7-04",
+   "name": "MDC7-03__MDC7-04",
+   "source_or_target": "MDC7-03 -> MDC7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-01__MDC7-04",
+   "name": "MDC7-01__MDC7-04",
+   "source_or_target": "MDC7-01 -> MDC7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-04__MDC7-05",
+   "name": "MDC7-04__MDC7-05",
+   "source_or_target": "MDC7-04 -> MDC7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-01__MDC7-05",
+   "name": "MDC7-01__MDC7-05",
+   "source_or_target": "MDC7-01 -> MDC7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-02__MDC7-06",
+   "name": "MDC7-02__MDC7-06",
+   "source_or_target": "MDC7-02 -> MDC7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MDC7-05__MDC7-06",
+   "name": "MDC7-05__MDC7-06",
+   "source_or_target": "MDC7-05 -> MDC7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUM-02__MDC7-01",
+   "name": "NUM-02__MDC7-01",
+   "source_or_target": "NUM-02 -> MDC7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "G5-NUM-03__MDC7-03",
+   "name": "G5-NUM-03__MDC7-03",
+   "source_or_target": "G5-NUM-03 -> MDC7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-10__MDC7-05",
+   "name": "FRC-10__MDC7-05",
+   "source_or_target": "FRC-10 -> MDC7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-01",
+   "name": "Moves the decimal point the wrong way or the wrong number of places.",
+   "description": "Moves the decimal point the wrong way or the wrong number of places.",
+   "source_or_target": "MDC7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 3.47 × 100 = 34.7.",
+   "intervention_or_followup": "Count the zeros in 10, 100 or 1000; multiplying makes the number bigger, so the point moves right."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-01",
+   "name": "MDC7-01",
+   "source_or_target": "MDC7-01",
+   "relation": "supports_recovery",
+   "description": "Use a place value chart: the learner slides the digits left one column for each zero when multiplying.",
+   "evidence_or_trigger": "Checks if the answer should be bigger or smaller before moving the point.",
+   "intervention_or_followup": "Use a place value chart: the learner slides the digits left one column for each zero when multiplying."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-01",
+   "name": "MDC7-01",
+   "source_or_target": "MDC7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gets five mixed multiply/divide by 10, 100, 1000 questions right."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-02",
+   "name": "Keeps only one decimal place in the answer, like when adding decimals.",
+   "description": "Keeps only one decimal place in the answer, like when adding decimals.",
+   "source_or_target": "MDC7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 0.3 × 0.2 = 0.6.",
+   "intervention_or_followup": "Think of 0.3 × 0.2 as 3 tenths × 2 tenths = 6 hundredths; count the decimal places in both numbers."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-02",
+   "name": "MDC7-02",
+   "source_or_target": "MDC7-02",
+   "relation": "supports_recovery",
+   "description": "Shade 0.3 of a 10 by 10 grid one way and 0.2 the other way; the overlap shows 6 small squares out of 100.",
+   "evidence_or_trigger": "Counts total decimal places and estimates to check the size of the answer.",
+   "intervention_or_followup": "Shade 0.3 of a 10 by 10 grid one way and 0.2 the other way; the overlap shows 6 small squares out of 100."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-02",
+   "name": "MDC7-02",
+   "source_or_target": "MDC7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner multiplies four pairs of decimals correctly, including one money problem."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-03",
+   "name": "Writes the remainder after a decimal point.",
+   "description": "Writes the remainder after a decimal point.",
+   "source_or_target": "MDC7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 7 ÷ 4 = 1.3 because the remainder is 3.",
+   "intervention_or_followup": "The remainder 3 means 3 ones left, which is 30 tenths; keep dividing 30 tenths by 4."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-03",
+   "name": "MDC7-03",
+   "source_or_target": "MDC7-03",
+   "relation": "supports_recovery",
+   "description": "Share ₹7 among 4 friends using coins: change leftover rupees into 10-paise coins and keep sharing.",
+   "evidence_or_trigger": "Changes the remainder into tenths and hundredths and keeps dividing.",
+   "intervention_or_followup": "Share ₹7 among 4 friends using coins: change leftover rupees into 10-paise coins and keep sharing."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-03",
+   "name": "MDC7-03",
+   "source_or_target": "MDC7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner divides three pairs of whole numbers to an exact decimal answer."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-04",
+   "name": "Divides only the whole-number part and copies the decimal part.",
+   "description": "Divides only the whole-number part and copies the decimal part.",
+   "source_or_target": "MDC7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 8.4 ÷ 4 = 2.4.",
+   "intervention_or_followup": "Read 8.4 as 84 tenths; 84 tenths ÷ 4 = 21 tenths = 2.1."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-04",
+   "name": "MDC7-04",
+   "source_or_target": "MDC7-04",
+   "relation": "supports_recovery",
+   "description": "Learner writes each decimal as tenths or hundredths, divides as whole numbers, and changes back.",
+   "evidence_or_trigger": "Places the point in the quotient above the point in the dividend.",
+   "intervention_or_followup": "Learner writes each decimal as tenths or hundredths, divides as whole numbers, and changes back."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-04",
+   "name": "MDC7-04",
+   "source_or_target": "MDC7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner divides four decimals by whole numbers correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-05",
+   "name": "Scales only the divisor, not the dividend.",
+   "description": "Scales only the divisor, not the dividend.",
+   "source_or_target": "MDC7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 6 ÷ 0.2 = 3.",
+   "intervention_or_followup": "Ask 'how many 0.2s are there in 6?': 5 in each whole, so 30; multiply both numbers by the same amount."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-05",
+   "name": "MDC7-05",
+   "source_or_target": "MDC7-05",
+   "relation": "supports_recovery",
+   "description": "Use a measuring tape: count how many 0.25 m pieces fit in 2 m, then show the same answer with 200 ÷ 25.",
+   "evidence_or_trigger": "Multiplies both numbers by the same power of 10 before dividing.",
+   "intervention_or_followup": "Use a measuring tape: count how many 0.25 m pieces fit in 2 m, then show the same answer with 200 ÷ 25."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-05",
+   "name": "MDC7-05",
+   "source_or_target": "MDC7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner divides by a decimal correctly in three questions, including a word problem."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MDC7-06",
+   "name": "Believes multiplication always makes bigger and division always makes smaller.",
+   "description": "Believes multiplication always makes bigger and division always makes smaller.",
+   "source_or_target": "MDC7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 12 ÷ 0.5 must be less than 12.",
+   "intervention_or_followup": "Think of 12 ÷ 0.5 as 'how many halves in 12?' and 12 × 0.5 as 'half of 12'."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MDC7-06",
+   "name": "MDC7-06",
+   "source_or_target": "MDC7-06",
+   "relation": "supports_recovery",
+   "description": "Learner sorts cards like 20 × 0.9, 20 ÷ 0.9, 20 × 1.5 into 'more than 20' and 'less than 20' before calculating.",
+   "evidence_or_trigger": "Predicts bigger or smaller correctly before calculating.",
+   "intervention_or_followup": "Learner sorts cards like 20 × 0.9, 20 ÷ 0.9, 20 × 1.5 into 'more than 20' and 'less than 20' before calculating."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MDC7-06",
+   "name": "MDC7-06",
+   "source_or_target": "MDC7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts correctly for six cards and explains one with words."
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-01",
+   "name": "Statistical questions",
+   "description": "Tell a statistical question, whose answer varies and needs data, from a question with one fixed answer.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-02",
+   "name": "Finding the mean (average)",
+   "description": "Find the mean by adding all the values and dividing by how many there are, and use the mean to compare groups.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-03",
+   "name": "Reading and making dot plots",
+   "description": "Show data on a number line with one dot for each value, and read the number of values, clusters, gaps and the most common value.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-04",
+   "name": "Finding the median",
+   "description": "Arrange data in order and find the middle value, or the mean of the two middle values when the count is even.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-05",
+   "name": "Outliers: mean or median?",
+   "description": "Spot an outlier and explain why it changes the mean much more than the median, then choose the better representative value.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTD7-06",
+   "name": "How spread out is the data?",
+   "description": "Describe variability by comparing how spread out two data sets are, for example by the gap between the largest and smallest values.",
+   "domain": "Statistics & Data Handling"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-01__CTD7-02",
+   "name": "CTD7-01__CTD7-02",
+   "source_or_target": "CTD7-01 -> CTD7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-01__CTD7-03",
+   "name": "CTD7-01__CTD7-03",
+   "source_or_target": "CTD7-01 -> CTD7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-03__CTD7-04",
+   "name": "CTD7-03__CTD7-04",
+   "source_or_target": "CTD7-03 -> CTD7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-02__CTD7-05",
+   "name": "CTD7-02__CTD7-05",
+   "source_or_target": "CTD7-02 -> CTD7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-04__CTD7-05",
+   "name": "CTD7-04__CTD7-05",
+   "source_or_target": "CTD7-04 -> CTD7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-03__CTD7-06",
+   "name": "CTD7-03__CTD7-06",
+   "source_or_target": "CTD7-03 -> CTD7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTD7-02__CTD7-06",
+   "name": "CTD7-02__CTD7-06",
+   "source_or_target": "CTD7-02 -> CTD7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "DAT-01__CTD7-01",
+   "name": "DAT-01__CTD7-01",
+   "source_or_target": "DAT-01 -> CTD7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "DAT-02__CTD7-03",
+   "name": "DAT-02__CTD7-03",
+   "source_or_target": "DAT-02 -> CTD7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-01",
+   "name": "Thinks any question with a number in the answer is statistical.",
+   "description": "Thinks any question with a number in the answer is statistical.",
+   "source_or_target": "CTD7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls 'How many days are there in a week?' a statistical question.",
+   "intervention_or_followup": "Ask: would different people or different days give different answers? If not, it is not statistical."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-01",
+   "name": "CTD7-01",
+   "source_or_target": "CTD7-01",
+   "relation": "supports_recovery",
+   "description": "Give ten questions; the learner sorts them into 'one fixed answer' and 'answers vary' and rewrites two of the first kind.",
+   "evidence_or_trigger": "Rewrites a one-answer question about one person into a question about a group.",
+   "intervention_or_followup": "Give ten questions; the learner sorts them into 'one fixed answer' and 'answers vary' and rewrites two of the first kind."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-01",
+   "name": "CTD7-01",
+   "source_or_target": "CTD7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts six questions correctly and writes one statistical question of their own."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-02",
+   "name": "Divides by the wrong count, or leaves out zero values.",
+   "description": "Divides by the wrong count, or leaves out zero values.",
+   "source_or_target": "CTD7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Finds the mean rainfall of a week by dividing only by the days that had rain.",
+   "intervention_or_followup": "Count every value, including zeros: the mean shares the total equally among all of them."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-02",
+   "name": "CTD7-02",
+   "source_or_target": "CTD7-02",
+   "relation": "supports_recovery",
+   "description": "Use stacks of coins: the learner levels out the stacks so each has the same height, then compares with total ÷ count.",
+   "evidence_or_trigger": "Adds all values and divides by the full count, including zeros.",
+   "intervention_or_followup": "Use stacks of coins: the learner levels out the stacks so each has the same height, then compares with total ÷ count."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-02",
+   "name": "CTD7-02",
+   "source_or_target": "CTD7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds three means correctly and finds a missing value from a given mean."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-03",
+   "name": "Reads the value on the line instead of counting dots.",
+   "description": "Reads the value on the line instead of counting dots.",
+   "source_or_target": "CTD7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says there are 7 students because the biggest shoe size on the plot is 7.",
+   "intervention_or_followup": "Each dot is one person or one value; count dots for 'how many', read the line for 'what value'."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-03",
+   "name": "CTD7-03",
+   "source_or_target": "CTD7-03",
+   "relation": "supports_recovery",
+   "description": "Learner makes a dot plot of the class's number of siblings with sticky dots, then answers 'how many' and 'which value' questions.",
+   "evidence_or_trigger": "Counts dots for frequency and reads the scale for values.",
+   "intervention_or_followup": "Learner makes a dot plot of the class's number of siblings with sticky dots, then answers 'how many' and 'which value' questions."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-03",
+   "name": "CTD7-03",
+   "source_or_target": "CTD7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner draws a dot plot from a list and answers three questions about it."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-04",
+   "name": "Takes the middle value without putting the data in order first.",
+   "description": "Takes the middle value without putting the data in order first.",
+   "source_or_target": "CTD7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For 7, 2, 9, 4, 5 says the median is 9.",
+   "intervention_or_followup": "Always write the values from smallest to largest first, then cross off one from each end."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-04",
+   "name": "CTD7-04",
+   "source_or_target": "CTD7-04",
+   "relation": "supports_recovery",
+   "description": "Line up learners by height and find the middle person; then repeat with an even number of learners.",
+   "evidence_or_trigger": "Orders the data before finding the middle and averages the two middle values when needed.",
+   "intervention_or_followup": "Line up learners by height and find the middle person; then repeat with an even number of learners."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-04",
+   "name": "CTD7-04",
+   "source_or_target": "CTD7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds the median for one odd and one even data set correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-05",
+   "name": "Thinks one unusual value affects the mean and median equally.",
+   "description": "Thinks one unusual value affects the mean and median equally.",
+   "source_or_target": "CTD7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says adding a mark of 5 to marks near 45 lowers the mean and median by the same amount.",
+   "intervention_or_followup": "Work out both before and after adding the outlier and compare how much each changed."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-05",
+   "name": "CTD7-05",
+   "source_or_target": "CTD7-05",
+   "relation": "supports_recovery",
+   "description": "Learner finds the mean and median of five pocket-money amounts, then replaces one with a very large amount and finds both again.",
+   "evidence_or_trigger": "Chooses the median when the data has an outlier and explains why.",
+   "intervention_or_followup": "Learner finds the mean and median of five pocket-money amounts, then replaces one with a very large amount and finds both again."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-05",
+   "name": "CTD7-05",
+   "source_or_target": "CTD7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner identifies outliers in two data sets and picks the better average for each with a reason."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTD7-06",
+   "name": "Thinks two data sets with the same mean are spread out the same way.",
+   "description": "Thinks two data sets with the same mean are spread out the same way.",
+   "source_or_target": "CTD7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says scores 48, 50, 52, 50 and 20, 80, 50, 50 are alike because both means are 50.",
+   "intervention_or_followup": "Put both data sets on dot plots on the same line and look at how far the dots stretch."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTD7-06",
+   "name": "CTD7-06",
+   "source_or_target": "CTD7-06",
+   "relation": "supports_recovery",
+   "description": "Learner compares two cricketers' scores on dot plots and decides who is steadier.",
+   "evidence_or_trigger": "Compares the spread as well as the mean when comparing groups.",
+   "intervention_or_followup": "Learner compares two cricketers' scores on dot plots and decides who is steadier."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTD7-06",
+   "name": "CTD7-06",
+   "source_or_target": "CTD7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner compares the spread of two data sets correctly and explains which is more consistent."
+  },
+  {
+   "record_type": "concept",
+   "id": "CTL7-01",
+   "name": "Perpendicular bisector with compass",
+   "description": "Construct the perpendicular bisector of a line segment with ruler and compass, and know that every point on it is the same distance from both ends.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTL7-02",
+   "name": "Bisecting an angle",
+   "description": "Construct the bisector of a given angle with a compass and check that the two halves are equal.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTL7-03",
+   "name": "Drawing a parallel line through a point",
+   "description": "Draw a line through a given point parallel to a given line, using two perpendiculars or by copying an angle.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTL7-04",
+   "name": "Constructing a regular hexagon",
+   "description": "Construct a regular hexagon in a circle by stepping off the radius around it, and know why each side equals the radius.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "concept",
+   "id": "CTL7-05",
+   "name": "Tilings with regular shapes",
+   "description": "Check whether shapes can tile a floor with no gaps or overlaps by seeing if the angles meeting at a point add up to 360°.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTL7-01__CTL7-02",
+   "name": "CTL7-01__CTL7-02",
+   "source_or_target": "CTL7-01 -> CTL7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTL7-01__CTL7-03",
+   "name": "CTL7-01__CTL7-03",
+   "source_or_target": "CTL7-01 -> CTL7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTL7-01__CTL7-04",
+   "name": "CTL7-01__CTL7-04",
+   "source_or_target": "CTL7-01 -> CTL7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "CTL7-04__CTL7-05",
+   "name": "CTL7-04__CTL7-05",
+   "source_or_target": "CTL7-04 -> CTL7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "CON-13__CTL7-01",
+   "name": "CON-13__CTL7-01",
+   "source_or_target": "CON-13 -> CTL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CON-14__CTL7-02",
+   "name": "CON-14__CTL7-02",
+   "source_or_target": "CON-14 -> CTL7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CON-02__CTL7-04",
+   "name": "CON-02__CTL7-04",
+   "source_or_target": "CON-02 -> CTL7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-15__CTL7-05",
+   "name": "LIN-15__CTL7-05",
+   "source_or_target": "LIN-15 -> CTL7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTL7-01",
+   "name": "Uses a compass opening of half the segment or less, or a different opening at each end.",
+   "description": "Uses a compass opening of half the segment or less, or a different opening at each end.",
+   "source_or_target": "CTL7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Draws arcs from A and B that do not cross.",
+   "intervention_or_followup": "Open the compass to more than half of AB and keep the same opening for both ends."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTL7-01",
+   "name": "CTL7-01",
+   "source_or_target": "CTL7-01",
+   "relation": "supports_recovery",
+   "description": "Learner constructs the bisector of a 6 cm segment, then measures the distance from three points on it to both ends.",
+   "evidence_or_trigger": "Uses the same opening of more than half the segment and checks equal distances.",
+   "intervention_or_followup": "Learner constructs the bisector of a 6 cm segment, then measures the distance from three points on it to both ends."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTL7-01",
+   "name": "CTL7-01",
+   "source_or_target": "CTL7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner constructs a perpendicular bisector accurately and explains why it works."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTL7-02",
+   "name": "Joins the two arc points on the arms and takes that line as the bisector.",
+   "description": "Joins the two arc points on the arms and takes that line as the bisector.",
+   "source_or_target": "CTL7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "After marking P and Q on the arms, draws PQ and stops.",
+   "intervention_or_followup": "From P and Q draw two more arcs with the same opening; the bisector goes from the vertex through where they cross."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTL7-02",
+   "name": "CTL7-02",
+   "source_or_target": "CTL7-02",
+   "relation": "supports_recovery",
+   "description": "Learner bisects a paper angle by folding, then by compass, and compares the two lines.",
+   "evidence_or_trigger": "Draws the extra arcs from P and Q and joins the vertex to their crossing point.",
+   "intervention_or_followup": "Learner bisects a paper angle by folding, then by compass, and compares the two lines."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTL7-02",
+   "name": "CTL7-02",
+   "source_or_target": "CTL7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner bisects two angles and checks with a protractor that the halves are equal."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTL7-03",
+   "name": "Thinks any line that does not meet the other line on the page is parallel.",
+   "description": "Thinks any line that does not meet the other line on the page is parallel.",
+   "source_or_target": "CTL7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Draws a line through P by eye that slowly gets closer to l.",
+   "intervention_or_followup": "Parallel lines stay the same distance apart: check the gap at two places or use equal angles."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTL7-03",
+   "name": "CTL7-03",
+   "source_or_target": "CTL7-03",
+   "relation": "supports_recovery",
+   "description": "Learner draws a parallel line using a set square twice, then checks the gap at both ends with a ruler.",
+   "evidence_or_trigger": "Uses perpendiculars or equal corresponding angles and checks the gap.",
+   "intervention_or_followup": "Learner draws a parallel line using a set square twice, then checks the gap at both ends with a ruler."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTL7-03",
+   "name": "CTL7-03",
+   "source_or_target": "CTL7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner draws a parallel line through a point by one method and explains why it is parallel."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTL7-04",
+   "name": "Uses the diameter as the side of the hexagon.",
+   "description": "Uses the diameter as the side of the hexagon.",
+   "source_or_target": "CTL7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "In a circle of radius 4 cm, says each side of the hexagon is 8 cm.",
+   "intervention_or_followup": "Join the centre to two neighbouring corners: all three sides of that triangle are the compass opening, the radius."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTL7-04",
+   "name": "CTL7-04",
+   "source_or_target": "CTL7-04",
+   "relation": "supports_recovery",
+   "description": "Learner draws a circle, steps the same compass opening around it six times and joins the points, then measures a side.",
+   "evidence_or_trigger": "States that the side of the hexagon equals the radius and checks by measuring.",
+   "intervention_or_followup": "Learner draws a circle, steps the same compass opening around it six times and joins the points, then measures a side."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTL7-04",
+   "name": "CTL7-04",
+   "source_or_target": "CTL7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner constructs a regular hexagon and finds its side and angles."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CTL7-05",
+   "name": "Thinks any regular polygon can cover a floor if enough are used.",
+   "description": "Thinks any regular polygon can cover a floor if enough are used.",
+   "source_or_target": "CTL7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says regular pentagons can tile a floor.",
+   "intervention_or_followup": "Add the corner angles meeting at one point: they must make exactly 360°."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CTL7-05",
+   "name": "CTL7-05",
+   "source_or_target": "CTL7-05",
+   "relation": "supports_recovery",
+   "description": "Give cut-out regular triangles, squares, pentagons and hexagons; the learner tries to fit them around a point and records the angle sums.",
+   "evidence_or_trigger": "Uses the 360° check to decide which tilings work.",
+   "intervention_or_followup": "Give cut-out regular triangles, squares, pentagons and hexagons; the learner tries to fit them around a point and records the angle sums."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CTL7-05",
+   "name": "CTL7-05",
+   "source_or_target": "CTL7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains which regular polygons tile alone and finds one mixed tiling."
+  },
+  {
+   "record_type": "concept",
+   "id": "FUN7-01",
+   "name": "Writing an equation from a story",
+   "description": "Use a letter for the unknown number and turn a word statement into an equation.",
+   "domain": "Algebra & Linear Equations"
+  },
+  {
+   "record_type": "concept",
+   "id": "FUN7-02",
+   "name": "Checking a solution by substituting",
+   "description": "Put a value in place of the letter to check whether it makes both sides of an equation equal.",
+   "domain": "Algebra & Linear Equations"
+  },
+  {
+   "record_type": "concept",
+   "id": "FUN7-03",
+   "name": "Solving one-step equations",
+   "description": "Solve equations like x + 7 = 15 or 4x = 36 by doing the same thing to both sides.",
+   "domain": "Algebra & Linear Equations"
+  },
+  {
+   "record_type": "concept",
+   "id": "FUN7-04",
+   "name": "Solving two-step equations",
+   "description": "Solve equations like 3x - 5 = 16 by undoing the steps in reverse order, and check the answer.",
+   "domain": "Algebra & Linear Equations"
+  },
+  {
+   "record_type": "concept",
+   "id": "FUN7-05",
+   "name": "Solving word problems with equations",
+   "description": "Form and solve an equation for a real problem (ages, money, lengths) and check the answer makes sense.",
+   "domain": "Algebra & Linear Equations"
+  },
+  {
+   "record_type": "edge",
+   "id": "FUN7-01__FUN7-02",
+   "name": "FUN7-01__FUN7-02",
+   "source_or_target": "FUN7-01 -> FUN7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FUN7-02__FUN7-03",
+   "name": "FUN7-02__FUN7-03",
+   "source_or_target": "FUN7-02 -> FUN7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "FUN7-03__FUN7-04",
+   "name": "FUN7-03__FUN7-04",
+   "source_or_target": "FUN7-03 -> FUN7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FUN7-01__FUN7-05",
+   "name": "FUN7-01__FUN7-05",
+   "source_or_target": "FUN7-01 -> FUN7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FUN7-04__FUN7-05",
+   "name": "FUN7-04__FUN7-05",
+   "source_or_target": "FUN7-04 -> FUN7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "INT-13__FUN7-03",
+   "name": "INT-13__FUN7-03",
+   "source_or_target": "INT-13 -> FUN7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "PER-03__FUN7-05",
+   "name": "PER-03__FUN7-05",
+   "source_or_target": "PER-03 -> FUN7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FUN7-01",
+   "name": "Writes the operations in the order the words appear, even when that is wrong.",
+   "description": "Writes the operations in the order the words appear, even when that is wrong.",
+   "source_or_target": "FUN7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes '3 less than twice a' as 3 - 2a.",
+   "intervention_or_followup": "Ask what is done to the unknown first and what comes next; write it step by step."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FUN7-01",
+   "name": "FUN7-01",
+   "source_or_target": "FUN7-01",
+   "relation": "supports_recovery",
+   "description": "Learner acts out 'think of a number' stories with a box for the unknown, then writes each step.",
+   "evidence_or_trigger": "Writes equations that match the story and checks by reading them back in words.",
+   "intervention_or_followup": "Learner acts out 'think of a number' stories with a box for the unknown, then writes each step."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FUN7-01",
+   "name": "FUN7-01",
+   "source_or_target": "FUN7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes correct equations for four word statements."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FUN7-02",
+   "name": "Reads 5p as 5 + p when substituting.",
+   "description": "Reads 5p as 5 + p when substituting.",
+   "source_or_target": "FUN7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "With p = 4, works out 5p + 3 as 5 + 4 + 3.",
+   "intervention_or_followup": "5p means 5 × p; write the multiplication sign when putting in the number."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FUN7-02",
+   "name": "FUN7-02",
+   "source_or_target": "FUN7-02",
+   "relation": "supports_recovery",
+   "description": "Learner substitutes values into a table: equation, value, left side, right side, equal or not.",
+   "evidence_or_trigger": "Shows the substitution step by step and says whether both sides match.",
+   "intervention_or_followup": "Learner substitutes values into a table: equation, value, left side, right side, equal or not."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FUN7-02",
+   "name": "FUN7-02",
+   "source_or_target": "FUN7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner checks three proposed solutions correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FUN7-03",
+   "name": "Does the same operation as in the equation instead of the opposite one.",
+   "description": "Does the same operation as in the equation instead of the opposite one.",
+   "source_or_target": "FUN7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For a - 12 = 30, subtracts 12 from 30 to get 18.",
+   "intervention_or_followup": "Use a balance: to undo 'take away 12', add 12 to both sides."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FUN7-03",
+   "name": "FUN7-03",
+   "source_or_target": "FUN7-03",
+   "relation": "supports_recovery",
+   "description": "Use a pan balance picture with a bag of unknown marbles; the learner removes or adds the same on both sides.",
+   "evidence_or_trigger": "Uses the inverse operation and checks the answer by substituting.",
+   "intervention_or_followup": "Use a pan balance picture with a bag of unknown marbles; the learner removes or adds the same on both sides."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FUN7-03",
+   "name": "FUN7-03",
+   "source_or_target": "FUN7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves four one-step equations, one with a negative answer."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FUN7-04",
+   "name": "Stops after one step and forgets to divide.",
+   "description": "Stops after one step and forgets to divide.",
+   "source_or_target": "FUN7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For 2x + 5 = 17, gives x = 12.",
+   "intervention_or_followup": "Undo the steps in reverse: first undo the + 5, then undo the × 2."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FUN7-04",
+   "name": "FUN7-04",
+   "source_or_target": "FUN7-04",
+   "relation": "supports_recovery",
+   "description": "Learner draws a 'function machine' (× 2 then + 5) and runs it backwards from 17.",
+   "evidence_or_trigger": "Undoes both steps in the right order and checks by substituting.",
+   "intervention_or_followup": "Learner draws a 'function machine' (× 2 then + 5) and runs it backwards from 17."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FUN7-04",
+   "name": "FUN7-04",
+   "source_or_target": "FUN7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves three two-step equations, one with brackets."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-FUN7-05",
+   "name": "Leaves out one part of the story when forming the equation.",
+   "description": "Leaves out one part of the story when forming the equation.",
+   "source_or_target": "FUN7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For a trip costing ₹250 per student plus ₹1500 for a bus, forgets the bus cost.",
+   "intervention_or_followup": "Underline every amount in the problem and make sure each one appears in the equation."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-FUN7-05",
+   "name": "FUN7-05",
+   "source_or_target": "FUN7-05",
+   "relation": "supports_recovery",
+   "description": "Learner writes 'Let ... be ...', forms the equation, solves it and writes a check sentence for two problems.",
+   "evidence_or_trigger": "Uses every given amount and checks the answer against the story.",
+   "intervention_or_followup": "Learner writes 'Let ... be ...', forms the equation, solves it and writes a check sentence for two problems."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-FUN7-05",
+   "name": "FUN7-05",
+   "source_or_target": "FUN7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves three word problems by forming equations and checks each answer."
+  }
+ ]
+}

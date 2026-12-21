@@ -1,0 +1,2061 @@
+{
+ "book": "NCERT Ganita Prakash, Class 7 Part 1 (2025)",
+ "chapters": [
+  {
+   "id": "CH01_LNA7",
+   "number": 1,
+   "name": "Large Numbers Around Us",
+   "prefix": "LNA7",
+   "domain": "Number System",
+   "pages": 24,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH02_AEX7",
+   "number": 2,
+   "name": "Arithmetic Expressions",
+   "prefix": "AEX7",
+   "domain": "Algebra",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH03_DEC7",
+   "number": 3,
+   "name": "A Peek Beyond the Point",
+   "prefix": "DEC7",
+   "domain": "Number System",
+   "pages": 26,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH04_LTR7",
+   "number": 4,
+   "name": "Expressions using Letter-Numbers",
+   "prefix": "LTR7",
+   "domain": "Algebra",
+   "pages": 24,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH05_PIL7",
+   "number": 5,
+   "name": "Parallel and Intersecting Lines",
+   "prefix": "PIL7",
+   "domain": "Geometry",
+   "pages": 26,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH06_NPL7",
+   "number": 6,
+   "name": "Number Play",
+   "prefix": "NPL7",
+   "domain": "Number System",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH07_TTL7",
+   "number": 7,
+   "name": "A Tale of Three Intersecting Lines",
+   "prefix": "TTL7",
+   "domain": "Geometry",
+   "pages": 26,
+   "class_level": 7,
+   "subject": "Mathematics"
+  },
+  {
+   "id": "CH08_WFR7",
+   "number": 8,
+   "name": "Working with Fractions",
+   "prefix": "WFR7",
+   "domain": "Number System",
+   "pages": 24,
+   "class_level": 7,
+   "subject": "Mathematics"
+  }
+ ],
+ "records": [
+  {
+   "record_type": "concept",
+   "id": "LNA7-01",
+   "name": "Reading and writing lakhs and crores",
+   "description": "Read and write large numbers in words and figures using lakhs and crores, with commas in the Indian way.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-01",
+   "name": "Puts commas every three digits when using lakhs and crores.",
+   "description": "Puts commas every three digits when using lakhs and crores: writes 25 lakh as 2,500,000 and reads it as 'two crore fifty lakh'.",
+   "source_or_target": "LNA7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 25 lakh as 2,500,000 and reads it as 'two crore fifty lakh'.",
+   "intervention_or_followup": "Mark the periods from the right: thousands (3 digits), then lakhs (2), then crores (2). Read each period aloud."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-01",
+   "name": "LNA7-01",
+   "source_or_target": "LNA7-01",
+   "relation": "supports_recovery",
+   "description": "Use a place value chart with columns for crores, lakhs and thousands; the learner writes five prices of houses, cars and phones into it.",
+   "evidence_or_trigger": "Writes 3,45,07,200 and reads it as three crore forty-five lakh seven thousand two hundred.",
+   "intervention_or_followup": "Use a place value chart with columns for crores, lakhs and thousands; the learner writes five prices of houses, cars and phones into it."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-01",
+   "name": "LNA7-01",
+   "source_or_target": "LNA7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads and writes four new numbers up to 99 crore in words and figures without help."
+  },
+  {
+   "record_type": "concept",
+   "id": "LNA7-02",
+   "name": "Place value up to crores",
+   "description": "Find the place and value of a digit in a large number and use that 1 lakh = 100 thousand and 1 crore = 100 lakh.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-02",
+   "name": "Mixes up the place of a digit with its value.",
+   "description": "Mixes up the place of a digit with its value: says the value of 6 in 4,68,000 is 6 instead of 60,000.",
+   "source_or_target": "LNA7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the value of 6 in 4,68,000 is 6 instead of 60,000.",
+   "intervention_or_followup": "Ask how many of that place the digit stands for, then multiply: 6 ten-thousands = 60,000."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-02",
+   "name": "LNA7-02",
+   "source_or_target": "LNA7-02",
+   "relation": "supports_recovery",
+   "description": "Build numbers with 'tens of tens': 10 thousands make a ten thousand, 10 ten-thousands make a lakh. The learner fills a 'how many of these make one of those' table.",
+   "evidence_or_trigger": "Says 1 crore = 100 lakh = 10,000 thousand and explains why.",
+   "intervention_or_followup": "Build numbers with 'tens of tens': 10 thousands make a ten thousand, 10 ten-thousands make a lakh. The learner fills a 'how many of these make one of those' table."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-02",
+   "name": "LNA7-02",
+   "source_or_target": "LNA7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gives the place value of digits in three new 8-digit numbers correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "LNA7-03",
+   "name": "Indian and international number names",
+   "description": "Change a number between the Indian system (lakh, crore) and the international system (million, billion).",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-03",
+   "name": "Thinks 1 million equals 1 lakh.",
+   "description": "Thinks 1 million equals 1 lakh: writes 5 million as 5 lakh.",
+   "source_or_target": "LNA7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 5 million as 5 lakh.",
+   "intervention_or_followup": "Write 1,000,000 and 10,00,000 side by side; count zeros to see 1 million = 10 lakh."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-03",
+   "name": "LNA7-03",
+   "source_or_target": "LNA7-03",
+   "relation": "supports_recovery",
+   "description": "Give a matching card set: 1 lakh, 10 lakh, 1 crore, 100 crore with 100 thousand, 1 million, 10 million, 1 billion.",
+   "evidence_or_trigger": "Matches 10 million to 1 crore and 1 billion to 100 crore.",
+   "intervention_or_followup": "Give a matching card set: 1 lakh, 10 lakh, 1 crore, 100 crore with 100 thousand, 1 million, 10 million, 1 billion."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-03",
+   "name": "LNA7-03",
+   "source_or_target": "LNA7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner converts three numbers each way between the two systems correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "LNA7-04",
+   "name": "Comparing and ordering large numbers",
+   "description": "Compare and order large numbers by counting digits and then looking at the highest place first.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-04",
+   "name": "Compares large numbers by their first digit only.",
+   "description": "Compares large numbers by their first digit only: says 9,85,000 is greater than 12,40,000 because 9 is more than 1.",
+   "source_or_target": "LNA7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 9,85,000 is greater than 12,40,000 because 9 is more than 1.",
+   "intervention_or_followup": "First count the digits: the number with more digits is bigger. Only if equal, compare place by place from the left."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-04",
+   "name": "LNA7-04",
+   "source_or_target": "LNA7-04",
+   "relation": "supports_recovery",
+   "description": "Give city population cards; the learner sorts them, saying the digit count and the first different place each time.",
+   "evidence_or_trigger": "Orders five large numbers and explains each step.",
+   "intervention_or_followup": "Give city population cards; the learner sorts them, saying the digit count and the first different place each time."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-04",
+   "name": "LNA7-04",
+   "source_or_target": "LNA7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders five new large numbers correctly and explains the rule."
+  },
+  {
+   "record_type": "concept",
+   "id": "LNA7-05",
+   "name": "Rounding and estimating large numbers",
+   "description": "Round large numbers to the nearest thousand, lakh or crore and use rounding to estimate sums and differences.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-05",
+   "name": "Rounds by cutting off digits instead of looking at the next digit.",
+   "description": "Rounds by cutting off digits instead of looking at the next digit: rounds 7,86,000 to the nearest lakh as 7,00,000.",
+   "source_or_target": "LNA7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Rounds 7,86,000 to the nearest lakh as 7,00,000.",
+   "intervention_or_followup": "Mark the two nearest lakhs on a number line and ask which one the number is closer to."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-05",
+   "name": "LNA7-05",
+   "source_or_target": "LNA7-05",
+   "relation": "supports_recovery",
+   "description": "Use a number line between two lakhs with the halfway point marked; the learner places numbers and rounds them.",
+   "evidence_or_trigger": "Rounds 4,52,000 up to 5,00,000 and 4,48,000 down to 4,00,000 with reasons.",
+   "intervention_or_followup": "Use a number line between two lakhs with the halfway point marked; the learner places numbers and rounds them."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-05",
+   "name": "LNA7-05",
+   "source_or_target": "LNA7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner rounds four new numbers and makes one sensible estimate without help."
+  },
+  {
+   "record_type": "concept",
+   "id": "LNA7-06",
+   "name": "Solving problems with large numbers",
+   "description": "Add, subtract, multiply and divide large numbers to answer real questions, and check if an answer is sensible.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LNA7-06",
+   "name": "Loses or adds zeros when multiplying by 10, 100 or 1000.",
+   "description": "Loses or adds zeros when multiplying by 10, 100 or 1000: says 45,000 x 100 = 4,50,000.",
+   "source_or_target": "LNA7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 45,000 x 100 = 4,50,000.",
+   "intervention_or_followup": "Count the zeros being added, then rewrite the answer with commas and read it aloud as lakhs or crores."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LNA7-06",
+   "name": "LNA7-06",
+   "source_or_target": "LNA7-06",
+   "relation": "supports_recovery",
+   "description": "Give a fair or cricket-stadium story with ticket counts; the learner computes totals and reads answers in lakhs.",
+   "evidence_or_trigger": "Solves a two-step problem and checks the answer by rounding.",
+   "intervention_or_followup": "Give a fair or cricket-stadium story with ticket counts; the learner computes totals and reads answers in lakhs."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LNA7-06",
+   "name": "LNA7-06",
+   "source_or_target": "LNA7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves two new two-step large-number problems correctly."
+  },
+  {
+   "record_type": "edge",
+   "id": "NUM-01__LNA7-01",
+   "name": "NUM-01__LNA7-01",
+   "source_or_target": "NUM-01 -> LNA7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-01__LNA7-02",
+   "name": "LNA7-01__LNA7-02",
+   "source_or_target": "LNA7-01 -> LNA7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-02__LNA7-03",
+   "name": "LNA7-02__LNA7-03",
+   "source_or_target": "LNA7-02 -> LNA7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-02__LNA7-04",
+   "name": "LNA7-02__LNA7-04",
+   "source_or_target": "LNA7-02 -> LNA7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-04__LNA7-05",
+   "name": "LNA7-04__LNA7-05",
+   "source_or_target": "LNA7-04 -> LNA7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUM-11__LNA7-05",
+   "name": "NUM-11__LNA7-05",
+   "source_or_target": "NUM-11 -> LNA7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-05__LNA7-06",
+   "name": "LNA7-05__LNA7-06",
+   "source_or_target": "LNA7-05 -> LNA7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LNA7-02__LNA7-06",
+   "name": "LNA7-02__LNA7-06",
+   "source_or_target": "LNA7-02 -> LNA7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUM-02__LNA7-02",
+   "name": "NUM-02__LNA7-02",
+   "source_or_target": "NUM-02 -> LNA7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-01",
+   "name": "Writing and finding the value of expressions",
+   "description": "Write a number fact as an arithmetic expression and find its value; see that different expressions can have the same value.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-01",
+   "name": "Thinks an expression must be worked strictly from left to right.",
+   "description": "Thinks an expression must be worked strictly from left to right: finds 4 + 5 x 2 as 18.",
+   "source_or_target": "AEX7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Finds 4 + 5 x 2 as 18.",
+   "intervention_or_followup": "Ask what the story means: 4 apples plus 5 bags of 2. Work out the product first."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-01",
+   "name": "AEX7-01",
+   "source_or_target": "AEX7-01",
+   "relation": "supports_recovery",
+   "description": "Give a value like 20 and ask for five different expressions that equal it; compare them with a partner.",
+   "evidence_or_trigger": "Writes three expressions with the same value and checks each.",
+   "intervention_or_followup": "Give a value like 20 and ask for five different expressions that equal it; compare them with a partner."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-01",
+   "name": "AEX7-01",
+   "source_or_target": "AEX7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes and evaluates four new expressions correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-02",
+   "name": "Terms of an expression",
+   "description": "Split an expression into its terms and see subtraction as adding a negative term, e.g. 30 - 5 + 2 = 30 + (-5) + 2.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-02",
+   "name": "Forgets that a minus sign belongs to the term after it.",
+   "description": "Forgets that a minus sign belongs to the term after it: lists the terms of 50 - 8 + 3 as 50, 8 and 3 and then adds them all.",
+   "source_or_target": "AEX7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Lists the terms of 50 - 8 + 3 as 50, 8 and 3 and then adds them all.",
+   "intervention_or_followup": "Circle each term together with the sign in front of it before working anything out."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-02",
+   "name": "AEX7-02",
+   "source_or_target": "AEX7-02",
+   "relation": "supports_recovery",
+   "description": "Give expressions on cards; the learner cuts them into terms with signs and adds the terms back.",
+   "evidence_or_trigger": "Writes 50 - 8 + 3 as 50 + (-8) + 3 and gets 45.",
+   "intervention_or_followup": "Give expressions on cards; the learner cuts them into terms with signs and adds the terms back."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-02",
+   "name": "AEX7-02",
+   "source_or_target": "AEX7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the terms of three new expressions with correct signs."
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-03",
+   "name": "Swapping and grouping terms",
+   "description": "Change the order of terms or group them to make adding easier, keeping each term's sign.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-03",
+   "name": "Moves a number but leaves its minus sign behind.",
+   "description": "Moves a number but leaves its minus sign behind: rewrites 40 - 7 + 3 as 40 - 3 + 7.",
+   "source_or_target": "AEX7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Rewrites 40 - 7 + 3 as 40 - 3 + 7.",
+   "intervention_or_followup": "Remind that each term travels with its own sign: -7 moves as -7."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-03",
+   "name": "AEX7-03",
+   "source_or_target": "AEX7-03",
+   "relation": "supports_recovery",
+   "description": "Use term cards with signs; the learner rearranges them to make tens and finds the value quickly.",
+   "evidence_or_trigger": "Rewrites 37 + 49 + 3 as 37 + 3 + 49 and adds mentally.",
+   "intervention_or_followup": "Use term cards with signs; the learner rearranges them to make tens and finds the value quickly."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-03",
+   "name": "AEX7-03",
+   "source_or_target": "AEX7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner simplifies three sums by swapping or grouping terms correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-04",
+   "name": "Brackets and removing them",
+   "description": "Work out expressions with brackets and remove brackets correctly, including a minus sign in front: -(a + b) = -a - b.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-04",
+   "name": "Changes only the first sign when removing a bracket after a minus.",
+   "description": "Changes only the first sign when removing a bracket after a minus: writes 50 - (10 + 5) as 50 - 10 + 5.",
+   "source_or_target": "AEX7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 50 - (10 + 5) as 50 - 10 + 5.",
+   "intervention_or_followup": "Read -(10 + 5) as 'take away 10 and also take away 5'. Use a money story: spend ₹10 and ₹5."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-04",
+   "name": "AEX7-04",
+   "source_or_target": "AEX7-04",
+   "relation": "supports_recovery",
+   "description": "Money story cards: Meena has ₹100 and buys a pen and a book. Compare 100 - (20 + 15) and 100 - 20 - 15.",
+   "evidence_or_trigger": "Shows that 50 - (10 + 5) = 50 - 10 - 5 = 35.",
+   "intervention_or_followup": "Money story cards: Meena has ₹100 and buys a pen and a book. Compare 100 - (20 + 15) and 100 - 20 - 15."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-04",
+   "name": "AEX7-04",
+   "source_or_target": "AEX7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner removes brackets in three new expressions correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-05",
+   "name": "Products in terms and the distributive property",
+   "description": "Work out terms that are products before adding, and use a x (b + c) = a x b + a x c to calculate.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-05",
+   "name": "Multiplies only the first number in the bracket.",
+   "description": "Multiplies only the first number in the bracket: writes 6 x (10 + 3) as 6 x 10 + 3.",
+   "source_or_target": "AEX7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 6 x (10 + 3) as 6 x 10 + 3.",
+   "intervention_or_followup": "Draw 6 rows of 13 dots split into 10 and 3; count both parts."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-05",
+   "name": "AEX7-05",
+   "source_or_target": "AEX7-05",
+   "relation": "supports_recovery",
+   "description": "Use a rectangle area model: 6 by 13 split into 6 by 10 and 6 by 3.",
+   "evidence_or_trigger": "Finds 7 x 102 as 7 x 100 + 7 x 2 = 714.",
+   "intervention_or_followup": "Use a rectangle area model: 6 by 13 split into 6 by 10 and 6 by 3."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-05",
+   "name": "AEX7-05",
+   "source_or_target": "AEX7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner uses the distributive property in three new calculations correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "AEX7-06",
+   "name": "Expressions for word problems",
+   "description": "Write one expression for a word problem with several steps, then find its value.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AEX7-06",
+   "name": "Writes the numbers in the order they appear, without brackets.",
+   "description": "Writes the numbers in the order they appear, without brackets: for 'buys 3 pens at ₹12 and pays with ₹50' writes 50 - 3 + 12.",
+   "source_or_target": "AEX7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For 'buys 3 pens at ₹12 and pays with ₹50' writes 50 - 3 + 12.",
+   "intervention_or_followup": "Ask what is found first (cost of pens = 3 x 12), then what happens to it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AEX7-06",
+   "name": "AEX7-06",
+   "source_or_target": "AEX7-06",
+   "relation": "supports_recovery",
+   "description": "Give story cards and expression cards; the learner matches each story to its expression and explains the order.",
+   "evidence_or_trigger": "Writes 50 - 3 x 12 = 14 for the pen story.",
+   "intervention_or_followup": "Give story cards and expression cards; the learner matches each story to its expression and explains the order."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AEX7-06",
+   "name": "AEX7-06",
+   "source_or_target": "AEX7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes and evaluates expressions for two new multi-step stories."
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-01__AEX7-02",
+   "name": "AEX7-01__AEX7-02",
+   "source_or_target": "AEX7-01 -> AEX7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "INT-13__AEX7-02",
+   "name": "INT-13__AEX7-02",
+   "source_or_target": "INT-13 -> AEX7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-02__AEX7-03",
+   "name": "AEX7-02__AEX7-03",
+   "source_or_target": "AEX7-02 -> AEX7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-03__AEX7-04",
+   "name": "AEX7-03__AEX7-04",
+   "source_or_target": "AEX7-03 -> AEX7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-01__AEX7-05",
+   "name": "AEX7-01__AEX7-05",
+   "source_or_target": "AEX7-01 -> AEX7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-04__AEX7-05",
+   "name": "AEX7-04__AEX7-05",
+   "source_or_target": "AEX7-04 -> AEX7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-04__AEX7-06",
+   "name": "AEX7-04__AEX7-06",
+   "source_or_target": "AEX7-04 -> AEX7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-05__AEX7-06",
+   "name": "AEX7-05__AEX7-06",
+   "source_or_target": "AEX7-05 -> AEX7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUM-08__AEX7-03",
+   "name": "NUM-08__AEX7-03",
+   "source_or_target": "NUM-08 -> AEX7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "DEC7-01",
+   "name": "Tenths and hundredths",
+   "description": "See a tenth and a hundredth as parts of one unit and write them as fractions and decimals.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DEC7-01",
+   "name": "Thinks 0.3 means 1/3.",
+   "description": "Thinks 0.3 means 1/3: writes 1/3 as 0.3 or 3/10 as 0.03.",
+   "source_or_target": "DEC7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 1/3 as 0.3 or 3/10 as 0.03.",
+   "intervention_or_followup": "Cut a strip into 10 equal parts and shade 3. Say 'three tenths' and write 0.3."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DEC7-01",
+   "name": "DEC7-01",
+   "source_or_target": "DEC7-01",
+   "relation": "supports_recovery",
+   "description": "Use a 1 cm ruler with mm marks: 1 mm is a tenth of a cm. The learner measures objects and writes lengths like 4.7 cm.",
+   "evidence_or_trigger": "Writes 7 tenths as 0.7 and 7 hundredths as 0.07.",
+   "intervention_or_followup": "Use a 1 cm ruler with mm marks: 1 mm is a tenth of a cm. The learner measures objects and writes lengths like 4.7 cm."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DEC7-01",
+   "name": "DEC7-01",
+   "source_or_target": "DEC7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes four new tenths and hundredths as decimals correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "DEC7-02",
+   "name": "Decimal place value",
+   "description": "Find the value of each digit in a decimal and write decimals in expanded form.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DEC7-02",
+   "name": "Reads digits after the point like a whole number.",
+   "description": "Reads digits after the point like a whole number: says 0.25 has 'twenty-five' and thinks 0.25 is greater than 0.3.",
+   "source_or_target": "DEC7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 0.25 has 'twenty-five' and thinks 0.25 is greater than 0.3.",
+   "intervention_or_followup": "Put the number in a chart: ones . tenths hundredths. Read 0.25 as 2 tenths and 5 hundredths."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DEC7-02",
+   "name": "DEC7-02",
+   "source_or_target": "DEC7-02",
+   "relation": "supports_recovery",
+   "description": "Place value chart with ones, tenths, hundredths, thousandths; the learner writes 3.407 in expanded form.",
+   "evidence_or_trigger": "Writes 3.407 = 3 + 4/10 + 0/100 + 7/1000.",
+   "intervention_or_followup": "Place value chart with ones, tenths, hundredths, thousandths; the learner writes 3.407 in expanded form."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DEC7-02",
+   "name": "DEC7-02",
+   "source_or_target": "DEC7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gives place values of digits in three new decimals correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "DEC7-03",
+   "name": "Comparing decimals and the number line",
+   "description": "Place decimals on a number line and compare or order them by place value.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DEC7-03",
+   "name": "Thinks a longer decimal is always bigger.",
+   "description": "Thinks a longer decimal is always bigger: says 2.45 is greater than 2.5.",
+   "source_or_target": "DEC7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 2.45 is greater than 2.5.",
+   "intervention_or_followup": "Add a zero to make equal places: 2.50 and 2.45. Now compare hundredths."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DEC7-03",
+   "name": "DEC7-03",
+   "source_or_target": "DEC7-03",
+   "relation": "supports_recovery",
+   "description": "Draw a number line from 2 to 3 with tenths marked; the learner places 2.5, 2.45, 2.05 and orders them.",
+   "evidence_or_trigger": "Orders 2.05, 2.45, 2.5 correctly and explains.",
+   "intervention_or_followup": "Draw a number line from 2 to 3 with tenths marked; the learner places 2.5, 2.45, 2.05 and orders them."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DEC7-03",
+   "name": "DEC7-03",
+   "source_or_target": "DEC7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders four new decimals correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "DEC7-04",
+   "name": "Adding and subtracting decimals",
+   "description": "Add and subtract decimals by lining up the decimal points.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DEC7-04",
+   "name": "Lines up digits from the right instead of lining up the points.",
+   "description": "Lines up digits from the right instead of lining up the points: adds 3.5 + 1.25 to get 1.60.",
+   "source_or_target": "DEC7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Adds 3.5 + 1.25 to get 1.60.",
+   "intervention_or_followup": "Write the sums in columns with the points in one line; fill empty places with zeros."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DEC7-04",
+   "name": "DEC7-04",
+   "source_or_target": "DEC7-04",
+   "relation": "supports_recovery",
+   "description": "Shopping bill with ₹ and paise: the learner adds and finds change, writing each amount with two decimal places.",
+   "evidence_or_trigger": "Finds 3.5 + 1.25 = 4.75 and 10 - 3.65 = 6.35.",
+   "intervention_or_followup": "Shopping bill with ₹ and paise: the learner adds and finds change, writing each amount with two decimal places."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DEC7-04",
+   "name": "DEC7-04",
+   "source_or_target": "DEC7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner does four new decimal sums and differences correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "DEC7-05",
+   "name": "Decimals in measurement units",
+   "description": "Change between units such as cm and mm, m and cm, kg and g, ₹ and paise using decimals.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DEC7-05",
+   "name": "Uses 100 for every unit change.",
+   "description": "Uses 100 for every unit change: writes 2 kg 50 g as 2.50 kg.",
+   "source_or_target": "DEC7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 2 kg 50 g as 2.50 kg.",
+   "intervention_or_followup": "Ask how many small units make one big unit (1000 g = 1 kg), so 50 g = 50/1000 = 0.050 kg."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DEC7-05",
+   "name": "DEC7-05",
+   "source_or_target": "DEC7-05",
+   "relation": "supports_recovery",
+   "description": "Give a conversion table for length, weight and money; the learner writes school-bag, height and price measures in both units.",
+   "evidence_or_trigger": "Writes 2 kg 50 g = 2.05 kg and 1 m 5 cm = 1.05 m.",
+   "intervention_or_followup": "Give a conversion table for length, weight and money; the learner writes school-bag, height and price measures in both units."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DEC7-05",
+   "name": "DEC7-05",
+   "source_or_target": "DEC7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner converts four new measures correctly."
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-02__DEC7-01",
+   "name": "FRC-02__DEC7-01",
+   "source_or_target": "FRC-02 -> DEC7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DEC7-01__DEC7-02",
+   "name": "DEC7-01__DEC7-02",
+   "source_or_target": "DEC7-01 -> DEC7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DEC7-02__DEC7-03",
+   "name": "DEC7-02__DEC7-03",
+   "source_or_target": "DEC7-02 -> DEC7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-08__DEC7-03",
+   "name": "FRC-08__DEC7-03",
+   "source_or_target": "FRC-08 -> DEC7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "DEC7-02__DEC7-04",
+   "name": "DEC7-02__DEC7-04",
+   "source_or_target": "DEC7-02 -> DEC7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DEC7-02__DEC7-05",
+   "name": "DEC7-02__DEC7-05",
+   "source_or_target": "DEC7-02 -> DEC7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DEC7-04__DEC7-05",
+   "name": "DEC7-04__DEC7-05",
+   "source_or_target": "DEC7-04 -> DEC7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "LTR7-01",
+   "name": "Letters for numbers",
+   "description": "Use a letter to stand for a number that can change or is not yet known, and read simple expressions in words.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LTR7-01",
+   "name": "Thinks a letter stands for an object, not a number.",
+   "description": "Thinks a letter stands for an object, not a number: reads 5a as '5 apples' instead of '5 times a number a'.",
+   "source_or_target": "LTR7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Reads 5a as '5 apples' instead of '5 times a number a'.",
+   "intervention_or_followup": "Ask: if a is 3, what is 5a? If a is 10? The letter is a number that can change."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LTR7-01",
+   "name": "LTR7-01",
+   "source_or_target": "LTR7-01",
+   "relation": "supports_recovery",
+   "description": "Age puzzles: Kabir is 3 years older than Meena. If Meena is m years old, the learner writes Kabir's age for several m.",
+   "evidence_or_trigger": "Writes m + 3 and explains what m stands for.",
+   "intervention_or_followup": "Age puzzles: Kabir is 3 years older than Meena. If Meena is m years old, the learner writes Kabir's age for several m."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LTR7-01",
+   "name": "LTR7-01",
+   "source_or_target": "LTR7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains the meaning of three new letter expressions in words."
+  },
+  {
+   "record_type": "concept",
+   "id": "LTR7-02",
+   "name": "Writing expressions and formulas",
+   "description": "Write an expression or formula with letters for a situation, like the perimeter of a square or the cost of items.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LTR7-02",
+   "name": "Writes the operation the wrong way round.",
+   "description": "Writes the operation the wrong way round: writes '4 less than n' as 4 - n.",
+   "source_or_target": "LTR7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes '4 less than n' as 4 - n.",
+   "intervention_or_followup": "Try a number: if n = 10, '4 less than 10' is 6, which is 10 - 4. So write n - 4."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LTR7-02",
+   "name": "LTR7-02",
+   "source_or_target": "LTR7-02",
+   "relation": "supports_recovery",
+   "description": "Phrase cards (5 more than, 3 times, 2 less than) with matching expression cards; the learner tests each with a number.",
+   "evidence_or_trigger": "Writes the perimeter of a square of side s as 4s.",
+   "intervention_or_followup": "Phrase cards (5 more than, 3 times, 2 less than) with matching expression cards; the learner tests each with a number."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LTR7-02",
+   "name": "LTR7-02",
+   "source_or_target": "LTR7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes expressions for four new situations correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "LTR7-03",
+   "name": "Finding the value of an expression",
+   "description": "Put a number in place of the letter and find the value of the expression.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LTR7-03",
+   "name": "Joins the number to the letter's coefficient as digits.",
+   "description": "Joins the number to the letter's coefficient as digits: for 3a with a = 4, writes 34.",
+   "source_or_target": "LTR7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For 3a with a = 4, writes 34.",
+   "intervention_or_followup": "Rewrite 3a as 3 x a first, then put the number in."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LTR7-03",
+   "name": "LTR7-03",
+   "source_or_target": "LTR7-03",
+   "relation": "supports_recovery",
+   "description": "Make a table: values of n in one row, values of 2n + 1 in the next; the learner fills it.",
+   "evidence_or_trigger": "Finds 3a + 2 = 14 when a = 4.",
+   "intervention_or_followup": "Make a table: values of n in one row, values of 2n + 1 in the next; the learner fills it."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LTR7-03",
+   "name": "LTR7-03",
+   "source_or_target": "LTR7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner evaluates four new expressions correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "LTR7-04",
+   "name": "Combining like terms",
+   "description": "Add and subtract like terms to make an expression simpler, and keep unlike terms apart.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LTR7-04",
+   "name": "Adds unlike terms together.",
+   "description": "Adds unlike terms together: simplifies 3x + 2y as 5xy or 5x.",
+   "source_or_target": "LTR7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Simplifies 3x + 2y as 5xy or 5x.",
+   "intervention_or_followup": "Use a fruit model: 3 mangoes + 2 bananas cannot become 5 mangoes. Only same-letter terms combine."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LTR7-04",
+   "name": "LTR7-04",
+   "source_or_target": "LTR7-04",
+   "relation": "supports_recovery",
+   "description": "Sort term cards into groups of like terms; the learner adds each group and writes the simpler expression.",
+   "evidence_or_trigger": "Simplifies 5p + 3q - 2p to 3p + 3q.",
+   "intervention_or_followup": "Sort term cards into groups of like terms; the learner adds each group and writes the simpler expression."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LTR7-04",
+   "name": "LTR7-04",
+   "source_or_target": "LTR7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner simplifies three new expressions correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "LTR7-05",
+   "name": "Patterns and general rules",
+   "description": "Find a rule with a letter for a growing pattern, like matchstick shapes, and use it to find any step.",
+   "domain": "Algebra"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LTR7-05",
+   "name": "Uses only the step-to-step increase and forgets the starting amount.",
+   "description": "Uses only the step-to-step increase and forgets the starting amount: for a pattern 4, 7, 10, ... writes the rule as 3n.",
+   "source_or_target": "LTR7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For a pattern 4, 7, 10, ... writes the rule as 3n.",
+   "intervention_or_followup": "Check the rule at step 1 and step 2. 3n gives 3 and 6, not 4 and 7, so add 1: 3n + 1."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LTR7-05",
+   "name": "LTR7-05",
+   "source_or_target": "LTR7-05",
+   "relation": "supports_recovery",
+   "description": "Build matchstick squares in a row; the learner counts sticks for 1, 2, 3, 4 squares and writes the rule.",
+   "evidence_or_trigger": "Writes 3n + 1 for a row of n squares and checks it for n = 5.",
+   "intervention_or_followup": "Build matchstick squares in a row; the learner counts sticks for 1, 2, 3, 4 squares and writes the rule."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LTR7-05",
+   "name": "LTR7-05",
+   "source_or_target": "LTR7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds and checks rules for two new patterns."
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-01__LTR7-02",
+   "name": "LTR7-01__LTR7-02",
+   "source_or_target": "LTR7-01 -> LTR7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PER-04__LTR7-02",
+   "name": "PER-04__LTR7-02",
+   "source_or_target": "PER-04 -> LTR7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-01__LTR7-03",
+   "name": "LTR7-01__LTR7-03",
+   "source_or_target": "LTR7-01 -> LTR7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-05__LTR7-03",
+   "name": "AEX7-05__LTR7-03",
+   "source_or_target": "AEX7-05 -> LTR7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-03__LTR7-04",
+   "name": "LTR7-03__LTR7-04",
+   "source_or_target": "LTR7-03 -> LTR7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AEX7-02__LTR7-04",
+   "name": "AEX7-02__LTR7-04",
+   "source_or_target": "AEX7-02 -> LTR7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-02__LTR7-05",
+   "name": "LTR7-02__LTR7-05",
+   "source_or_target": "LTR7-02 -> LTR7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-03__LTR7-05",
+   "name": "LTR7-03__LTR7-05",
+   "source_or_target": "LTR7-03 -> LTR7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PAT-02__LTR7-05",
+   "name": "PAT-02__LTR7-05",
+   "source_or_target": "PAT-02 -> LTR7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "PIL7-01",
+   "name": "Angles at intersecting lines",
+   "description": "Find angles made by two intersecting lines using linear pairs (add to 180°) and vertically opposite angles (equal).",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-PIL7-01",
+   "name": "Thinks the angles next to each other are equal.",
+   "description": "Thinks the angles next to each other are equal: when one angle is 70°, says the angle beside it on the line is also 70°.",
+   "source_or_target": "PIL7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "When one angle is 70°, says the angle beside it on the line is also 70°.",
+   "intervention_or_followup": "Point out that neighbouring angles together form a straight line, so they add to 180°."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-PIL7-01",
+   "name": "PIL7-01",
+   "source_or_target": "PIL7-01",
+   "relation": "supports_recovery",
+   "description": "Fold paper twice to make crossing lines; the learner measures all four angles and finds which pairs are equal and which add to 180°.",
+   "evidence_or_trigger": "Finds all four angles when one is given.",
+   "intervention_or_followup": "Fold paper twice to make crossing lines; the learner measures all four angles and finds which pairs are equal and which add to 180°."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-PIL7-01",
+   "name": "PIL7-01",
+   "source_or_target": "PIL7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds all angles at two new crossings without help."
+  },
+  {
+   "record_type": "concept",
+   "id": "PIL7-02",
+   "name": "Parallel lines",
+   "description": "Recognise parallel lines as lines in a plane that never meet and stay the same distance apart, and spot them around us.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-PIL7-02",
+   "name": "Thinks lines are parallel only if they are the same length or look horizontal.",
+   "description": "Thinks lines are parallel only if they are the same length or look horizontal: says the two long edges of a ruler held slanting are not parallel.",
+   "source_or_target": "PIL7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the two long edges of a ruler held slanting are not parallel.",
+   "intervention_or_followup": "Measure the gap between the lines at two places; if the gap is the same, they are parallel."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-PIL7-02",
+   "name": "PIL7-02",
+   "source_or_target": "PIL7-02",
+   "relation": "supports_recovery",
+   "description": "Look for parallel lines in a classroom (window bars, notebook lines, rail tracks); the learner checks the gap at two places.",
+   "evidence_or_trigger": "Explains why railway tracks are parallel using equal distance.",
+   "intervention_or_followup": "Look for parallel lines in a classroom (window bars, notebook lines, rail tracks); the learner checks the gap at two places."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-PIL7-02",
+   "name": "PIL7-02",
+   "source_or_target": "PIL7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly picks parallel lines from four described cases and explains."
+  },
+  {
+   "record_type": "concept",
+   "id": "PIL7-03",
+   "name": "Transversals and corresponding angles",
+   "description": "Name the eight angles made when a transversal cuts two lines, and use that corresponding angles are equal when the lines are parallel.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-PIL7-03",
+   "name": "Thinks corresponding angles are equal even when the lines are not parallel.",
+   "description": "Thinks corresponding angles are equal even when the lines are not parallel: says corresponding angles are equal for any two lines cut by a transversal.",
+   "source_or_target": "PIL7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says corresponding angles are equal for any two lines cut by a transversal.",
+   "intervention_or_followup": "Draw two lines that meet and a transversal; measure the corresponding angles to see they differ."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-PIL7-03",
+   "name": "PIL7-03",
+   "source_or_target": "PIL7-03",
+   "relation": "supports_recovery",
+   "description": "Slide a set square along a ruler to draw parallel lines; the learner marks the matching corner angle at each line.",
+   "evidence_or_trigger": "Names corresponding angle pairs and finds a missing angle on parallel lines.",
+   "intervention_or_followup": "Slide a set square along a ruler to draw parallel lines; the learner marks the matching corner angle at each line."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-PIL7-03",
+   "name": "PIL7-03",
+   "source_or_target": "PIL7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds missing corresponding angles in three new situations."
+  },
+  {
+   "record_type": "concept",
+   "id": "PIL7-04",
+   "name": "Alternate and same-side interior angles",
+   "description": "Use that alternate angles are equal and interior angles on the same side add to 180° when lines are parallel.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-PIL7-04",
+   "name": "Thinks same-side interior angles are equal.",
+   "description": "Thinks same-side interior angles are equal: with parallel lines and one interior angle 65°, says the other same-side interior angle is 65°.",
+   "source_or_target": "PIL7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "With parallel lines and one interior angle 65°, says the other same-side interior angle is 65°.",
+   "intervention_or_followup": "Use the linear pair: the angle next to the corresponding angle makes 180°, so same-side interior angles add to 180°."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-PIL7-04",
+   "name": "PIL7-04",
+   "source_or_target": "PIL7-04",
+   "relation": "supports_recovery",
+   "description": "Z and C shape hunt: the learner traces Z shapes (alternate) and C shapes (same-side interior) on drawings of parallel lines.",
+   "evidence_or_trigger": "Finds alternate and same-side interior angles correctly with reasons.",
+   "intervention_or_followup": "Z and C shape hunt: the learner traces Z shapes (alternate) and C shapes (same-side interior) on drawings of parallel lines."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-PIL7-04",
+   "name": "PIL7-04",
+   "source_or_target": "PIL7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds two missing angles of each type correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "PIL7-05",
+   "name": "Using angles to find parallel lines and unknown angles",
+   "description": "Decide if two lines are parallel from angle facts, and find unknown angles in step-by-step problems.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-PIL7-05",
+   "name": "Uses an angle pair rule without checking which pair it is.",
+   "description": "Uses an angle pair rule without checking which pair it is: finds an unknown angle by making it equal when it should add to 180°.",
+   "source_or_target": "PIL7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Finds an unknown angle by making it equal when it should add to 180°.",
+   "intervention_or_followup": "Name the pair first (vertically opposite, corresponding, alternate, same-side), then use its rule."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-PIL7-05",
+   "name": "PIL7-05",
+   "source_or_target": "PIL7-05",
+   "relation": "supports_recovery",
+   "description": "Give angle chains; the learner writes the name of the pair at every step before calculating.",
+   "evidence_or_trigger": "Decides that lines with corresponding angles 72° and 72° are parallel and explains.",
+   "intervention_or_followup": "Give angle chains; the learner writes the name of the pair at every step before calculating."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-PIL7-05",
+   "name": "PIL7-05",
+   "source_or_target": "PIL7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves two new multi-step angle problems with reasons."
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-06__PIL7-01",
+   "name": "LIN-06__PIL7-01",
+   "source_or_target": "LIN-06 -> PIL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-14__PIL7-01",
+   "name": "LIN-14__PIL7-01",
+   "source_or_target": "LIN-14 -> PIL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-07__PIL7-02",
+   "name": "LIN-07__PIL7-02",
+   "source_or_target": "LIN-07 -> PIL7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PIL7-01__PIL7-03",
+   "name": "PIL7-01__PIL7-03",
+   "source_or_target": "PIL7-01 -> PIL7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PIL7-02__PIL7-03",
+   "name": "PIL7-02__PIL7-03",
+   "source_or_target": "PIL7-02 -> PIL7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PIL7-03__PIL7-04",
+   "name": "PIL7-03__PIL7-04",
+   "source_or_target": "PIL7-03 -> PIL7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PIL7-04__PIL7-05",
+   "name": "PIL7-04__PIL7-05",
+   "source_or_target": "PIL7-04 -> PIL7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "concept",
+   "id": "NPL7-01",
+   "name": "Odd and even sums",
+   "description": "Decide if a sum or difference is odd or even without working it out, by counting odd numbers.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NPL7-01",
+   "name": "Thinks adding two odd numbers gives an odd number.",
+   "description": "Thinks adding two odd numbers gives an odd number: says 7 + 9 is odd.",
+   "source_or_target": "NPL7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 7 + 9 is odd.",
+   "intervention_or_followup": "Pair up dots: each odd number has one dot left over; two left-over dots make a pair."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NPL7-01",
+   "name": "NPL7-01",
+   "source_or_target": "NPL7-01",
+   "relation": "supports_recovery",
+   "description": "Dot-pairing cards: the learner draws odd and even numbers as pairs of dots and joins them.",
+   "evidence_or_trigger": "Says the sum of three odd numbers is odd and shows why.",
+   "intervention_or_followup": "Dot-pairing cards: the learner draws odd and even numbers as pairs of dots and joins them."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NPL7-01",
+   "name": "NPL7-01",
+   "source_or_target": "NPL7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the parity of four new sums with reasons."
+  },
+  {
+   "record_type": "concept",
+   "id": "NPL7-02",
+   "name": "Parity of products and expressions",
+   "description": "Decide if a product is odd or even, and use 2n for even numbers and 2n + 1 for odd numbers.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NPL7-02",
+   "name": "Thinks a product is even only if both numbers are even.",
+   "description": "Thinks a product is even only if both numbers are even: says 6 x 7 is odd.",
+   "source_or_target": "NPL7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 6 x 7 is odd.",
+   "intervention_or_followup": "Write 6 x 7 as 7 groups of 6: groups of an even number are always even."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NPL7-02",
+   "name": "NPL7-02",
+   "source_or_target": "NPL7-02",
+   "relation": "supports_recovery",
+   "description": "Odd/even multiplication grid: the learner shades even products and finds the pattern.",
+   "evidence_or_trigger": "Explains that 2n + 1 is always odd for any whole number n.",
+   "intervention_or_followup": "Odd/even multiplication grid: the learner shades even products and finds the pattern."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NPL7-02",
+   "name": "NPL7-02",
+   "source_or_target": "NPL7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the parity of four new products and expressions."
+  },
+  {
+   "record_type": "concept",
+   "id": "NPL7-03",
+   "name": "Magic squares and grid puzzles",
+   "description": "Complete 3 by 3 magic squares and use facts like the magic sum being three times the middle number.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NPL7-03",
+   "name": "Makes rows add up but forgets columns and diagonals.",
+   "description": "Makes rows add up but forgets columns and diagonals: fills a magic square where rows give 15 but a diagonal gives 13.",
+   "source_or_target": "NPL7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Fills a magic square where rows give 15 but a diagonal gives 13.",
+   "intervention_or_followup": "After filling, check every row, every column and both diagonals."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NPL7-03",
+   "name": "NPL7-03",
+   "source_or_target": "NPL7-03",
+   "relation": "supports_recovery",
+   "description": "Give a magic square with 1 to 9 and some blanks; the learner fills and checks all 8 lines.",
+   "evidence_or_trigger": "Completes a magic square and states the magic sum.",
+   "intervention_or_followup": "Give a magic square with 1 to 9 and some blanks; the learner fills and checks all 8 lines."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NPL7-03",
+   "name": "NPL7-03",
+   "source_or_target": "NPL7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner completes two new magic squares correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "NPL7-04",
+   "name": "Virahanka–Fibonacci numbers",
+   "description": "Continue the Virahanka sequence 1, 2, 3, 5, 8, ... (each number is the sum of the two before) and find patterns in it.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NPL7-04",
+   "name": "Adds a fixed number each time instead of the previous two numbers.",
+   "description": "Adds a fixed number each time instead of the previous two numbers: continues 1, 2, 3, 5, 8 with 11.",
+   "source_or_target": "NPL7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Continues 1, 2, 3, 5, 8 with 11.",
+   "intervention_or_followup": "Show each new number is the sum of the two just before it: 5 + 8 = 13."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NPL7-04",
+   "name": "NPL7-04",
+   "source_or_target": "NPL7-04",
+   "relation": "supports_recovery",
+   "description": "Count ways to make rhythms of short (1) and long (2) beats; the learner lists them for 1, 2, 3, 4 beats.",
+   "evidence_or_trigger": "Writes the next five numbers after 21, 34.",
+   "intervention_or_followup": "Count ways to make rhythms of short (1) and long (2) beats; the learner lists them for 1, 2, 3, 4 beats."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NPL7-04",
+   "name": "NPL7-04",
+   "source_or_target": "NPL7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner continues the sequence and finds one parity pattern."
+  },
+  {
+   "record_type": "concept",
+   "id": "NPL7-05",
+   "name": "Cryptarithms: digits in disguise",
+   "description": "Solve number puzzles where letters stand for digits, using place value, carrying and parity.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NPL7-05",
+   "name": "Lets two different letters be the same digit.",
+   "description": "Lets two different letters be the same digit: in a puzzle, gives A = 5 and B = 5.",
+   "source_or_target": "NPL7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "In a puzzle, gives A = 5 and B = 5.",
+   "intervention_or_followup": "Remind the rule: each letter is one digit, and different letters are different digits."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NPL7-05",
+   "name": "NPL7-05",
+   "source_or_target": "NPL7-05",
+   "relation": "supports_recovery",
+   "description": "Start with very small puzzles such as A + A = B (one digit); the learner lists every answer and checks the rules.",
+   "evidence_or_trigger": "Solves a two-digit cryptarithm and checks the sum.",
+   "intervention_or_followup": "Start with very small puzzles such as A + A = B (one digit); the learner lists every answer and checks the rules."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NPL7-05",
+   "name": "NPL7-05",
+   "source_or_target": "NPL7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves two new cryptarithms and explains a key step."
+  },
+  {
+   "record_type": "edge",
+   "id": "PAT-04__NPL7-01",
+   "name": "PAT-04__NPL7-01",
+   "source_or_target": "PAT-04 -> NPL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "PAT-05__NPL7-01",
+   "name": "PAT-05__NPL7-01",
+   "source_or_target": "PAT-05 -> NPL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NPL7-01__NPL7-02",
+   "name": "NPL7-01__NPL7-02",
+   "source_or_target": "NPL7-01 -> NPL7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LTR7-01__NPL7-02",
+   "name": "LTR7-01__NPL7-02",
+   "source_or_target": "LTR7-01 -> NPL7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "NPL7-01__NPL7-03",
+   "name": "NPL7-01__NPL7-03",
+   "source_or_target": "NPL7-01 -> NPL7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "PAT-10__NPL7-04",
+   "name": "PAT-10__NPL7-04",
+   "source_or_target": "PAT-10 -> NPL7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NPL7-01__NPL7-04",
+   "name": "NPL7-01__NPL7-04",
+   "source_or_target": "NPL7-01 -> NPL7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "NPL7-02__NPL7-05",
+   "name": "NPL7-02__NPL7-05",
+   "source_or_target": "NPL7-02 -> NPL7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-01",
+   "name": "Equilateral triangles with a compass",
+   "description": "Construct an equilateral triangle of given side with ruler and compass, and name the sides, angles and vertices of a triangle.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-01",
+   "name": "Changes the compass opening between arcs.",
+   "description": "Changes the compass opening between arcs: draws one arc with radius 5 cm and the second with a different opening.",
+   "source_or_target": "TTL7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Draws one arc with radius 5 cm and the second with a different opening.",
+   "intervention_or_followup": "Set the compass to the side length once and draw both arcs without changing it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-01",
+   "name": "TTL7-01",
+   "source_or_target": "TTL7-01",
+   "relation": "supports_recovery",
+   "description": "Guided steps with a 6 cm base: the learner draws arcs from both ends, joins the crossing point and measures all sides.",
+   "evidence_or_trigger": "Constructs a triangle of side 6 cm with all sides equal.",
+   "intervention_or_followup": "Guided steps with a 6 cm base: the learner draws arcs from both ends, joins the crossing point and measures all sides."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-01",
+   "name": "TTL7-01",
+   "source_or_target": "TTL7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner constructs an equilateral triangle of a new side length accurately."
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-02",
+   "name": "Triangles from three sides",
+   "description": "Construct a triangle when all three side lengths are given, using arcs from the ends of the base.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-02",
+   "name": "Uses the wrong radius for each arc.",
+   "description": "Uses the wrong radius for each arc: for sides 4, 5, 6 cm with base 6 cm, draws both arcs of 4 cm.",
+   "source_or_target": "TTL7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For sides 4, 5, 6 cm with base 6 cm, draws both arcs of 4 cm.",
+   "intervention_or_followup": "Label the base ends A and B; arc from A uses AC and arc from B uses BC."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-02",
+   "name": "TTL7-02",
+   "source_or_target": "TTL7-02",
+   "relation": "supports_recovery",
+   "description": "Use string or straws of three lengths; the learner makes the triangle, then repeats with compass on paper.",
+   "evidence_or_trigger": "Constructs a triangle with sides 5, 6, 7 cm correctly.",
+   "intervention_or_followup": "Use string or straws of three lengths; the learner makes the triangle, then repeats with compass on paper."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-02",
+   "name": "TTL7-02",
+   "source_or_target": "TTL7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner constructs a triangle from three new sides accurately."
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-03",
+   "name": "The triangle inequality",
+   "description": "Decide if three lengths can make a triangle: the two shorter sides must add to more than the longest side.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-03",
+   "name": "Checks only one pair of sides, or accepts a sum equal to the longest side.",
+   "description": "Checks only one pair of sides, or accepts a sum equal to the longest side: says 3 cm, 4 cm and 7 cm can form a triangle.",
+   "source_or_target": "TTL7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 3 cm, 4 cm and 7 cm can form a triangle.",
+   "intervention_or_followup": "Use straws: with 3 and 4 the ends only just reach 7 and lie flat. The sum must be MORE than the longest."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-03",
+   "name": "TTL7-03",
+   "source_or_target": "TTL7-03",
+   "relation": "supports_recovery",
+   "description": "Straw-cutting activity: the learner tries several sets of three lengths and records which close into a triangle.",
+   "evidence_or_trigger": "Correctly says 3, 4, 7 cannot and 3, 4, 6 can form a triangle.",
+   "intervention_or_followup": "Straw-cutting activity: the learner tries several sets of three lengths and records which close into a triangle."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-03",
+   "name": "TTL7-03",
+   "source_or_target": "TTL7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner judges four new sets of lengths correctly with reasons."
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-04",
+   "name": "Triangles from sides and angles",
+   "description": "Construct a triangle given two sides and the angle between them, or two angles and the side between them.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-04",
+   "name": "Draws the given angle at the wrong vertex.",
+   "description": "Draws the given angle at the wrong vertex: for AB = 5 cm, angle A = 60°, AC = 4 cm, draws the 60° angle at B.",
+   "source_or_target": "TTL7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "For AB = 5 cm, angle A = 60°, AC = 4 cm, draws the 60° angle at B.",
+   "intervention_or_followup": "Write the given measures on a rough sketch first, then follow it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-04",
+   "name": "TTL7-04",
+   "source_or_target": "TTL7-04",
+   "relation": "supports_recovery",
+   "description": "Rough-sketch first: the learner sketches, labels, then constructs with protractor and ruler, and checks the third side.",
+   "evidence_or_trigger": "Constructs a triangle from two sides and the included angle accurately.",
+   "intervention_or_followup": "Rough-sketch first: the learner sketches, labels, then constructs with protractor and ruler, and checks the third side."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-04",
+   "name": "TTL7-04",
+   "source_or_target": "TTL7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner constructs two new triangles from given sides and angles."
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-05",
+   "name": "Angle sum of a triangle",
+   "description": "Use that the three angles of a triangle add up to 180° to find a missing angle, and explain it with parallel lines.",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-05",
+   "name": "Thinks the angles of a triangle add to 360°.",
+   "description": "Thinks the angles of a triangle add to 360°: finds the third angle of a triangle with angles 50° and 60° as 250°.",
+   "source_or_target": "TTL7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Finds the third angle of a triangle with angles 50° and 60° as 250°.",
+   "intervention_or_followup": "Tear the three corners off a paper triangle and put them together: they make a straight line, 180°."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-05",
+   "name": "TTL7-05",
+   "source_or_target": "TTL7-05",
+   "relation": "supports_recovery",
+   "description": "Paper-tearing activity, then the parallel-line proof: draw a line through one vertex parallel to the opposite side.",
+   "evidence_or_trigger": "Finds missing angles and explains using alternate angles.",
+   "intervention_or_followup": "Paper-tearing activity, then the parallel-line proof: draw a line through one vertex parallel to the opposite side."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-05",
+   "name": "TTL7-05",
+   "source_or_target": "TTL7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds missing angles in three new triangles correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "TTL7-06",
+   "name": "Kinds of triangles and their angles",
+   "description": "Name triangles by sides and by angles, and use that equal sides face equal angles (equilateral angles are 60° each).",
+   "domain": "Geometry"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TTL7-06",
+   "name": "Thinks a triangle can have two right angles or two obtuse angles.",
+   "description": "Thinks a triangle can have two right angles or two obtuse angles: says a triangle with two right angles can be drawn if the sides are long enough.",
+   "source_or_target": "TTL7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a triangle with two right angles can be drawn if the sides are long enough.",
+   "intervention_or_followup": "Check with the angle sum: two right angles already make 180°, leaving nothing for the third angle."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TTL7-06",
+   "name": "TTL7-06",
+   "source_or_target": "TTL7-06",
+   "relation": "supports_recovery",
+   "description": "Sorting cards of triangles described by sides and angles; the learner names each in two ways and finds impossible ones.",
+   "evidence_or_trigger": "Finds the base angles of an isosceles triangle with top angle 40° as 70° each.",
+   "intervention_or_followup": "Sorting cards of triangles described by sides and angles; the learner names each in two ways and finds impossible ones."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TTL7-06",
+   "name": "TTL7-06",
+   "source_or_target": "TTL7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names and finds angles in three new triangles correctly."
+  },
+  {
+   "record_type": "edge",
+   "id": "CON-02__TTL7-01",
+   "name": "CON-02__TTL7-01",
+   "source_or_target": "CON-02 -> TTL7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-01__TTL7-02",
+   "name": "TTL7-01__TTL7-02",
+   "source_or_target": "TTL7-01 -> TTL7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CON-03__TTL7-02",
+   "name": "CON-03__TTL7-02",
+   "source_or_target": "CON-03 -> TTL7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-02__TTL7-03",
+   "name": "TTL7-02__TTL7-03",
+   "source_or_target": "TTL7-02 -> TTL7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-02__TTL7-04",
+   "name": "TTL7-02__TTL7-04",
+   "source_or_target": "TTL7-02 -> TTL7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIN-19__TTL7-04",
+   "name": "LIN-19__TTL7-04",
+   "source_or_target": "LIN-19 -> TTL7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-01__TTL7-05",
+   "name": "TTL7-01__TTL7-05",
+   "source_or_target": "TTL7-01 -> TTL7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "PIL7-04__TTL7-05",
+   "name": "PIL7-04__TTL7-05",
+   "source_or_target": "PIL7-04 -> TTL7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-05__TTL7-06",
+   "name": "TTL7-05__TTL7-06",
+   "source_or_target": "TTL7-05 -> TTL7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TTL7-03__TTL7-06",
+   "name": "TTL7-03__TTL7-06",
+   "source_or_target": "TTL7-03 -> TTL7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "concept",
+   "id": "WFR7-01",
+   "name": "Multiplying a fraction by a whole number",
+   "description": "Multiply a fraction by a whole number as repeated addition, e.g. 4 x 2/3 = 8/3.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WFR7-01",
+   "name": "Multiplies both the numerator and the denominator by the whole number.",
+   "description": "Multiplies both the numerator and the denominator by the whole number: writes 3 x 2/5 = 6/15.",
+   "source_or_target": "WFR7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 3 x 2/5 = 6/15.",
+   "intervention_or_followup": "Write 3 x 2/5 as 2/5 + 2/5 + 2/5 on a strip: the parts stay fifths."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WFR7-01",
+   "name": "WFR7-01",
+   "source_or_target": "WFR7-01",
+   "relation": "supports_recovery",
+   "description": "Fraction strips: the learner lays down 3 copies of 2/5 and counts fifths.",
+   "evidence_or_trigger": "Finds 3 x 2/5 = 6/5 = 1 1/5.",
+   "intervention_or_followup": "Fraction strips: the learner lays down 3 copies of 2/5 and counts fifths."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WFR7-01",
+   "name": "WFR7-01",
+   "source_or_target": "WFR7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner multiplies four new fractions by whole numbers correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "WFR7-02",
+   "name": "Multiplying two fractions",
+   "description": "Multiply two fractions (numerator x numerator, denominator x denominator) and see it as a fraction of a fraction using an area model.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WFR7-02",
+   "name": "Cross-multiplies or adds when multiplying fractions.",
+   "description": "Cross-multiplies or adds when multiplying fractions: writes 2/3 x 4/5 = 10/12 or 6/8.",
+   "source_or_target": "WFR7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 2/3 x 4/5 = 10/12 or 6/8.",
+   "intervention_or_followup": "Shade 4/5 of a rectangle across, then 2/3 of that downward; count the doubly shaded small parts."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WFR7-02",
+   "name": "WFR7-02",
+   "source_or_target": "WFR7-02",
+   "relation": "supports_recovery",
+   "description": "Paper-folding area model: the learner folds into thirds and fifths and shades to find 2/3 of 4/5.",
+   "evidence_or_trigger": "Finds 2/3 x 4/5 = 8/15 and checks with the area model.",
+   "intervention_or_followup": "Paper-folding area model: the learner folds into thirds and fifths and shades to find 2/3 of 4/5."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WFR7-02",
+   "name": "WFR7-02",
+   "source_or_target": "WFR7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner multiplies four new pairs of fractions correctly, simplifying the answers."
+  },
+  {
+   "record_type": "concept",
+   "id": "WFR7-03",
+   "name": "Size of a product with fractions",
+   "description": "Predict whether multiplying by a fraction makes a number smaller or bigger, and use 'of' as multiply.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WFR7-03",
+   "name": "Believes multiplying always makes a number bigger.",
+   "description": "Believes multiplying always makes a number bigger: says 1/2 x 8 is bigger than 8.",
+   "source_or_target": "WFR7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 1/2 x 8 is bigger than 8.",
+   "intervention_or_followup": "Ask: what is half of 8? Taking a part of something gives less than the whole."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WFR7-03",
+   "name": "WFR7-03",
+   "source_or_target": "WFR7-03",
+   "relation": "supports_recovery",
+   "description": "Number line activity: the learner marks 12, then 1/3 x 12, 3/4 x 12 and 5/4 x 12 and compares.",
+   "evidence_or_trigger": "Explains that 3/4 x 12 is less than 12 because 3/4 is less than 1.",
+   "intervention_or_followup": "Number line activity: the learner marks 12, then 1/3 x 12, 3/4 x 12 and 5/4 x 12 and compares."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WFR7-03",
+   "name": "WFR7-03",
+   "source_or_target": "WFR7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts correctly for four new products and explains."
+  },
+  {
+   "record_type": "concept",
+   "id": "WFR7-04",
+   "name": "Reciprocals and dividing fractions",
+   "description": "Find the reciprocal of a fraction and divide by a fraction by multiplying by its reciprocal.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WFR7-04",
+   "name": "Flips the first fraction instead of the second.",
+   "description": "Flips the first fraction instead of the second: writes 3/4 ÷ 1/2 = 4/3 x 1/2.",
+   "source_or_target": "WFR7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 3/4 ÷ 1/2 = 4/3 x 1/2.",
+   "intervention_or_followup": "Ask: how many halves fit into 3/4? Then flip only the divisor: 3/4 x 2/1."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WFR7-04",
+   "name": "WFR7-04",
+   "source_or_target": "WFR7-04",
+   "relation": "supports_recovery",
+   "description": "Measuring cups: how many 1/4 cups fill 2 cups? The learner models, then checks with 2 x 4/1.",
+   "evidence_or_trigger": "Finds 3/4 ÷ 1/2 = 3/2 and explains it with 'how many halves fit'.",
+   "intervention_or_followup": "Measuring cups: how many 1/4 cups fill 2 cups? The learner models, then checks with 2 x 4/1."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WFR7-04",
+   "name": "WFR7-04",
+   "source_or_target": "WFR7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner divides four new fraction pairs correctly."
+  },
+  {
+   "record_type": "concept",
+   "id": "WFR7-05",
+   "name": "Word problems with fractions",
+   "description": "Solve everyday problems that need multiplying or dividing fractions and mixed numbers.",
+   "domain": "Number System"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WFR7-05",
+   "name": "Multiplies mixed numbers part by part.",
+   "description": "Multiplies mixed numbers part by part: writes 2 1/2 x 2 1/2 = 4 1/4.",
+   "source_or_target": "WFR7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 2 1/2 x 2 1/2 = 4 1/4.",
+   "intervention_or_followup": "Change mixed numbers to improper fractions first: 5/2 x 5/2 = 25/4."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WFR7-05",
+   "name": "WFR7-05",
+   "source_or_target": "WFR7-05",
+   "relation": "supports_recovery",
+   "description": "Recipe scaling cards: the learner doubles or halves recipes with mixed numbers and checks with a sketch.",
+   "evidence_or_trigger": "Finds the cloth needed for 3 shirts at 1 3/4 m each as 5 1/4 m.",
+   "intervention_or_followup": "Recipe scaling cards: the learner doubles or halves recipes with mixed numbers and checks with a sketch."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WFR7-05",
+   "name": "WFR7-05",
+   "source_or_target": "WFR7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner solves two new fraction word problems correctly."
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-03__WFR7-01",
+   "name": "FRC-03__WFR7-01",
+   "source_or_target": "FRC-03 -> WFR7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WFR7-01__WFR7-02",
+   "name": "WFR7-01__WFR7-02",
+   "source_or_target": "WFR7-01 -> WFR7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-11__WFR7-02",
+   "name": "FRC-11__WFR7-02",
+   "source_or_target": "FRC-11 -> WFR7-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "WFR7-02__WFR7-03",
+   "name": "WFR7-02__WFR7-03",
+   "source_or_target": "WFR7-02 -> WFR7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WFR7-02__WFR7-04",
+   "name": "WFR7-02__WFR7-04",
+   "source_or_target": "WFR7-02 -> WFR7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WFR7-03__WFR7-05",
+   "name": "WFR7-03__WFR7-05",
+   "source_or_target": "WFR7-03 -> WFR7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "WFR7-04__WFR7-05",
+   "name": "WFR7-04__WFR7-05",
+   "source_or_target": "WFR7-04 -> WFR7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "FRC-07__WFR7-05",
+   "name": "FRC-07__WFR7-05",
+   "source_or_target": "FRC-07 -> WFR7-05",
+   "relation": "prerequisite_of"
+  }
+ ]
+}

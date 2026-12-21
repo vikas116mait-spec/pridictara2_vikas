@@ -1,0 +1,2638 @@
+{
+ "book": "NCERT Curiosity, Class 6 Science (2024)",
+ "chapters": [],
+ "records": [
+  {
+   "record_type": "concept",
+   "id": "SCI6-01",
+   "name": "Science as curiosity and exploring",
+   "description": "Explain that science starts with being curious about things around us and finding out by looking and testing.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "SCI6-02",
+   "name": "Observing and asking questions that can be tested",
+   "description": "Make careful observations and turn them into questions that can be checked by looking, measuring or testing.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "SCI6-03",
+   "name": "Making a guess (possible answer)",
+   "description": "Suggest a sensible guess that could explain an observation and that can be checked.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "SCI6-04",
+   "name": "Steps of the scientific method",
+   "description": "Put the steps in order: observe, ask a question, guess, test, analyse the results and conclude.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "SCI6-05",
+   "name": "Planning a fair test",
+   "description": "Plan a test that changes only one thing and keeps everything else the same.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "SCI6-06",
+   "name": "Using results to draw conclusions",
+   "description": "Read the results of a test, decide whether they support the guess, and change the guess if they do not.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-01__SCI6-02",
+   "name": "SCI6-01__SCI6-02",
+   "source_or_target": "SCI6-01 -> SCI6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-02__SCI6-03",
+   "name": "SCI6-02__SCI6-03",
+   "source_or_target": "SCI6-02 -> SCI6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-03__SCI6-04",
+   "name": "SCI6-03__SCI6-04",
+   "source_or_target": "SCI6-03 -> SCI6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-04__SCI6-05",
+   "name": "SCI6-04__SCI6-05",
+   "source_or_target": "SCI6-04 -> SCI6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-05__SCI6-06",
+   "name": "SCI6-05__SCI6-06",
+   "source_or_target": "SCI6-05 -> SCI6-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-01",
+   "name": "Thinks science is only facts in a book or work done in a lab.",
+   "description": "Thinks science is only facts in a book or work done in a lab, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says science is only for scientists, or that small everyday things are not worth asking about.",
+   "intervention_or_followup": "Show an everyday puzzle (why a puddle dries) and ask how we could find out ourselves."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-01",
+   "name": "SCI6-01",
+   "source_or_target": "SCI6-01",
+   "relation": "supports_recovery",
+   "description": "Take a 5-minute walk around school; the learner writes three things they wonder about.",
+   "evidence_or_trigger": "Names everyday things they are curious about and says how they could find out more.",
+   "intervention_or_followup": "Take a 5-minute walk around school; the learner writes three things they wonder about."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-01",
+   "name": "SCI6-01",
+   "source_or_target": "SCI6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains, in their own words, how science starts from curiosity in two new everyday examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-02",
+   "name": "Thinks questions of opinion or taste can be answered by an experiment.",
+   "description": "Thinks questions of opinion or taste can be answered by an experiment, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Picks 'Which flower is the most beautiful?' as a question to test.",
+   "intervention_or_followup": "Ask: what would we measure or count to answer it? If nothing, it is an opinion."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-02",
+   "name": "SCI6-02",
+   "source_or_target": "SCI6-02",
+   "relation": "supports_recovery",
+   "description": "Give four questions; the learner sorts them into 'can test' and 'opinion' and says what they would measure.",
+   "evidence_or_trigger": "Picks the testable question and says what to measure.",
+   "intervention_or_followup": "Give four questions; the learner sorts them into 'can test' and 'opinion' and says what they would measure."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-02",
+   "name": "SCI6-02",
+   "source_or_target": "SCI6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks the testable question in two new sets and writes one of their own."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-03",
+   "name": "Repeats the observation or states an action instead of giving a possible reason.",
+   "description": "Repeats the observation or states an action instead of giving a possible reason, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 'The torch is not working' as the guess for why a torch is not working.",
+   "intervention_or_followup": "Ask the learner to start the guess with 'Maybe it is because ...'."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-03",
+   "name": "SCI6-03",
+   "source_or_target": "SCI6-03",
+   "relation": "supports_recovery",
+   "description": "Show three everyday problems; the learner gives a 'Maybe it is because...' guess and one way to check it.",
+   "evidence_or_trigger": "Gives a possible cause that can be checked.",
+   "intervention_or_followup": "Show three everyday problems; the learner gives a 'Maybe it is because...' guess and one way to check it."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-03",
+   "name": "SCI6-03",
+   "source_or_target": "SCI6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes checkable guesses for two new everyday problems."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-04",
+   "name": "Mixes up the order of the steps, putting the conclusion before the test.",
+   "description": "Mixes up the order of the steps, putting the conclusion before the test, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Places 'draw a conclusion' before 'test the guess'.",
+   "intervention_or_followup": "Use the pen story: you cannot decide the ink is finished before you open the pen and look."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-04",
+   "name": "SCI6-04",
+   "source_or_target": "SCI6-04",
+   "relation": "supports_recovery",
+   "description": "Give step cards of one story out of order; the learner arranges them and tells the story.",
+   "evidence_or_trigger": "Puts the step cards in the right order and explains why each step comes there.",
+   "intervention_or_followup": "Give step cards of one story out of order; the learner arranges them and tells the story."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-04",
+   "name": "SCI6-04",
+   "source_or_target": "SCI6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders the steps correctly for two new stories."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-05",
+   "name": "Changes more than one thing at a time in a test.",
+   "description": "Changes more than one thing at a time in a test, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Plans a test where both sunlight and water differ between two plants.",
+   "intervention_or_followup": "Ask which ONE thing is being changed and list everything that must stay the same."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-05",
+   "name": "SCI6-05",
+   "source_or_target": "SCI6-05",
+   "relation": "supports_recovery",
+   "description": "Give a test idea; the learner fills a table: 'I will change...', 'I will keep the same...', 'I will observe...'.",
+   "evidence_or_trigger": "Names the one thing changed and at least three things kept the same.",
+   "intervention_or_followup": "Give a test idea; the learner fills a table: 'I will change...', 'I will keep the same...', 'I will observe...'."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-05",
+   "name": "SCI6-05",
+   "source_or_target": "SCI6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner plans fair tests for two new questions without help."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SCI6-06",
+   "name": "Keeps a guess even when the results go against it.",
+   "description": "Keeps a guess even when the results go against it, which leads to wrong answers on this topic.",
+   "source_or_target": "SCI6-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Still says the heavier ball falls faster after seeing both land together many times.",
+   "intervention_or_followup": "Ask: what did the test actually show? Does it match the guess?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SCI6-06",
+   "name": "SCI6-06",
+   "source_or_target": "SCI6-06",
+   "relation": "supports_recovery",
+   "description": "Show results from three small tests; the learner writes 'The results support / do not support my guess because...'.",
+   "evidence_or_trigger": "Says whether the results support the guess and gives a reason from the results.",
+   "intervention_or_followup": "Show results from three small tests; the learner writes 'The results support / do not support my guess because...'."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SCI6-06",
+   "name": "SCI6-06",
+   "source_or_target": "SCI6-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner draws correct conclusions from two new sets of results."
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-01",
+   "name": "Grouping plants as herbs, shrubs, trees and climbers",
+   "description": "Sort plants into herbs, shrubs, trees, climbers and creepers using their height and the kind of stem.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-02",
+   "name": "Leaf veins and root types",
+   "description": "Tell parallel from net-like (reticulate) leaf veins, and a taproot from fibrous roots.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-03",
+   "name": "Linking seeds, roots and leaves (monocots and dicots)",
+   "description": "Use the link between seed parts, roots and leaf veins: one cotyledon goes with fibrous roots and parallel veins; two go with taproot and net-like veins.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-04",
+   "name": "Grouping animals by their features",
+   "description": "Group animals by a common feature such as where they live, how they move or what they eat.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-05",
+   "name": "Habitats and adaptations",
+   "description": "Explain how special features help plants and animals live in their habitat, such as deserts, mountains and water.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "concept",
+   "id": "DIV6-06",
+   "name": "Biodiversity and caring for it",
+   "description": "Explain what biodiversity means and how protecting habitats protects many kinds of plants and animals.",
+   "domain": "Biology & Living World"
+  },
+  {
+   "record_type": "edge",
+   "id": "DIV6-01__DIV6-02",
+   "name": "DIV6-01__DIV6-02",
+   "source_or_target": "DIV6-01 -> DIV6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DIV6-02__DIV6-03",
+   "name": "DIV6-02__DIV6-03",
+   "source_or_target": "DIV6-02 -> DIV6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DIV6-04__DIV6-05",
+   "name": "DIV6-04__DIV6-05",
+   "source_or_target": "DIV6-04 -> DIV6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DIV6-01__DIV6-05",
+   "name": "DIV6-01__DIV6-05",
+   "source_or_target": "DIV6-01 -> DIV6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "DIV6-05__DIV6-06",
+   "name": "DIV6-05__DIV6-06",
+   "source_or_target": "DIV6-05 -> DIV6-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-01",
+   "name": "Groups plants only by height, ignoring the kind of stem and where branches start.",
+   "description": "Groups plants only by height, ignoring the kind of stem and where branches start, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a rose plant a tree because it has many branches.",
+   "intervention_or_followup": "Ask: is the stem soft and green or hard and woody? Do branches start near the ground or high up?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-01",
+   "name": "DIV6-01",
+   "source_or_target": "DIV6-01",
+   "relation": "supports_recovery",
+   "description": "Walk around the school garden; the learner names one herb, shrub and tree and gives the stem clue for each.",
+   "evidence_or_trigger": "Uses stem type and branching to name the group.",
+   "intervention_or_followup": "Walk around the school garden; the learner names one herb, shrub and tree and gives the stem clue for each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-01",
+   "name": "DIV6-01",
+   "source_or_target": "DIV6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly groups four new plants and gives the stem clue for each."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-02",
+   "name": "Mixes up words for leaf veins with words for roots.",
+   "description": "Mixes up words for leaf veins with words for roots, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a grass root system 'parallel' or a leaf pattern 'taproot'.",
+   "intervention_or_followup": "Keep two lists: leaf words (parallel, reticulate) and root words (taproot, fibrous)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-02",
+   "name": "DIV6-02",
+   "source_or_target": "DIV6-02",
+   "relation": "supports_recovery",
+   "description": "Show a grass plant and a mustard or bean plant; the learner draws and labels the veins and the roots.",
+   "evidence_or_trigger": "Labels vein pattern and root type correctly on both plants.",
+   "intervention_or_followup": "Show a grass plant and a mustard or bean plant; the learner draws and labels the veins and the roots."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-02",
+   "name": "DIV6-02",
+   "source_or_target": "DIV6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the vein pattern and root type of two new plants."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-03",
+   "name": "Thinks leaf veins tell nothing about the roots or the seed.",
+   "description": "Thinks leaf veins tell nothing about the roots or the seed, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Cannot say what roots a plant with parallel-veined leaves will likely have.",
+   "intervention_or_followup": "Make a two-row chart: monocot (one seed leaf, fibrous, parallel) and dicot (two seed leaves, taproot, reticulate)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-03",
+   "name": "DIV6-03",
+   "source_or_target": "DIV6-03",
+   "relation": "supports_recovery",
+   "description": "Soak chana and maize seeds; the learner opens them, counts the parts and predicts the roots and veins.",
+   "evidence_or_trigger": "Predicts roots and veins from the seed, and checks the prediction.",
+   "intervention_or_followup": "Soak chana and maize seeds; the learner opens them, counts the parts and predicts the roots and veins."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-03",
+   "name": "DIV6-03",
+   "source_or_target": "DIV6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the roots and leaf veins of two new plants from one clue."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-04",
+   "name": "Groups animals by a feature that not all members of the group share.",
+   "description": "Groups animals by a feature that not all members of the group share, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a parrot, a bat and a butterfly are all birds because they fly.",
+   "intervention_or_followup": "Ask: does EVERY animal in this group have this feature?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-04",
+   "name": "DIV6-04",
+   "source_or_target": "DIV6-04",
+   "relation": "supports_recovery",
+   "description": "Give eight animal cards; the learner makes groups and writes the feature that all members share.",
+   "evidence_or_trigger": "Makes groups where every member shares the named feature.",
+   "intervention_or_followup": "Give eight animal cards; the learner makes groups and writes the feature that all members share."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-04",
+   "name": "DIV6-04",
+   "source_or_target": "DIV6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner groups two new sets of animals by a shared feature and names it."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-05",
+   "name": "Thinks an animal chooses to grow a feature when it needs it, instead of the feature already suiting its habitat.",
+   "description": "Thinks an animal chooses to grow a feature when it needs it, instead of the feature already suiting its habitat, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a camel grows a hump only when it goes into the desert.",
+   "intervention_or_followup": "Compare two camels from different deserts and ask how each feature suits that place."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-05",
+   "name": "DIV6-05",
+   "source_or_target": "DIV6-05",
+   "relation": "supports_recovery",
+   "description": "Give a plant or animal and its habitat; the learner names one feature and how it helps there.",
+   "evidence_or_trigger": "Links one feature to how it helps survival in that habitat.",
+   "intervention_or_followup": "Give a plant or animal and its habitat; the learner names one feature and how it helps there."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-05",
+   "name": "DIV6-05",
+   "source_or_target": "DIV6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains two adaptations each for two new habitats."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-DIV6-06",
+   "name": "Thinks biodiversity means only the number of trees or only zoo animals.",
+   "description": "Thinks biodiversity means only the number of trees or only zoo animals, which leads to wrong answers on this topic.",
+   "source_or_target": "DIV6-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says cutting a forest only removes trees and does not affect animals.",
+   "intervention_or_followup": "Trace one food and shelter link: tree to bird nest to insects eaten by the bird."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-DIV6-06",
+   "name": "DIV6-06",
+   "source_or_target": "DIV6-06",
+   "relation": "supports_recovery",
+   "description": "The learner lists five living things seen near home and one way to protect each.",
+   "evidence_or_trigger": "Names ways that protecting a habitat helps many living things.",
+   "intervention_or_followup": "The learner lists five living things seen near home and one way to protect each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-DIV6-06",
+   "name": "DIV6-06",
+   "source_or_target": "DIV6-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains, with an example, why losing a habitat lowers biodiversity."
+  },
+  {
+   "record_type": "concept",
+   "id": "NUT6-01",
+   "name": "Nutrients in food and what they do",
+   "description": "Name the main nutrients (carbohydrates, proteins, fats, vitamins, minerals) and say what each does for the body.",
+   "domain": "Nutrition & Physiology"
+  },
+  {
+   "record_type": "concept",
+   "id": "NUT6-02",
+   "name": "Testing food for starch, fats and proteins",
+   "description": "Carry out and read simple tests: iodine for starch, oily patch for fat, copper sulphate with caustic soda for protein.",
+   "domain": "Nutrition & Physiology"
+  },
+  {
+   "record_type": "concept",
+   "id": "NUT6-03",
+   "name": "Balanced diet, roughage and water",
+   "description": "Say what makes a meal balanced, and why roughage and water are needed even though they give no energy.",
+   "domain": "Nutrition & Physiology"
+  },
+  {
+   "record_type": "concept",
+   "id": "NUT6-04",
+   "name": "Deficiency diseases",
+   "description": "Link common deficiency diseases (scurvy, rickets, night blindness, goitre, anaemia) to the missing nutrient and the food that helps.",
+   "domain": "Nutrition & Physiology"
+  },
+  {
+   "record_type": "concept",
+   "id": "NUT6-05",
+   "name": "Mindful and healthy food choices",
+   "description": "Choose healthy snacks and meals, explain why too much junk food harms, and value local, seasonal foods like millets.",
+   "domain": "Nutrition & Physiology"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-01__NUT6-02",
+   "name": "NUT6-01__NUT6-02",
+   "source_or_target": "NUT6-01 -> NUT6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-01__NUT6-03",
+   "name": "NUT6-01__NUT6-03",
+   "source_or_target": "NUT6-01 -> NUT6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-01__NUT6-04",
+   "name": "NUT6-01__NUT6-04",
+   "source_or_target": "NUT6-01 -> NUT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-03__NUT6-05",
+   "name": "NUT6-03__NUT6-05",
+   "source_or_target": "NUT6-03 -> NUT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-04__NUT6-05",
+   "name": "NUT6-04__NUT6-05",
+   "source_or_target": "NUT6-04 -> NUT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NUT6-01",
+   "name": "Thinks all nutrients mainly give energy.",
+   "description": "Thinks all nutrients mainly give energy, which leads to wrong answers on this topic.",
+   "source_or_target": "NUT6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says vitamins or minerals are the main source of energy.",
+   "intervention_or_followup": "Use a table: energy (carbohydrates, fats), growth and repair (proteins), protection (vitamins, minerals)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NUT6-01",
+   "name": "NUT6-01",
+   "source_or_target": "NUT6-01",
+   "relation": "supports_recovery",
+   "description": "Take today's lunch; the learner names each food's main nutrient and its job.",
+   "evidence_or_trigger": "Matches each food to its main nutrient and its use.",
+   "intervention_or_followup": "Take today's lunch; the learner names each food's main nutrient and its job."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NUT6-01",
+   "name": "NUT6-01",
+   "source_or_target": "NUT6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the main nutrient and its job for five new foods."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NUT6-02",
+   "name": "Mixes up which test shows which nutrient.",
+   "description": "Mixes up which test shows which nutrient, which leads to wrong answers on this topic.",
+   "source_or_target": "NUT6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the blue-black colour with iodine shows protein.",
+   "intervention_or_followup": "Make a three-row card: test, what you see, nutrient present."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NUT6-02",
+   "name": "NUT6-02",
+   "source_or_target": "NUT6-02",
+   "relation": "supports_recovery",
+   "description": "With teacher help, the learner tests potato, peanut and boiled egg white and fills the card.",
+   "evidence_or_trigger": "Names the right test and result for each nutrient.",
+   "intervention_or_followup": "With teacher help, the learner tests potato, peanut and boiled egg white and fills the card."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NUT6-02",
+   "name": "NUT6-02",
+   "source_or_target": "NUT6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads the results of all three tests correctly for two new foods."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NUT6-03",
+   "name": "Thinks a meal is balanced if it fills the stomach or has one favourite food.",
+   "description": "Thinks a meal is balanced if it fills the stomach or has one favourite food, which leads to wrong answers on this topic.",
+   "source_or_target": "NUT6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a plate of rice and potato balanced because it is filling.",
+   "intervention_or_followup": "Ask which food groups are missing from the plate and what each would add."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NUT6-03",
+   "name": "NUT6-03",
+   "source_or_target": "NUT6-03",
+   "relation": "supports_recovery",
+   "description": "The learner plans a balanced thali using local foods and marks each nutrient.",
+   "evidence_or_trigger": "Includes energy, protein, protective foods, roughage and water in the plan.",
+   "intervention_or_followup": "The learner plans a balanced thali using local foods and marks each nutrient."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NUT6-03",
+   "name": "NUT6-03",
+   "source_or_target": "NUT6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner fixes two unbalanced meals and explains each change."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NUT6-04",
+   "name": "Thinks all diseases are caused by germs, so food cannot prevent them.",
+   "description": "Thinks all diseases are caused by germs, so food cannot prevent them, which leads to wrong answers on this topic.",
+   "source_or_target": "NUT6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says goitre or scurvy is caught from another person.",
+   "intervention_or_followup": "Tell the sailor and scurvy story: fresh fruit cured it, so it was a missing nutrient."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NUT6-04",
+   "name": "NUT6-04",
+   "source_or_target": "NUT6-04",
+   "relation": "supports_recovery",
+   "description": "Match cards: disease, missing nutrient, one food that helps.",
+   "evidence_or_trigger": "Matches all disease, nutrient and food cards.",
+   "intervention_or_followup": "Match cards: disease, missing nutrient, one food that helps."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NUT6-04",
+   "name": "NUT6-04",
+   "source_or_target": "NUT6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner links four deficiency diseases to the nutrient and a food source."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NUT6-05",
+   "name": "Thinks tasty packaged snacks are as healthy as fresh food.",
+   "description": "Thinks tasty packaged snacks are as healthy as fresh food, which leads to wrong answers on this topic.",
+   "source_or_target": "NUT6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Picks chips or a cold drink as a healthy school snack.",
+   "intervention_or_followup": "Read the idea that these foods have a lot of fat, salt or sugar but few other nutrients."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NUT6-05",
+   "name": "NUT6-05",
+   "source_or_target": "NUT6-05",
+   "relation": "supports_recovery",
+   "description": "The learner keeps a two-day food diary and circles one swap to a healthier local food.",
+   "evidence_or_trigger": "Suggests a healthier swap and says why it is better.",
+   "intervention_or_followup": "The learner keeps a two-day food diary and circles one swap to a healthier local food."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NUT6-05",
+   "name": "NUT6-05",
+   "source_or_target": "NUT6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks the healthier choice and explains why in two new situations."
+  },
+  {
+   "record_type": "concept",
+   "id": "MAG6-01",
+   "name": "Magnetic and non-magnetic materials",
+   "description": "Sort materials into those a magnet attracts (iron, nickel, cobalt) and those it does not.",
+   "domain": "Physics & Magnetism"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAG6-02",
+   "name": "Poles of a magnet",
+   "description": "Find that a magnet's attraction is strongest at its two poles, and that every magnet has a north and a south pole.",
+   "domain": "Physics & Magnetism"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAG6-03",
+   "name": "Finding directions with a magnet",
+   "description": "Use a freely hanging magnet or a compass to find north and then the other directions.",
+   "domain": "Physics & Magnetism"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAG6-04",
+   "name": "Attraction and repulsion between magnets",
+   "description": "Predict that like poles repel and unlike poles attract, and use repulsion to tell a magnet from plain iron.",
+   "domain": "Physics & Magnetism"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAG6-05",
+   "name": "Making magnets and caring for them",
+   "description": "Make a magnet by stroking an iron needle with one pole in one direction, and say how magnets lose magnetism.",
+   "domain": "Physics & Magnetism"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-01__MAG6-02",
+   "name": "MAG6-01__MAG6-02",
+   "source_or_target": "MAG6-01 -> MAG6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-02__MAG6-03",
+   "name": "MAG6-02__MAG6-03",
+   "source_or_target": "MAG6-02 -> MAG6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-02__MAG6-04",
+   "name": "MAG6-02__MAG6-04",
+   "source_or_target": "MAG6-02 -> MAG6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-04__MAG6-05",
+   "name": "MAG6-04__MAG6-05",
+   "source_or_target": "MAG6-04 -> MAG6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAG6-01",
+   "name": "Thinks a magnet attracts all metals.",
+   "description": "Thinks a magnet attracts all metals, which leads to wrong answers on this topic.",
+   "source_or_target": "MAG6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says an aluminium spoon or a copper wire will stick to a magnet.",
+   "intervention_or_followup": "Test an iron nail, an aluminium foil piece and a copper wire with a magnet and compare."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAG6-01",
+   "name": "MAG6-01",
+   "source_or_target": "MAG6-01",
+   "relation": "supports_recovery",
+   "description": "The learner tests ten classroom objects and sorts them into two lists.",
+   "evidence_or_trigger": "Sorts objects correctly and says not every metal is magnetic.",
+   "intervention_or_followup": "The learner tests ten classroom objects and sorts them into two lists."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAG6-01",
+   "name": "MAG6-01",
+   "source_or_target": "MAG6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts and checks the result for six new objects."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAG6-02",
+   "name": "Thinks a broken magnet has only one pole in each piece.",
+   "description": "Thinks a broken magnet has only one pole in each piece, which leads to wrong answers on this topic.",
+   "source_or_target": "MAG6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says one broken piece is 'the north piece' and the other 'the south piece'.",
+   "intervention_or_followup": "Show a broken magnet piece repelling and attracting the same pole of another magnet."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAG6-02",
+   "name": "MAG6-02",
+   "source_or_target": "MAG6-02",
+   "relation": "supports_recovery",
+   "description": "The learner rolls a magnet in iron filings and marks where most filings stick.",
+   "evidence_or_trigger": "Points to the poles and says each piece of a magnet has two poles.",
+   "intervention_or_followup": "The learner rolls a magnet in iron filings and marks where most filings stick."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAG6-02",
+   "name": "MAG6-02",
+   "source_or_target": "MAG6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains where the poles are and what happens when a magnet breaks."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAG6-03",
+   "name": "Mixes up east and west once north is known.",
+   "description": "Mixes up east and west once north is known, which leads to wrong answers on this topic.",
+   "source_or_target": "MAG6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Facing north, says east is on the left.",
+   "intervention_or_followup": "Stand facing north, stretch arms: right hand east, left hand west, behind is south."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAG6-03",
+   "name": "MAG6-03",
+   "source_or_target": "MAG6-03",
+   "relation": "supports_recovery",
+   "description": "The learner uses a compass in the playground to mark north, south, east and west with chalk.",
+   "evidence_or_trigger": "Marks all four directions correctly from the compass.",
+   "intervention_or_followup": "The learner uses a compass in the playground to mark north, south, east and west with chalk."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAG6-03",
+   "name": "MAG6-03",
+   "source_or_target": "MAG6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner finds all four directions with a compass in a new place."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAG6-04",
+   "name": "Thinks attraction proves that both objects are magnets.",
+   "description": "Thinks attraction proves that both objects are magnets, which leads to wrong answers on this topic.",
+   "source_or_target": "MAG6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says an iron bar must be a magnet because it was pulled by a magnet.",
+   "intervention_or_followup": "Remind: a magnet attracts plain iron too; only a magnet can be pushed away."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAG6-04",
+   "name": "MAG6-04",
+   "source_or_target": "MAG6-04",
+   "relation": "supports_recovery",
+   "description": "Give a magnet and two look-alike bars; the learner finds which is a magnet using repulsion.",
+   "evidence_or_trigger": "Uses repulsion, not attraction, as the proof.",
+   "intervention_or_followup": "Give a magnet and two look-alike bars; the learner finds which is a magnet using repulsion."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAG6-04",
+   "name": "MAG6-04",
+   "source_or_target": "MAG6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts attract or repel for four pole pairs and explains the repulsion test."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAG6-05",
+   "name": "Thinks rubbing back and forth with either pole makes a magnet.",
+   "description": "Thinks rubbing back and forth with either pole makes a magnet, which leads to wrong answers on this topic.",
+   "source_or_target": "MAG6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Strokes the needle back and forth, changing poles.",
+   "intervention_or_followup": "Show stroking with one pole, one direction, lifting high each time."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAG6-05",
+   "name": "MAG6-05",
+   "source_or_target": "MAG6-05",
+   "relation": "supports_recovery",
+   "description": "The learner makes a needle magnet, tests it with pins and writes three rules for storing magnets.",
+   "evidence_or_trigger": "Makes a working magnet and lists safe storage rules.",
+   "intervention_or_followup": "The learner makes a needle magnet, tests it with pins and writes three rules for storing magnets."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAG6-05",
+   "name": "MAG6-05",
+   "source_or_target": "MAG6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner describes the stroking method and three ways magnets lose magnetism."
+  },
+  {
+   "record_type": "concept",
+   "id": "MOT6-01",
+   "name": "Why we need standard units of length",
+   "description": "Explain why body measures like handspan differ from person to person, and why standard units like the metre are used.",
+   "domain": "Physics & Kinematics"
+  },
+  {
+   "record_type": "concept",
+   "id": "MOT6-02",
+   "name": "Changing units of length",
+   "description": "Convert between kilometres, metres, centimetres and millimetres (1 km = 1000 m, 1 m = 100 cm, 1 cm = 10 mm).",
+   "domain": "Physics & Kinematics"
+  },
+  {
+   "record_type": "concept",
+   "id": "MOT6-03",
+   "name": "Measuring length correctly with a scale",
+   "description": "Measure length correctly: scale along the object, start from a clear mark, eye straight above the reading, thread for curved lines.",
+   "domain": "Physics & Kinematics"
+  },
+  {
+   "record_type": "concept",
+   "id": "MOT6-04",
+   "name": "Rest and motion",
+   "description": "Decide whether an object is at rest or moving by checking if its position changes compared with a chosen object.",
+   "domain": "Physics & Kinematics"
+  },
+  {
+   "record_type": "concept",
+   "id": "MOT6-05",
+   "name": "Types of motion",
+   "description": "Identify linear, circular and oscillatory (to and fro) motion in everyday objects.",
+   "domain": "Physics & Kinematics"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-01__MOT6-02",
+   "name": "MOT6-01__MOT6-02",
+   "source_or_target": "MOT6-01 -> MOT6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-01__MOT6-03",
+   "name": "MOT6-01__MOT6-03",
+   "source_or_target": "MOT6-01 -> MOT6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-02__MOT6-03",
+   "name": "MOT6-02__MOT6-03",
+   "source_or_target": "MOT6-02 -> MOT6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-03__MOT6-04",
+   "name": "MOT6-03__MOT6-04",
+   "source_or_target": "MOT6-03 -> MOT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-04__MOT6-05",
+   "name": "MOT6-04__MOT6-05",
+   "source_or_target": "MOT6-04 -> MOT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MOT6-01",
+   "name": "Thinks a handspan or foot is the same for everyone.",
+   "description": "Thinks a handspan or foot is the same for everyone, which leads to wrong answers on this topic.",
+   "source_or_target": "MOT6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Expects two people to get the same number of handspans for one table.",
+   "intervention_or_followup": "Measure one desk with handspans of two different people and compare the numbers."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MOT6-01",
+   "name": "MOT6-01",
+   "source_or_target": "MOT6-01",
+   "relation": "supports_recovery",
+   "description": "The learner and a partner measure the same table with handspans and with a scale and compare.",
+   "evidence_or_trigger": "Explains why the handspan results differ but the scale results match.",
+   "intervention_or_followup": "The learner and a partner measure the same table with handspans and with a scale and compare."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MOT6-01",
+   "name": "MOT6-01",
+   "source_or_target": "MOT6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains, with an example, why standard units are needed."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MOT6-02",
+   "name": "Uses the wrong number when converting, such as 1 m = 1000 cm.",
+   "description": "Uses the wrong number when converting, such as 1 m = 1000 cm, which leads to wrong answers on this topic.",
+   "source_or_target": "MOT6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes 2 m 35 cm as 2035 cm.",
+   "intervention_or_followup": "Keep a unit ladder: km to m (x1000), m to cm (x100), cm to mm (x10)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MOT6-02",
+   "name": "MOT6-02",
+   "source_or_target": "MOT6-02",
+   "relation": "supports_recovery",
+   "description": "Give five lengths with mixed units; the learner converts them to one unit using the ladder.",
+   "evidence_or_trigger": "Converts mixed units correctly to one unit.",
+   "intervention_or_followup": "Give five lengths with mixed units; the learner converts them to one unit using the ladder."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MOT6-02",
+   "name": "MOT6-02",
+   "source_or_target": "MOT6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner converts four new lengths correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MOT6-03",
+   "name": "Reads the length as the end mark even when the object does not start at zero.",
+   "description": "Reads the length as the end mark even when the object does not start at zero, which leads to wrong answers on this topic.",
+   "source_or_target": "MOT6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a pencil from 2.0 cm to 12.6 cm is 12.6 cm long.",
+   "intervention_or_followup": "Subtract the starting mark from the end mark: end - start."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MOT6-03",
+   "name": "MOT6-03",
+   "source_or_target": "MOT6-03",
+   "relation": "supports_recovery",
+   "description": "The learner measures three objects starting from the 1 cm mark and writes end - start for each.",
+   "evidence_or_trigger": "Places the scale correctly and subtracts the start mark.",
+   "intervention_or_followup": "The learner measures three objects starting from the 1 cm mark and writes end - start for each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MOT6-03",
+   "name": "MOT6-03",
+   "source_or_target": "MOT6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner measures three new objects correctly, including one curved line."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MOT6-04",
+   "name": "Thinks an object is either moving or at rest for everyone, whatever we compare it with.",
+   "description": "Thinks an object is either moving or at rest for everyone, whatever we compare it with, which leads to wrong answers on this topic.",
+   "source_or_target": "MOT6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a passenger in a moving bus is moving for the person in the next seat.",
+   "intervention_or_followup": "Ask: compared to WHAT? Check if the distance from that object changes."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MOT6-04",
+   "name": "MOT6-04",
+   "source_or_target": "MOT6-04",
+   "relation": "supports_recovery",
+   "description": "Describe a bus ride; the learner lists things the passenger is at rest compared with, and things they move compared with.",
+   "evidence_or_trigger": "Names the object of comparison when saying rest or motion.",
+   "intervention_or_followup": "Describe a bus ride; the learner lists things the passenger is at rest compared with, and things they move compared with."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MOT6-04",
+   "name": "MOT6-04",
+   "source_or_target": "MOT6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner judges rest or motion correctly in two new situations with a reason."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MOT6-05",
+   "name": "Mixes up circular motion with to-and-fro (oscillatory) motion.",
+   "description": "Mixes up circular motion with to-and-fro (oscillatory) motion, which leads to wrong answers on this topic.",
+   "source_or_target": "MOT6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls a swing's motion circular.",
+   "intervention_or_followup": "Act it out: walk straight (linear), walk in a circle (circular), sway side to side (oscillatory)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MOT6-05",
+   "name": "MOT6-05",
+   "source_or_target": "MOT6-05",
+   "relation": "supports_recovery",
+   "description": "The learner lists five moving things at home and names the type of motion of each.",
+   "evidence_or_trigger": "Names the correct type of motion for each object.",
+   "intervention_or_followup": "The learner lists five moving things at home and names the type of motion of each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MOT6-05",
+   "name": "MOT6-05",
+   "source_or_target": "MOT6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the motion type for six new examples, including one with two types."
+  },
+  {
+   "record_type": "concept",
+   "id": "MAT6-01",
+   "name": "Objects, materials and matter",
+   "description": "Tell an object from the material it is made of, and explain that matter is anything that has mass and takes up space.",
+   "domain": "Chemistry & Material Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAT6-02",
+   "name": "Lustre and hardness",
+   "description": "Sort materials as shiny (lustrous) or dull, and as hard or soft, and choose a material for a job from these properties.",
+   "domain": "Chemistry & Material Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAT6-03",
+   "name": "Dissolving and mixing in water",
+   "description": "Predict which solids dissolve in water and which liquids mix with water or form a separate layer.",
+   "domain": "Chemistry & Material Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAT6-04",
+   "name": "Floating and sinking",
+   "description": "Predict whether objects float or sink in water and explain that it depends on the material, not only on size.",
+   "domain": "Chemistry & Material Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MAT6-05",
+   "name": "Transparent, translucent and opaque",
+   "description": "Sort materials by how much light passes through: clearly (transparent), partly (translucent) or not at all (opaque).",
+   "domain": "Chemistry & Material Properties"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-01__MAT6-02",
+   "name": "MAT6-01__MAT6-02",
+   "source_or_target": "MAT6-01 -> MAT6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-01__MAT6-03",
+   "name": "MAT6-01__MAT6-03",
+   "source_or_target": "MAT6-01 -> MAT6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-01__MAT6-04",
+   "name": "MAT6-01__MAT6-04",
+   "source_or_target": "MAT6-01 -> MAT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-01__MAT6-05",
+   "name": "MAT6-01__MAT6-05",
+   "source_or_target": "MAT6-01 -> MAT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAT6-01",
+   "name": "Mixes up the object with the material it is made of.",
+   "description": "Mixes up the object with the material it is made of, which leads to wrong answers on this topic.",
+   "source_or_target": "MAT6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 'chair' when asked what material a chair is made of.",
+   "intervention_or_followup": "Ask: what is it? (object) and what is it made of? (material)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAT6-01",
+   "name": "MAT6-01",
+   "source_or_target": "MAT6-01",
+   "relation": "supports_recovery",
+   "description": "The learner makes a two-column list of ten classroom objects and their materials.",
+   "evidence_or_trigger": "Names the material for each object and gives one example of matter that is not solid.",
+   "intervention_or_followup": "The learner makes a two-column list of ten classroom objects and their materials."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAT6-01",
+   "name": "MAT6-01",
+   "source_or_target": "MAT6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner separates object and material for five new items and explains matter."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAT6-02",
+   "name": "Thinks a dull-looking metal has no lustre.",
+   "description": "Thinks a dull-looking metal has no lustre, which leads to wrong answers on this topic.",
+   "source_or_target": "MAT6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says an old copper pot is not lustrous because it looks dull.",
+   "intervention_or_followup": "Rub a dull coin or pot with sandpaper and look at the fresh surface."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAT6-02",
+   "name": "MAT6-02",
+   "source_or_target": "MAT6-02",
+   "relation": "supports_recovery",
+   "description": "The learner sorts objects into shiny/dull and hard/soft groups and picks one for a knife edge.",
+   "evidence_or_trigger": "Sorts by both properties and links a property to a use.",
+   "intervention_or_followup": "The learner sorts objects into shiny/dull and hard/soft groups and picks one for a knife edge."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAT6-02",
+   "name": "MAT6-02",
+   "source_or_target": "MAT6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts six new materials by lustre and hardness and justifies a choice."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAT6-03",
+   "name": "Thinks a solid has disappeared or been destroyed when it dissolves.",
+   "description": "Thinks a solid has disappeared or been destroyed when it dissolves, which leads to wrong answers on this topic.",
+   "source_or_target": "MAT6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the sugar is gone when it dissolves in water.",
+   "intervention_or_followup": "Taste a drop of the sugar water (with teacher permission): the sugar is still there."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAT6-03",
+   "name": "MAT6-03",
+   "source_or_target": "MAT6-03",
+   "relation": "supports_recovery",
+   "description": "The learner stirs sugar, salt, sand and oil into water and records what happens.",
+   "evidence_or_trigger": "Records which dissolved, which settled and which floated as a layer.",
+   "intervention_or_followup": "The learner stirs sugar, salt, sand and oil into water and records what happens."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAT6-03",
+   "name": "MAT6-03",
+   "source_or_target": "MAT6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts and checks the result for four new substances."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAT6-04",
+   "name": "Thinks big or heavy objects always sink and small or light ones always float.",
+   "description": "Thinks big or heavy objects always sink and small or light ones always float, which leads to wrong answers on this topic.",
+   "source_or_target": "MAT6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a big wooden log will sink because it is heavy.",
+   "intervention_or_followup": "Show a small iron nail sinking and a large wooden block floating."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAT6-04",
+   "name": "MAT6-04",
+   "source_or_target": "MAT6-04",
+   "relation": "supports_recovery",
+   "description": "The learner predicts, then tests, ten objects in a bucket of water and compares.",
+   "evidence_or_trigger": "Explains a result using the material, not only the size.",
+   "intervention_or_followup": "The learner predicts, then tests, ten objects in a bucket of water and compares."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAT6-04",
+   "name": "MAT6-04",
+   "source_or_target": "MAT6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly predicts float or sink for six new objects."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MAT6-05",
+   "name": "Mixes up translucent and transparent.",
+   "description": "Mixes up translucent and transparent, which leads to wrong answers on this topic.",
+   "source_or_target": "MAT6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls butter paper transparent because some light passes through it.",
+   "intervention_or_followup": "Look at a torch through glass, butter paper and cardboard and describe what is seen."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MAT6-05",
+   "name": "MAT6-05",
+   "source_or_target": "MAT6-05",
+   "relation": "supports_recovery",
+   "description": "The learner tests five sheets against a torch and fills: see clearly / see dimly / cannot see.",
+   "evidence_or_trigger": "Sorts each sheet correctly into the three groups.",
+   "intervention_or_followup": "The learner tests five sheets against a torch and fills: see clearly / see dimly / cannot see."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MAT6-05",
+   "name": "MAT6-05",
+   "source_or_target": "MAT6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts five new materials and picks the right one for a use."
+  },
+  {
+   "record_type": "concept",
+   "id": "TMP6-01",
+   "name": "Hot, cold and why touch can mislead",
+   "description": "Explain that our sense of touch is not a reliable way to tell how hot or cold something is.",
+   "domain": "Thermodynamics"
+  },
+  {
+   "record_type": "concept",
+   "id": "TMP6-02",
+   "name": "Temperature and its units",
+   "description": "Say that temperature tells how hot or cold something is, and name its units: degree Celsius in daily use and kelvin as the SI unit.",
+   "domain": "Thermodynamics"
+  },
+  {
+   "record_type": "concept",
+   "id": "TMP6-03",
+   "name": "Clinical thermometer and body temperature",
+   "description": "Use a clinical thermometer safely, know its range (about 35 to 42 degrees Celsius) and that about 37 degrees Celsius is normal body temperature.",
+   "domain": "Thermodynamics"
+  },
+  {
+   "record_type": "concept",
+   "id": "TMP6-04",
+   "name": "Reading a thermometer scale",
+   "description": "Find the value of one small division on a thermometer scale and use it to read the temperature.",
+   "domain": "Thermodynamics"
+  },
+  {
+   "record_type": "concept",
+   "id": "TMP6-05",
+   "name": "Using a laboratory thermometer correctly",
+   "description": "Use a laboratory thermometer: hold it upright, bulb in the liquid not touching the container, read with the eye level, read while it is in the liquid.",
+   "domain": "Thermodynamics"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-01__TMP6-02",
+   "name": "TMP6-01__TMP6-02",
+   "source_or_target": "TMP6-01 -> TMP6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-02__TMP6-03",
+   "name": "TMP6-02__TMP6-03",
+   "source_or_target": "TMP6-02 -> TMP6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-02__TMP6-04",
+   "name": "TMP6-02__TMP6-04",
+   "source_or_target": "TMP6-02 -> TMP6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-04__TMP6-05",
+   "name": "TMP6-04__TMP6-05",
+   "source_or_target": "TMP6-04 -> TMP6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "TMP6-03__TMP6-05",
+   "name": "TMP6-03__TMP6-05",
+   "source_or_target": "TMP6-03 -> TMP6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TMP6-01",
+   "name": "Thinks touching is enough to know exact temperature.",
+   "description": "Thinks touching is enough to know exact temperature, which leads to wrong answers on this topic.",
+   "source_or_target": "TMP6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a child surely has fever because the forehead feels hot.",
+   "intervention_or_followup": "Do the three-bowl test: warm, tap and cold water."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TMP6-01",
+   "name": "TMP6-01",
+   "source_or_target": "TMP6-01",
+   "relation": "supports_recovery",
+   "description": "The learner does the three-bowl test and writes what each hand felt and why.",
+   "evidence_or_trigger": "Explains that the same water felt different to each hand.",
+   "intervention_or_followup": "The learner does the three-bowl test and writes what each hand felt and why."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TMP6-01",
+   "name": "TMP6-01",
+   "source_or_target": "TMP6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why a thermometer is needed in two new situations."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TMP6-02",
+   "name": "Mixes up temperature units with units of other quantities.",
+   "description": "Mixes up temperature units with units of other quantities, which leads to wrong answers on this topic.",
+   "source_or_target": "TMP6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes a temperature in metres or grams, or says Celsius is the SI unit.",
+   "intervention_or_followup": "Make a quantity-unit table: length-metre, mass-kilogram, temperature-kelvin (and degree Celsius)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TMP6-02",
+   "name": "TMP6-02",
+   "source_or_target": "TMP6-02",
+   "relation": "supports_recovery",
+   "description": "The learner reads three weather reports and underlines each temperature with its unit.",
+   "evidence_or_trigger": "Names the right unit for temperature.",
+   "intervention_or_followup": "The learner reads three weather reports and underlines each temperature with its unit."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TMP6-02",
+   "name": "TMP6-02",
+   "source_or_target": "TMP6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names temperature units correctly in three new statements."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TMP6-03",
+   "name": "Thinks a clinical thermometer can measure any temperature.",
+   "description": "Thinks a clinical thermometer can measure any temperature, which leads to wrong answers on this topic.",
+   "source_or_target": "TMP6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Suggests using a clinical thermometer for boiling water or hot tea.",
+   "intervention_or_followup": "Look at its scale: the highest mark is 42 degrees Celsius, so it suits only body temperature."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TMP6-03",
+   "name": "TMP6-03",
+   "source_or_target": "TMP6-03",
+   "relation": "supports_recovery",
+   "description": "The learner reads temperatures on a few clinical thermometer pictures described in words and says normal or fever.",
+   "evidence_or_trigger": "Reads body temperature correctly and says if it is a fever.",
+   "intervention_or_followup": "The learner reads temperatures on a few clinical thermometer pictures described in words and says normal or fever."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TMP6-03",
+   "name": "TMP6-03",
+   "source_or_target": "TMP6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads three body temperatures and explains the range limit."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TMP6-04",
+   "name": "Takes every small division as 1 degree whatever the scale.",
+   "description": "Takes every small division as 1 degree whatever the scale, which leads to wrong answers on this topic.",
+   "source_or_target": "TMP6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Reads 3 small divisions above 40 as 43 when each division is 0.5 degree.",
+   "intervention_or_followup": "Find one division: difference between two marks divided by the number of divisions."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TMP6-04",
+   "name": "TMP6-04",
+   "source_or_target": "TMP6-04",
+   "relation": "supports_recovery",
+   "description": "Give three scales described in words; the learner finds the value of one division, then reads the level.",
+   "evidence_or_trigger": "Works out one division before reading the level.",
+   "intervention_or_followup": "Give three scales described in words; the learner finds the value of one division, then reads the level."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TMP6-04",
+   "name": "TMP6-04",
+   "source_or_target": "TMP6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads three new scales with different divisions correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-TMP6-05",
+   "name": "Takes the thermometer out of the liquid before reading it.",
+   "description": "Takes the thermometer out of the liquid before reading it, which leads to wrong answers on this topic.",
+   "source_or_target": "TMP6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Lifts the thermometer out of hot water to read it.",
+   "intervention_or_followup": "Watch the level fall when it is taken out; read it while still in the water."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-TMP6-05",
+   "name": "TMP6-05",
+   "source_or_target": "TMP6-05",
+   "relation": "supports_recovery",
+   "description": "The learner measures tap water and warm water with a lab thermometer, following a checklist.",
+   "evidence_or_trigger": "Follows every step on the checklist.",
+   "intervention_or_followup": "The learner measures tap water and warm water with a lab thermometer, following a checklist."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-TMP6-05",
+   "name": "TMP6-05",
+   "source_or_target": "TMP6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner spots the mistake in three described measurements."
+  },
+  {
+   "record_type": "concept",
+   "id": "WTR6-01",
+   "name": "The three states of water",
+   "description": "Name the solid, liquid and gas states of water (ice, water, water vapour) and find each in daily life.",
+   "domain": "Physical Chemistry"
+  },
+  {
+   "record_type": "concept",
+   "id": "WTR6-02",
+   "name": "Shape and volume of solids, liquids and gases",
+   "description": "Tell that solids keep their shape and volume, liquids keep volume but take the container's shape, and gases fill all the space.",
+   "domain": "Physical Chemistry"
+  },
+  {
+   "record_type": "concept",
+   "id": "WTR6-03",
+   "name": "Changes of state of water",
+   "description": "Name melting, freezing, evaporation and condensation and spot them in daily life.",
+   "domain": "Physical Chemistry"
+  },
+  {
+   "record_type": "concept",
+   "id": "WTR6-04",
+   "name": "What makes water evaporate faster",
+   "description": "Explain how heat, wind, a larger open surface and dry air make evaporation faster.",
+   "domain": "Physical Chemistry"
+  },
+  {
+   "record_type": "concept",
+   "id": "WTR6-05",
+   "name": "Cooling by evaporation and the water cycle",
+   "description": "Explain that evaporation cools things, and describe how water moves through evaporation, condensation and rain.",
+   "domain": "Physical Chemistry"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-01__WTR6-02",
+   "name": "WTR6-01__WTR6-02",
+   "source_or_target": "WTR6-01 -> WTR6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-01__WTR6-03",
+   "name": "WTR6-01__WTR6-03",
+   "source_or_target": "WTR6-01 -> WTR6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-03__WTR6-04",
+   "name": "WTR6-03__WTR6-04",
+   "source_or_target": "WTR6-03 -> WTR6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-04__WTR6-05",
+   "name": "WTR6-04__WTR6-05",
+   "source_or_target": "WTR6-04 -> WTR6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-03__WTR6-05",
+   "name": "WTR6-03__WTR6-05",
+   "source_or_target": "WTR6-03 -> WTR6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WTR6-01",
+   "name": "Thinks ice, water and water vapour are different substances.",
+   "description": "Thinks ice, water and water vapour are different substances, which leads to wrong answers on this topic.",
+   "source_or_target": "WTR6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says steam or vapour is not water.",
+   "intervention_or_followup": "Melt ice, then heat the water: the same water changes state."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WTR6-01",
+   "name": "WTR6-01",
+   "source_or_target": "WTR6-01",
+   "relation": "supports_recovery",
+   "description": "The learner lists two places at home where each state of water is found.",
+   "evidence_or_trigger": "Gives correct examples of all three states.",
+   "intervention_or_followup": "The learner lists two places at home where each state of water is found."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WTR6-01",
+   "name": "WTR6-01",
+   "source_or_target": "WTR6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the state of water in five new examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WTR6-02",
+   "name": "Thinks a liquid's amount changes when it is poured into a different shaped container.",
+   "description": "Thinks a liquid's amount changes when it is poured into a different shaped container, which leads to wrong answers on this topic.",
+   "source_or_target": "WTR6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says water poured into a wide bowl becomes less.",
+   "intervention_or_followup": "Pour 200 mL into a bowl and back into a measuring cup."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WTR6-02",
+   "name": "WTR6-02",
+   "source_or_target": "WTR6-02",
+   "relation": "supports_recovery",
+   "description": "The learner pours the same water into three containers and measures it back each time.",
+   "evidence_or_trigger": "Says the volume stayed the same and only the shape changed.",
+   "intervention_or_followup": "The learner pours the same water into three containers and measures it back each time."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WTR6-02",
+   "name": "WTR6-02",
+   "source_or_target": "WTR6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner describes shape and volume for one solid, liquid and gas in new examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WTR6-03",
+   "name": "Thinks water drops outside a cold glass leak through the glass.",
+   "description": "Thinks water drops outside a cold glass leak through the glass, which leads to wrong answers on this topic.",
+   "source_or_target": "WTR6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says drops on a cold steel glass came from inside it.",
+   "intervention_or_followup": "Put ice in a closed dry glass with coloured water inside: the outside drops are not coloured."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WTR6-03",
+   "name": "WTR6-03",
+   "source_or_target": "WTR6-03",
+   "relation": "supports_recovery",
+   "description": "The learner matches six daily-life pictures described in words to the four changes.",
+   "evidence_or_trigger": "Names the change and the starting and ending state.",
+   "intervention_or_followup": "The learner matches six daily-life pictures described in words to the four changes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WTR6-03",
+   "name": "WTR6-03",
+   "source_or_target": "WTR6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the change of state in five new examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WTR6-04",
+   "name": "Thinks only sunlight causes evaporation.",
+   "description": "Thinks only sunlight causes evaporation, which leads to wrong answers on this topic.",
+   "source_or_target": "WTR6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says clothes cannot dry in the shade or on a windy cloudy day.",
+   "intervention_or_followup": "Dry two wet cloth pieces in the shade, one under a fan."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WTR6-04",
+   "name": "WTR6-04",
+   "source_or_target": "WTR6-04",
+   "relation": "supports_recovery",
+   "description": "The learner plans a fair test for one factor, e.g. spread out vs folded cloth.",
+   "evidence_or_trigger": "Names the factor changed and explains the result.",
+   "intervention_or_followup": "The learner plans a fair test for one factor, e.g. spread out vs folded cloth."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WTR6-04",
+   "name": "WTR6-04",
+   "source_or_target": "WTR6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts which dries first in three new situations and explains."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-WTR6-05",
+   "name": "Thinks clouds are made of water vapour or smoke.",
+   "description": "Thinks clouds are made of water vapour or smoke, which leads to wrong answers on this topic.",
+   "source_or_target": "WTR6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says clouds are a gas or smoke from factories.",
+   "intervention_or_followup": "Show breath condensing on a cold mirror: vapour cools into tiny drops, like clouds."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-WTR6-05",
+   "name": "WTR6-05",
+   "source_or_target": "WTR6-05",
+   "relation": "supports_recovery",
+   "description": "The learner draws the water cycle as a story of one water drop and labels each change.",
+   "evidence_or_trigger": "Labels evaporation, condensation and rain in the right order.",
+   "intervention_or_followup": "The learner draws the water cycle as a story of one water drop and labels each change."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-WTR6-05",
+   "name": "WTR6-05",
+   "source_or_target": "WTR6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains the water cycle and one cooling-by-evaporation example."
+  },
+  {
+   "record_type": "concept",
+   "id": "SEP6-01",
+   "name": "Why we separate; handpicking and sieving",
+   "description": "Say why we separate mixtures and use handpicking and sieving when parts differ in size or look.",
+   "domain": "Separation Sciences"
+  },
+  {
+   "record_type": "concept",
+   "id": "SEP6-02",
+   "name": "Threshing and winnowing",
+   "description": "Describe threshing (getting grains from stalks) and winnowing (separating light husk from heavy grain with wind).",
+   "domain": "Separation Sciences"
+  },
+  {
+   "record_type": "concept",
+   "id": "SEP6-03",
+   "name": "Settling, decanting and filtering",
+   "description": "Use sedimentation, decantation and filtration to separate insoluble solids from a liquid.",
+   "domain": "Separation Sciences"
+  },
+  {
+   "record_type": "concept",
+   "id": "SEP6-04",
+   "name": "Evaporation and magnets for separating",
+   "description": "Use evaporation to get back a dissolved solid, and a magnet to pick out iron from a mixture.",
+   "domain": "Separation Sciences"
+  },
+  {
+   "record_type": "concept",
+   "id": "SEP6-05",
+   "name": "Separating a mixture in several steps",
+   "description": "Plan the order of methods to separate a mixture with three or more parts.",
+   "domain": "Separation Sciences"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-01__SEP6-02",
+   "name": "SEP6-01__SEP6-02",
+   "source_or_target": "SEP6-01 -> SEP6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-01__SEP6-03",
+   "name": "SEP6-01__SEP6-03",
+   "source_or_target": "SEP6-01 -> SEP6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-03__SEP6-04",
+   "name": "SEP6-03__SEP6-04",
+   "source_or_target": "SEP6-03 -> SEP6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-04__SEP6-05",
+   "name": "SEP6-04__SEP6-05",
+   "source_or_target": "SEP6-04 -> SEP6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-02__SEP6-05",
+   "name": "SEP6-02__SEP6-05",
+   "source_or_target": "SEP6-02 -> SEP6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SEP6-01",
+   "name": "Uses handpicking even when the parts are tiny and many.",
+   "description": "Uses handpicking even when the parts are tiny and many, which leads to wrong answers on this topic.",
+   "source_or_target": "SEP6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Suggests handpicking to remove bran from flour.",
+   "intervention_or_followup": "Ask: how big are the parts and how many are there?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SEP6-01",
+   "name": "SEP6-01",
+   "source_or_target": "SEP6-01",
+   "relation": "supports_recovery",
+   "description": "Give rice with stones and flour with bran; the learner picks a method for each and says why.",
+   "evidence_or_trigger": "Picks the method from the size and number of the parts.",
+   "intervention_or_followup": "Give rice with stones and flour with bran; the learner picks a method for each and says why."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SEP6-01",
+   "name": "SEP6-01",
+   "source_or_target": "SEP6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner chooses handpicking or sieving correctly for four new mixtures."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SEP6-02",
+   "name": "Mixes up threshing and winnowing.",
+   "description": "Mixes up threshing and winnowing, which leads to wrong answers on this topic.",
+   "source_or_target": "SEP6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls beating stalks winnowing.",
+   "intervention_or_followup": "Order the farm story: harvest, thresh (beat), winnow (wind)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SEP6-02",
+   "name": "SEP6-02",
+   "source_or_target": "SEP6-02",
+   "relation": "supports_recovery",
+   "description": "The learner winnows a small mix of grain and paper bits in front of a fan.",
+   "evidence_or_trigger": "Explains which part falls near and which is blown away, and why.",
+   "intervention_or_followup": "The learner winnows a small mix of grain and paper bits in front of a fan."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SEP6-02",
+   "name": "SEP6-02",
+   "source_or_target": "SEP6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains both methods and when each is used."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SEP6-03",
+   "name": "Thinks filtering removes a solid that is dissolved in water.",
+   "description": "Thinks filtering removes a solid that is dissolved in water, which leads to wrong answers on this topic.",
+   "source_or_target": "SEP6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Expects filter paper to remove salt from salt water.",
+   "intervention_or_followup": "Filter salt water and taste a drop of the filtrate (with teacher permission): still salty."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SEP6-03",
+   "name": "SEP6-03",
+   "source_or_target": "SEP6-03",
+   "relation": "supports_recovery",
+   "description": "The learner cleans muddy water by settling, pouring off and filtering, and notes each step.",
+   "evidence_or_trigger": "Puts the three steps in order and names what each removes.",
+   "intervention_or_followup": "The learner cleans muddy water by settling, pouring off and filtering, and notes each step."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SEP6-03",
+   "name": "SEP6-03",
+   "source_or_target": "SEP6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner chooses the right step for three new liquid mixtures."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SEP6-04",
+   "name": "Thinks a dissolved solid is lost when the water evaporates.",
+   "description": "Thinks a dissolved solid is lost when the water evaporates, which leads to wrong answers on this topic.",
+   "source_or_target": "SEP6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Expects nothing to be left after salt water dries.",
+   "intervention_or_followup": "Leave a plate of salt water in the sun and look at it after a day."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SEP6-04",
+   "name": "SEP6-04",
+   "source_or_target": "SEP6-04",
+   "relation": "supports_recovery",
+   "description": "The learner gets salt back from salt water on a plate and pulls iron filings from sand with a magnet.",
+   "evidence_or_trigger": "Names the method and what makes it work (dissolved / magnetic).",
+   "intervention_or_followup": "The learner gets salt back from salt water on a plate and pulls iron filings from sand with a magnet."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SEP6-04",
+   "name": "SEP6-04",
+   "source_or_target": "SEP6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks evaporation or a magnet correctly for three new mixtures."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-SEP6-05",
+   "name": "Picks a correct method but uses it at the wrong step.",
+   "description": "Picks a correct method but uses it at the wrong step, which leads to wrong answers on this topic.",
+   "source_or_target": "SEP6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Evaporates the water before filtering out the sand.",
+   "intervention_or_followup": "Ask which part can be taken out first without disturbing the others."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-SEP6-05",
+   "name": "SEP6-05",
+   "source_or_target": "SEP6-05",
+   "relation": "supports_recovery",
+   "description": "Give a mixture of iron filings, sand and salt; the learner writes the steps and what each removes.",
+   "evidence_or_trigger": "Writes steps in a working order and names what each removes.",
+   "intervention_or_followup": "Give a mixture of iron filings, sand and salt; the learner writes the steps and what each removes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-SEP6-05",
+   "name": "SEP6-05",
+   "source_or_target": "SEP6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner plans working step orders for two new mixtures."
+  },
+  {
+   "record_type": "concept",
+   "id": "LIV6-01",
+   "name": "Living and non-living things",
+   "description": "Tell living from non-living things by checking for features like growth, breathing, need for food and reproduction.",
+   "domain": "Zoology & Ecology"
+  },
+  {
+   "record_type": "concept",
+   "id": "LIV6-02",
+   "name": "Features of living beings",
+   "description": "Name the features of living beings (growth, movement, respiration, need for food, response to stimuli, reproduction) and spot them in plants and animals.",
+   "domain": "Zoology & Ecology"
+  },
+  {
+   "record_type": "concept",
+   "id": "LIV6-03",
+   "name": "What seeds need to germinate",
+   "description": "Plan and explain tests that show seeds need water, air and warmth to germinate.",
+   "domain": "Zoology & Ecology"
+  },
+  {
+   "record_type": "concept",
+   "id": "LIV6-04",
+   "name": "Life cycle of a plant",
+   "description": "Describe the life cycle of a flowering plant: seed, seedling, grown plant, flowers, fruits with seeds, and again.",
+   "domain": "Zoology & Ecology"
+  },
+  {
+   "record_type": "concept",
+   "id": "LIV6-05",
+   "name": "Life cycles of animals",
+   "description": "Describe life cycles of animals such as the mosquito (egg, larva, pupa, adult) and frog, and use them to explain everyday actions.",
+   "domain": "Zoology & Ecology"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-01__LIV6-02",
+   "name": "LIV6-01__LIV6-02",
+   "source_or_target": "LIV6-01 -> LIV6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-02__LIV6-03",
+   "name": "LIV6-02__LIV6-03",
+   "source_or_target": "LIV6-02 -> LIV6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-03__LIV6-04",
+   "name": "LIV6-03__LIV6-04",
+   "source_or_target": "LIV6-03 -> LIV6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-04__LIV6-05",
+   "name": "LIV6-04__LIV6-05",
+   "source_or_target": "LIV6-04 -> LIV6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "LIV6-02__LIV6-05",
+   "name": "LIV6-02__LIV6-05",
+   "source_or_target": "LIV6-02 -> LIV6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LIV6-01",
+   "name": "Thinks anything that moves is living.",
+   "description": "Thinks anything that moves is living, which leads to wrong answers on this topic.",
+   "source_or_target": "LIV6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a car or a cloud is living because it moves.",
+   "intervention_or_followup": "Check several features, not just one: does it grow, breathe, need food and reproduce?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LIV6-01",
+   "name": "LIV6-01",
+   "source_or_target": "LIV6-01",
+   "relation": "supports_recovery",
+   "description": "The learner fills a tick table of features for a dog, a mango tree, a car and a cloud.",
+   "evidence_or_trigger": "Decides living or non-living using several features.",
+   "intervention_or_followup": "The learner fills a tick table of features for a dog, a mango tree, a car and a cloud."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LIV6-01",
+   "name": "LIV6-01",
+   "source_or_target": "LIV6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts six new things and gives two reasons for each."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LIV6-02",
+   "name": "Thinks plants do not breathe or respond because they do not walk.",
+   "description": "Thinks plants do not breathe or respond because they do not walk, which leads to wrong answers on this topic.",
+   "source_or_target": "LIV6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a plant is not living because it cannot move from place to place.",
+   "intervention_or_followup": "Show a touch-me-not plant or a plant bending to light."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LIV6-02",
+   "name": "LIV6-02",
+   "source_or_target": "LIV6-02",
+   "relation": "supports_recovery",
+   "description": "The learner gives one plant example and one animal example for each feature.",
+   "evidence_or_trigger": "Gives correct examples of each feature in both plants and animals.",
+   "intervention_or_followup": "The learner gives one plant example and one animal example for each feature."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LIV6-02",
+   "name": "LIV6-02",
+   "source_or_target": "LIV6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names the feature shown in five new examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LIV6-03",
+   "name": "Thinks seeds need sunlight or soil to germinate.",
+   "description": "Thinks seeds need sunlight or soil to germinate, which leads to wrong answers on this topic.",
+   "source_or_target": "LIV6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says seeds in a dark cupboard on moist cotton cannot sprout.",
+   "intervention_or_followup": "Sprout moong on wet cotton in a dark box and look after three days."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LIV6-03",
+   "name": "LIV6-03",
+   "source_or_target": "LIV6-03",
+   "relation": "supports_recovery",
+   "description": "The learner sets up seeds: dry, wet, under water and in the fridge, and records which sprout.",
+   "evidence_or_trigger": "Links each result to water, air or warmth being missing.",
+   "intervention_or_followup": "The learner sets up seeds: dry, wet, under water and in the fridge, and records which sprout."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LIV6-03",
+   "name": "LIV6-03",
+   "source_or_target": "LIV6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the result for three new seed set-ups and explains."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LIV6-04",
+   "name": "Puts flowers or fruits before the seedling stage.",
+   "description": "Puts flowers or fruits before the seedling stage, which leads to wrong answers on this topic.",
+   "source_or_target": "LIV6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Orders the stages as seed, flower, seedling, fruit.",
+   "intervention_or_followup": "Grow a bean plant over weeks and keep a picture diary of each stage."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LIV6-04",
+   "name": "LIV6-04",
+   "source_or_target": "LIV6-04",
+   "relation": "supports_recovery",
+   "description": "The learner orders stage cards of a plant and explains why it is a cycle.",
+   "evidence_or_trigger": "Orders the stages and links the new seeds back to the start.",
+   "intervention_or_followup": "The learner orders stage cards of a plant and explains why it is a cycle."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LIV6-04",
+   "name": "LIV6-04",
+   "source_or_target": "LIV6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders the stages and explains the cycle for a new plant."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-LIV6-05",
+   "name": "Thinks young animals always look like small adults.",
+   "description": "Thinks young animals always look like small adults, which leads to wrong answers on this topic.",
+   "source_or_target": "LIV6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a mosquito egg hatches into a small mosquito.",
+   "intervention_or_followup": "Compare a puppy (looks like the parent) with a larva and tadpole (look very different)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-LIV6-05",
+   "name": "LIV6-05",
+   "source_or_target": "LIV6-05",
+   "relation": "supports_recovery",
+   "description": "The learner draws the mosquito life cycle and marks the stages that live in water.",
+   "evidence_or_trigger": "Names the stages in order and links water stages to stopping mosquitoes.",
+   "intervention_or_followup": "The learner draws the mosquito life cycle and marks the stages that live in water."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-LIV6-05",
+   "name": "LIV6-05",
+   "source_or_target": "LIV6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders the stages of two animals and explains why still water must be removed."
+  },
+  {
+   "record_type": "concept",
+   "id": "NAT6-01",
+   "name": "Air and what it is made of",
+   "description": "Say that air is a mixture, mostly nitrogen with about one-fifth oxygen, and give uses of air such as breathing, burning and wind energy.",
+   "domain": "Environmental Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "NAT6-02",
+   "name": "Water as a precious resource",
+   "description": "Explain why fresh water is limited, where it comes from, and ways like rainwater harvesting to save it.",
+   "domain": "Environmental Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "NAT6-03",
+   "name": "Soil and forests",
+   "description": "Explain why soil and forests are important and how tree roots protect the soil from being washed away.",
+   "domain": "Environmental Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "NAT6-04",
+   "name": "Renewable and non-renewable resources",
+   "description": "Sort natural resources into renewable (sunlight, wind, water) and non-renewable (coal, petroleum, natural gas) and explain why.",
+   "domain": "Environmental Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "NAT6-05",
+   "name": "Using natural resources wisely",
+   "description": "Suggest ways to save resources at home and school, such as saving electricity, storing rainwater and using solar energy.",
+   "domain": "Environmental Science"
+  },
+  {
+   "record_type": "edge",
+   "id": "NAT6-01__NAT6-04",
+   "name": "NAT6-01__NAT6-04",
+   "source_or_target": "NAT6-01 -> NAT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NAT6-02__NAT6-04",
+   "name": "NAT6-02__NAT6-04",
+   "source_or_target": "NAT6-02 -> NAT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NAT6-03__NAT6-04",
+   "name": "NAT6-03__NAT6-04",
+   "source_or_target": "NAT6-03 -> NAT6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NAT6-04__NAT6-05",
+   "name": "NAT6-04__NAT6-05",
+   "source_or_target": "NAT6-04 -> NAT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NAT6-02__NAT6-05",
+   "name": "NAT6-02__NAT6-05",
+   "source_or_target": "NAT6-02 -> NAT6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NAT6-01",
+   "name": "Thinks air is mostly oxygen.",
+   "description": "Thinks air is mostly oxygen, which leads to wrong answers on this topic.",
+   "source_or_target": "NAT6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says oxygen is the gas present in the largest amount in air.",
+   "intervention_or_followup": "Use a 100-bead model: 78 beads nitrogen, 21 oxygen, 1 other gases."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NAT6-01",
+   "name": "NAT6-01",
+   "source_or_target": "NAT6-01",
+   "relation": "supports_recovery",
+   "description": "The learner makes a bead or circle model of air and lists three uses of air.",
+   "evidence_or_trigger": "Shows nitrogen as the largest part and names uses of air.",
+   "intervention_or_followup": "The learner makes a bead or circle model of air and lists three uses of air."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NAT6-01",
+   "name": "NAT6-01",
+   "source_or_target": "NAT6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner states the main parts of air and explains two uses."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NAT6-02",
+   "name": "Thinks there is plenty of drinking water because most of the Earth is covered with water.",
+   "description": "Thinks there is plenty of drinking water because most of the Earth is covered with water, which leads to wrong answers on this topic.",
+   "source_or_target": "NAT6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says no place should ever have a water shortage.",
+   "intervention_or_followup": "Show a full bucket as all water; one small cup is fresh water we can use."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NAT6-02",
+   "name": "NAT6-02",
+   "source_or_target": "NAT6-02",
+   "relation": "supports_recovery",
+   "description": "The learner lists water use at home for a day and marks two ways to save water.",
+   "evidence_or_trigger": "Explains why fresh water is limited and gives ways to save it.",
+   "intervention_or_followup": "The learner lists water use at home for a day and marks two ways to save water."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NAT6-02",
+   "name": "NAT6-02",
+   "source_or_target": "NAT6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains fresh water shortage and two saving methods."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NAT6-03",
+   "name": "Thinks soil can be quickly replaced when it is washed away.",
+   "description": "Thinks soil can be quickly replaced when it is washed away, which leads to wrong answers on this topic.",
+   "source_or_target": "NAT6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says lost top soil will come back in a few weeks.",
+   "intervention_or_followup": "Pour water over a bare tray of soil and a tray with grass and compare."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NAT6-03",
+   "name": "NAT6-03",
+   "source_or_target": "NAT6-03",
+   "relation": "supports_recovery",
+   "description": "The learner lists five things forests give and explains how roots hold the soil.",
+   "evidence_or_trigger": "Names forest products and explains soil erosion.",
+   "intervention_or_followup": "The learner lists five things forests give and explains how roots hold the soil."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NAT6-03",
+   "name": "NAT6-03",
+   "source_or_target": "NAT6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why bare slopes lose soil and how to prevent it."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NAT6-04",
+   "name": "Thinks coal is renewable because it is made naturally.",
+   "description": "Thinks coal is renewable because it is made naturally, which leads to wrong answers on this topic.",
+   "source_or_target": "NAT6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls coal renewable because nature makes it.",
+   "intervention_or_followup": "Ask: how long does nature take to make it again compared with how fast we use it?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NAT6-04",
+   "name": "NAT6-04",
+   "source_or_target": "NAT6-04",
+   "relation": "supports_recovery",
+   "description": "The learner sorts ten resource cards and writes the time each takes to be replaced.",
+   "evidence_or_trigger": "Sorts correctly using how fast nature replaces the resource.",
+   "intervention_or_followup": "The learner sorts ten resource cards and writes the time each takes to be replaced."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NAT6-04",
+   "name": "NAT6-04",
+   "source_or_target": "NAT6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts six new resources and gives the reason."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-NAT6-05",
+   "name": "Thinks one person's saving makes no difference.",
+   "description": "Thinks one person's saving makes no difference, which leads to wrong answers on this topic.",
+   "source_or_target": "NAT6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Leaves lights and taps on, saying it does not matter.",
+   "intervention_or_followup": "Count: one dripping tap can waste many buckets of water in a month."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-NAT6-05",
+   "name": "NAT6-05",
+   "source_or_target": "NAT6-05",
+   "relation": "supports_recovery",
+   "description": "The learner makes a one-week saving chart for water and electricity at home.",
+   "evidence_or_trigger": "Names actions that save resources and why they help.",
+   "intervention_or_followup": "The learner makes a one-week saving chart for water and electricity at home."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-NAT6-05",
+   "name": "NAT6-05",
+   "source_or_target": "NAT6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner picks wise choices in three new situations and explains each."
+  },
+  {
+   "record_type": "concept",
+   "id": "AST6-01",
+   "name": "Stars and the Sun",
+   "description": "Explain that stars are huge, hot balls of gas that give their own light, and that the Sun is our nearest star.",
+   "domain": "Astronomy & Space Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "AST6-02",
+   "name": "Constellations and the Pole Star",
+   "description": "Recognise constellations such as Ursa Major (Saptarishi) and use them to find the Pole Star, which shows north.",
+   "domain": "Astronomy & Space Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "AST6-03",
+   "name": "Planets of the Solar System",
+   "description": "Name the eight planets in order from the Sun and say that planets go around the Sun and reflect its light.",
+   "domain": "Astronomy & Space Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "AST6-04",
+   "name": "The Moon, asteroids and comets",
+   "description": "Describe the Moon as Earth's natural satellite, and asteroids and comets as other members of the Solar System.",
+   "domain": "Astronomy & Space Science"
+  },
+  {
+   "record_type": "concept",
+   "id": "AST6-05",
+   "name": "Watching the night sky and exploring space",
+   "description": "Explain how light pollution hides stars and how India explores space through missions like Chandrayaan.",
+   "domain": "Astronomy & Space Science"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-01__AST6-02",
+   "name": "AST6-01__AST6-02",
+   "source_or_target": "AST6-01 -> AST6-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-01__AST6-03",
+   "name": "AST6-01__AST6-03",
+   "source_or_target": "AST6-01 -> AST6-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-03__AST6-04",
+   "name": "AST6-03__AST6-04",
+   "source_or_target": "AST6-03 -> AST6-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-02__AST6-05",
+   "name": "AST6-02__AST6-05",
+   "source_or_target": "AST6-02 -> AST6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "AST6-04__AST6-05",
+   "name": "AST6-04__AST6-05",
+   "source_or_target": "AST6-04 -> AST6-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AST6-01",
+   "name": "Thinks the Sun is not a star because it looks different from night stars.",
+   "description": "Thinks the Sun is not a star because it looks different from night stars, which leads to wrong answers on this topic.",
+   "source_or_target": "AST6-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says stars are small and the Sun is a planet.",
+   "intervention_or_followup": "A street light looks tiny far away: stars look small because they are very far."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AST6-01",
+   "name": "AST6-01",
+   "source_or_target": "AST6-01",
+   "relation": "supports_recovery",
+   "description": "The learner writes three ways the Sun is like other stars and why it looks bigger.",
+   "evidence_or_trigger": "Says the Sun is a star that looks big because it is close.",
+   "intervention_or_followup": "The learner writes three ways the Sun is like other stars and why it looks bigger."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AST6-01",
+   "name": "AST6-01",
+   "source_or_target": "AST6-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why the Sun is a star and why stars are not seen in the day."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AST6-02",
+   "name": "Thinks constellation stars are close to each other in space.",
+   "description": "Thinks constellation stars are close to each other in space, which leads to wrong answers on this topic.",
+   "source_or_target": "AST6-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says a constellation is one big star.",
+   "intervention_or_followup": "Join the dots of Saptarishi on paper and point from its cup to the Pole Star."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AST6-02",
+   "name": "AST6-02",
+   "source_or_target": "AST6-02",
+   "relation": "supports_recovery",
+   "description": "The learner draws Saptarishi from memory and marks how to find the Pole Star.",
+   "evidence_or_trigger": "Draws the pattern and shows the pointer stars.",
+   "intervention_or_followup": "The learner draws Saptarishi from memory and marks how to find the Pole Star."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AST6-02",
+   "name": "AST6-02",
+   "source_or_target": "AST6-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains what a constellation is and finds the Pole Star from Saptarishi."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AST6-03",
+   "name": "Thinks planets make their own light like stars.",
+   "description": "Thinks planets make their own light like stars, which leads to wrong answers on this topic.",
+   "source_or_target": "AST6-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls Venus a star because it shines brightly.",
+   "intervention_or_followup": "Shine a torch on a ball in a dark room: the ball shines only by reflected light."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AST6-03",
+   "name": "AST6-03",
+   "source_or_target": "AST6-03",
+   "relation": "supports_recovery",
+   "description": "The learner makes a planet order memory line and marks one fact about each planet.",
+   "evidence_or_trigger": "Names the planets in order and says they shine by reflected light.",
+   "intervention_or_followup": "The learner makes a planet order memory line and marks one fact about each planet."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AST6-03",
+   "name": "AST6-03",
+   "source_or_target": "AST6-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner orders the planets and explains why Venus is not a star."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AST6-04",
+   "name": "Thinks the Moon gives out its own light.",
+   "description": "Thinks the Moon gives out its own light, which leads to wrong answers on this topic.",
+   "source_or_target": "AST6-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says moonlight is the Moon's own light.",
+   "intervention_or_followup": "Shine a torch on a ball held by a friend: the lit side is what we see."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AST6-04",
+   "name": "AST6-04",
+   "source_or_target": "AST6-04",
+   "relation": "supports_recovery",
+   "description": "The learner makes a fact card each for the Moon, asteroids and comets.",
+   "evidence_or_trigger": "Says the Moon reflects sunlight and where asteroids are found.",
+   "intervention_or_followup": "The learner makes a fact card each for the Moon, asteroids and comets."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AST6-04",
+   "name": "AST6-04",
+   "source_or_target": "AST6-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly describes the Moon, asteroids and comets in their own words."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-AST6-05",
+   "name": "Thinks city skies have fewer stars than village skies.",
+   "description": "Thinks city skies have fewer stars than village skies, which leads to wrong answers on this topic.",
+   "source_or_target": "AST6-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says there are fewer stars above cities.",
+   "intervention_or_followup": "Compare a torch in a dark room and in a bright room: it is the same torch, harder to see."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-AST6-05",
+   "name": "AST6-05",
+   "source_or_target": "AST6-05",
+   "relation": "supports_recovery",
+   "description": "The learner counts stars seen from home on a clear night, once with lights on nearby and once in a darker spot.",
+   "evidence_or_trigger": "Explains the difference in counts using light pollution.",
+   "intervention_or_followup": "The learner counts stars seen from home on a clear night, once with lights on nearby and once in a darker spot."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-AST6-05",
+   "name": "AST6-05",
+   "source_or_target": "AST6-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains light pollution and names one Indian space mission and its target."
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-05__LIV6-03",
+   "name": "SCI6-05__LIV6-03",
+   "source_or_target": "SCI6-05 -> LIV6-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-05__WTR6-04",
+   "name": "SCI6-05__WTR6-04",
+   "source_or_target": "SCI6-05 -> WTR6-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MOT6-03__TMP6-04",
+   "name": "MOT6-03__TMP6-04",
+   "source_or_target": "MOT6-03 -> TMP6-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-01__SEP6-04",
+   "name": "MAG6-01__SEP6-04",
+   "source_or_target": "MAG6-01 -> SEP6-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-03__SEP6-04",
+   "name": "MAT6-03__SEP6-04",
+   "source_or_target": "MAT6-03 -> SEP6-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-03__SEP6-04",
+   "name": "WTR6-03__SEP6-04",
+   "source_or_target": "WTR6-03 -> SEP6-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-05__NAT6-02",
+   "name": "WTR6-05__NAT6-02",
+   "source_or_target": "WTR6-05 -> NAT6-02",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-03__AST6-02",
+   "name": "MAG6-03__AST6-02",
+   "source_or_target": "MAG6-03 -> AST6-02",
+   "relation": "supports"
+  }
+ ]
+}

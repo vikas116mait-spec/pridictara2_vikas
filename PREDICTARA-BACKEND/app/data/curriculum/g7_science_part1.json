@@ -1,0 +1,1558 @@
+{
+ "book": "NCERT Curiosity, Class 7 Science (2025), chapters 1-6",
+ "chapters": [
+  {
+   "id": "CH01_ESC7",
+   "number": 1,
+   "name": "The Ever-Evolving World of Science",
+   "prefix": "ESC7",
+   "domain": "Scientific Enquiry",
+   "pages": 16,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH02_ABN7",
+   "number": 2,
+   "name": "Exploring Substances: Acidic, Basic, and Neutral",
+   "prefix": "ABN7",
+   "domain": "Materials and Their Properties",
+   "pages": 22,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH03_ELC7",
+   "number": 3,
+   "name": "Electricity: Circuits and their Components",
+   "prefix": "ELC7",
+   "domain": "Physical World",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH04_MET7",
+   "number": 4,
+   "name": "The World of Metals and Non-metals",
+   "prefix": "MET7",
+   "domain": "Materials and Their Properties",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH05_CHG7",
+   "number": 5,
+   "name": "Changes Around Us: Physical and Chemical",
+   "prefix": "CHG7",
+   "domain": "Materials and Their Properties",
+   "pages": 20,
+   "class_level": 7,
+   "subject": "Science"
+  },
+  {
+   "id": "CH06_ADO7",
+   "number": 6,
+   "name": "Adolescence: A Stage of Growth and Change",
+   "prefix": "ADO7",
+   "domain": "Human Body and Health",
+   "pages": 18,
+   "class_level": 7,
+   "subject": "Science"
+  }
+ ],
+ "records": [
+  {
+   "record_type": "concept",
+   "id": "ESC7-01",
+   "name": "Science starts with curiosity and questions",
+   "description": "Notice things in daily life and turn them into questions that science can explore.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "ESC7-02",
+   "name": "Observing carefully and recording",
+   "description": "Use the senses and simple tools to observe carefully, and write down what is seen, not what is guessed.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "ESC7-03",
+   "name": "Making a guess that can be tested",
+   "description": "Suggest a possible answer (a hypothesis) to a question and say how it could be checked.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "ESC7-04",
+   "name": "Fair tests: change only one thing",
+   "description": "Plan a fair test in which only one thing is changed and everything else is kept the same.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "concept",
+   "id": "ESC7-05",
+   "name": "Using results: science keeps improving",
+   "description": "Draw a conclusion from results, repeat tests to be sure, and explain why scientific ideas can change when new evidence is found.",
+   "domain": "Scientific Enquiry"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-01__ESC7-02",
+   "name": "ESC7-01__ESC7-02",
+   "source_or_target": "ESC7-01 -> ESC7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-01__ESC7-03",
+   "name": "ESC7-01__ESC7-03",
+   "source_or_target": "ESC7-01 -> ESC7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-02__ESC7-03",
+   "name": "ESC7-02__ESC7-03",
+   "source_or_target": "ESC7-02 -> ESC7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-03__ESC7-04",
+   "name": "ESC7-03__ESC7-04",
+   "source_or_target": "ESC7-03 -> ESC7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-04__ESC7-05",
+   "name": "ESC7-04__ESC7-05",
+   "source_or_target": "ESC7-04 -> ESC7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ESC7-02__ESC7-05",
+   "name": "ESC7-02__ESC7-05",
+   "source_or_target": "ESC7-02 -> ESC7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ESC7-01",
+   "name": "Thinks science is only facts to remember from a book.",
+   "description": "Thinks science is only a list of facts to memorise, not a way of finding out.",
+   "source_or_target": "ESC7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says science is 'what is written in the book' when asked how we know something.",
+   "intervention_or_followup": "Ask the learner to list three things they wondered about today and say how they could find out."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ESC7-01",
+   "name": "ESC7-01",
+   "source_or_target": "ESC7-01",
+   "relation": "supports_recovery",
+   "description": "Show a common event (milk boiling over, a shadow getting longer) and ask the learner to write two 'Why...?' or 'What happens if...?' questions.",
+   "evidence_or_trigger": "Writes a question about an everyday event that can be checked by looking or testing.",
+   "intervention_or_followup": "Show a common event (milk boiling over, a shadow getting longer) and ask the learner to write two 'Why...?' or 'What happens if...?' questions."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ESC7-01",
+   "name": "ESC7-01",
+   "source_or_target": "ESC7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner writes two new questions about daily life that can be explored."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ESC7-02",
+   "name": "Mixes up what was seen with what was guessed.",
+   "description": "Writes a guess or opinion as if it were an observation.",
+   "source_or_target": "ESC7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Records 'the plant is sad' instead of 'the leaves are drooping'.",
+   "intervention_or_followup": "Ask: what did you actually see, hear or measure? Write only that in the observation column."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ESC7-02",
+   "name": "ESC7-02",
+   "source_or_target": "ESC7-02",
+   "relation": "supports_recovery",
+   "description": "Give five statements about a seed experiment; the learner sorts them into 'seen' and 'guessed'.",
+   "evidence_or_trigger": "Correctly separates observations from guesses in a short list.",
+   "intervention_or_followup": "Give five statements about a seed experiment; the learner sorts them into 'seen' and 'guessed'."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ESC7-02",
+   "name": "ESC7-02",
+   "source_or_target": "ESC7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner records three observations of an object with no guesses mixed in."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ESC7-03",
+   "name": "Treats a guess as already proven.",
+   "description": "Believes a hypothesis is true just because it sounds sensible, before any test.",
+   "source_or_target": "ESC7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Writes the guess straight into the 'conclusion' without testing it.",
+   "intervention_or_followup": "Ask: how would you check this? What result would show your guess is wrong?"
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ESC7-03",
+   "name": "ESC7-03",
+   "source_or_target": "ESC7-03",
+   "relation": "supports_recovery",
+   "description": "For three questions, the learner writes a guess and one simple way to check it.",
+   "evidence_or_trigger": "Writes a guess together with a way to test it.",
+   "intervention_or_followup": "For three questions, the learner writes a guess and one simple way to check it."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ESC7-03",
+   "name": "ESC7-03",
+   "source_or_target": "ESC7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner gives a testable guess and a matching check for two new questions."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ESC7-04",
+   "name": "Changes more than one thing at a time in a test.",
+   "description": "Changes more than one thing at a time, so the result cannot be explained.",
+   "source_or_target": "ESC7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Plans a test where both the amount of water and the type of soil change.",
+   "intervention_or_followup": "Ask which ONE thing is being changed and list everything that must stay the same."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ESC7-04",
+   "name": "ESC7-04",
+   "source_or_target": "ESC7-04",
+   "relation": "supports_recovery",
+   "description": "Show an unfair test plan; the learner circles the extra changes and rewrites the plan so only one thing changes.",
+   "evidence_or_trigger": "Rewrites a test plan so only one thing is changed.",
+   "intervention_or_followup": "Show an unfair test plan; the learner circles the extra changes and rewrites the plan so only one thing changes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ESC7-04",
+   "name": "ESC7-04",
+   "source_or_target": "ESC7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner plans two fair tests and names what is kept the same."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ESC7-05",
+   "name": "Thinks one result is enough to be sure.",
+   "description": "Draws a firm conclusion from a single try and never repeats the test.",
+   "source_or_target": "ESC7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 'proved!' after one trial that worked once.",
+   "intervention_or_followup": "Ask what might happen if the test is done again; compare three repeats before deciding."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ESC7-05",
+   "name": "ESC7-05",
+   "source_or_target": "ESC7-05",
+   "relation": "supports_recovery",
+   "description": "Give results from three repeats of a test; the learner writes a conclusion and says whether a new result could change it.",
+   "evidence_or_trigger": "Writes a conclusion that matches the results and allows for new evidence.",
+   "intervention_or_followup": "Give results from three repeats of a test; the learner writes a conclusion and says whether a new result could change it."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ESC7-05",
+   "name": "ESC7-05",
+   "source_or_target": "ESC7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner draws correct conclusions from two sets of results and explains why ideas in science can change."
+  },
+  {
+   "record_type": "concept",
+   "id": "ABN7-01",
+   "name": "Acidic, basic and neutral things at home",
+   "description": "Name common acidic, basic and neutral substances (lemon juice, vinegar, soap, baking soda, sugar water) and know never to taste unknown substances.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "ABN7-02",
+   "name": "Testing with litmus",
+   "description": "Use red and blue litmus to tell acidic, basic and neutral solutions apart.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "ABN7-03",
+   "name": "Natural indicators: turmeric and red rose",
+   "description": "Use turmeric (turns red in a base, stays yellow in acids and neutral liquids) and red rose extract (red in acids, green in bases) as indicators, and know other flowers like red hibiscus can also be used.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "ABN7-04",
+   "name": "Neutralisation: acid meets base",
+   "description": "Explain that an acid and a base cancel each other's effect, forming a salt and water and giving out heat.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "ABN7-05",
+   "name": "Neutralisation in daily life",
+   "description": "Explain daily uses of neutralisation: antacids for acidity, baking soda on an ant bite, lime for acidic soil, and treating factory waste.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-01__ABN7-02",
+   "name": "ABN7-01__ABN7-02",
+   "source_or_target": "ABN7-01 -> ABN7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-01__ABN7-03",
+   "name": "ABN7-01__ABN7-03",
+   "source_or_target": "ABN7-01 -> ABN7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-02__ABN7-03",
+   "name": "ABN7-02__ABN7-03",
+   "source_or_target": "ABN7-02 -> ABN7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-02__ABN7-04",
+   "name": "ABN7-02__ABN7-04",
+   "source_or_target": "ABN7-02 -> ABN7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-03__ABN7-04",
+   "name": "ABN7-03__ABN7-04",
+   "source_or_target": "ABN7-03 -> ABN7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "ABN7-04__ABN7-05",
+   "name": "ABN7-04__ABN7-05",
+   "source_or_target": "ABN7-04 -> ABN7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ABN7-01",
+   "name": "Thinks every sour or bitter thing should be tasted to test it.",
+   "description": "Believes tasting is a safe way to find out if something is acidic or basic.",
+   "source_or_target": "ABN7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Suggests tasting a liquid from an unlabelled bottle to identify it.",
+   "intervention_or_followup": "Explain that tasting unknown substances can harm us; we use indicators instead."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ABN7-01",
+   "name": "ABN7-01",
+   "source_or_target": "ABN7-01",
+   "relation": "supports_recovery",
+   "description": "Give a list of kitchen and bathroom items; the learner sorts them into acidic, basic and neutral with a reason.",
+   "evidence_or_trigger": "Sorts common substances correctly and names indicators as the safe test.",
+   "intervention_or_followup": "Give a list of kitchen and bathroom items; the learner sorts them into acidic, basic and neutral with a reason."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ABN7-01",
+   "name": "ABN7-01",
+   "source_or_target": "ABN7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly sorts six common substances and states the safety rule."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ABN7-02",
+   "name": "Mixes up which litmus colour changes in acid and base.",
+   "description": "Thinks acids turn red litmus blue, or bases turn blue litmus red.",
+   "source_or_target": "ABN7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says lemon juice turns red litmus blue.",
+   "intervention_or_followup": "Use the memory line: Acid turns blue litmus Red; Base turns red litmus Blue. Test lemon juice and soap water side by side."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ABN7-02",
+   "name": "ABN7-02",
+   "source_or_target": "ABN7-02",
+   "relation": "supports_recovery",
+   "description": "Learner predicts the colour of red and blue litmus in four solutions, then checks against a table.",
+   "evidence_or_trigger": "Predicts litmus colours correctly for acid, base and neutral.",
+   "intervention_or_followup": "Learner predicts the colour of red and blue litmus in four solutions, then checks against a table."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ABN7-02",
+   "name": "ABN7-02",
+   "source_or_target": "ABN7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts both litmus results for three new solutions correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ABN7-03",
+   "name": "Thinks turmeric changes colour in acids.",
+   "description": "Believes turmeric turns red in acids, when it turns red only in bases.",
+   "source_or_target": "ABN7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says lemon juice turns turmeric paper red.",
+   "intervention_or_followup": "Show turmeric paper with soap water (turns red) and with lemon juice (stays yellow)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ABN7-03",
+   "name": "ABN7-03",
+   "source_or_target": "ABN7-03",
+   "relation": "supports_recovery",
+   "description": "Learner fills a table of turmeric and red rose extract colours for lemon juice, soap water and sugar water.",
+   "evidence_or_trigger": "Gives the right colour change for turmeric and red rose extract in acid and base.",
+   "intervention_or_followup": "Learner fills a table of turmeric and red rose extract colours for lemon juice, soap water and sugar water."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ABN7-03",
+   "name": "ABN7-03",
+   "source_or_target": "ABN7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads natural indicator colours correctly for three new solutions."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ABN7-04",
+   "name": "Thinks mixing an acid and a base makes a stronger acid.",
+   "description": "Believes acid plus base gives something more harmful instead of cancelling out.",
+   "source_or_target": "ABN7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Predicts the mixture will be 'extra acidic'.",
+   "intervention_or_followup": "Show an indicator changing back as base is added drop by drop to an acid."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ABN7-04",
+   "name": "ABN7-04",
+   "source_or_target": "ABN7-04",
+   "relation": "supports_recovery",
+   "description": "Add soap water drop by drop to lemon juice with red rose extract; the learner notes when the colour changes.",
+   "evidence_or_trigger": "Explains that acid and base cancel each other and names the products as salt and water.",
+   "intervention_or_followup": "Add soap water drop by drop to lemon juice with red rose extract; the learner notes when the colour changes."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ABN7-04",
+   "name": "ABN7-04",
+   "source_or_target": "ABN7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains neutralisation and predicts the indicator colour at the end for two cases."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ABN7-05",
+   "name": "Uses an acid to treat too much acid.",
+   "description": "Picks another acid (like vinegar) to fix acidity or an ant bite.",
+   "source_or_target": "ABN7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Suggests rubbing lemon juice on an ant bite.",
+   "intervention_or_followup": "Ask: is the problem acidic or basic? Then pick the opposite kind to cancel it."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ABN7-05",
+   "name": "ABN7-05",
+   "source_or_target": "ABN7-05",
+   "relation": "supports_recovery",
+   "description": "Give four everyday problems; the learner says whether each needs an acid or a base to fix it and names one.",
+   "evidence_or_trigger": "Chooses the right kind of substance to neutralise each problem.",
+   "intervention_or_followup": "Give four everyday problems; the learner says whether each needs an acid or a base to fix it and names one."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ABN7-05",
+   "name": "ABN7-05",
+   "source_or_target": "ABN7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner chooses correct neutralising substances for three daily-life problems."
+  },
+  {
+   "record_type": "concept",
+   "id": "ELC7-01",
+   "name": "Electric cell and battery",
+   "description": "Identify the positive and negative terminals of a cell and explain that a battery is two or more cells joined together.",
+   "domain": "Physical World"
+  },
+  {
+   "record_type": "concept",
+   "id": "ELC7-02",
+   "name": "A bulb needs a complete path",
+   "description": "Explain that a bulb glows only when there is a complete path from one terminal of the cell, through the bulb, to the other terminal.",
+   "domain": "Physical World"
+  },
+  {
+   "record_type": "concept",
+   "id": "ELC7-03",
+   "name": "Switches: open and closed circuits",
+   "description": "Use a switch to open or close a circuit and say whether the bulb is on or off.",
+   "domain": "Physical World"
+  },
+  {
+   "record_type": "concept",
+   "id": "ELC7-04",
+   "name": "Circuit symbols and diagrams",
+   "description": "Recognise symbols for a cell, battery, bulb, switch and wire, and read a simple circuit diagram described in words.",
+   "domain": "Physical World"
+  },
+  {
+   "record_type": "concept",
+   "id": "ELC7-05",
+   "name": "Conductors and insulators",
+   "description": "Test materials in a circuit and sort them into conductors (let electricity pass) and insulators (do not), and use this for safety.",
+   "domain": "Physical World"
+  },
+  {
+   "record_type": "edge",
+   "id": "ELC7-01__ELC7-02",
+   "name": "ELC7-01__ELC7-02",
+   "source_or_target": "ELC7-01 -> ELC7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ELC7-02__ELC7-03",
+   "name": "ELC7-02__ELC7-03",
+   "source_or_target": "ELC7-02 -> ELC7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ELC7-02__ELC7-04",
+   "name": "ELC7-02__ELC7-04",
+   "source_or_target": "ELC7-02 -> ELC7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ELC7-03__ELC7-04",
+   "name": "ELC7-03__ELC7-04",
+   "source_or_target": "ELC7-03 -> ELC7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "ELC7-02__ELC7-05",
+   "name": "ELC7-02__ELC7-05",
+   "source_or_target": "ELC7-02 -> ELC7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ELC7-01",
+   "name": "Joins cells positive to positive.",
+   "description": "Thinks cells in a battery can be joined any way round.",
+   "source_or_target": "ELC7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Places two torch cells facing the same terminals together.",
+   "intervention_or_followup": "Show that the positive terminal of one cell must touch the negative terminal of the next."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ELC7-01",
+   "name": "ELC7-01",
+   "source_or_target": "ELC7-01",
+   "relation": "supports_recovery",
+   "description": "Learner looks at a torch and draws how its cells are placed, marking + and - on each.",
+   "evidence_or_trigger": "Marks terminals correctly and explains how cells join to make a battery.",
+   "intervention_or_followup": "Learner looks at a torch and draws how its cells are placed, marking + and - on each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ELC7-01",
+   "name": "ELC7-01",
+   "source_or_target": "ELC7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly arranges cells for a two-cell battery and names both terminals."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ELC7-02",
+   "name": "Thinks one wire from the cell is enough to light a bulb.",
+   "description": "Believes current flows into the bulb from one terminal and gets used up there.",
+   "source_or_target": "ELC7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Connects only the positive terminal to the bulb and expects it to glow.",
+   "intervention_or_followup": "Trace the path with a finger from + through the bulb and back to -; if it cannot return, the bulb will not glow."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ELC7-02",
+   "name": "ELC7-02",
+   "source_or_target": "ELC7-02",
+   "relation": "supports_recovery",
+   "description": "Give four described set-ups; the learner traces each path and says whether the bulb glows.",
+   "evidence_or_trigger": "Correctly predicts which set-ups have a complete path.",
+   "intervention_or_followup": "Give four described set-ups; the learner traces each path and says whether the bulb glows."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ELC7-02",
+   "name": "ELC7-02",
+   "source_or_target": "ELC7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts correctly for four new set-ups, including a fused bulb."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ELC7-03",
+   "name": "Mixes up 'open' and 'closed' circuit.",
+   "description": "Thinks an open switch means current flows, like an open door.",
+   "source_or_target": "ELC7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says the bulb glows when the switch is open.",
+   "intervention_or_followup": "Compare to a bridge: when the bridge is open (broken), no one can cross. A closed switch completes the path."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ELC7-03",
+   "name": "ELC7-03",
+   "source_or_target": "ELC7-03",
+   "relation": "supports_recovery",
+   "description": "Learner makes or imagines a safety-pin switch and records bulb on/off for open and closed.",
+   "evidence_or_trigger": "States that a closed switch completes the circuit and the bulb glows.",
+   "intervention_or_followup": "Learner makes or imagines a safety-pin switch and records bulb on/off for open and closed."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ELC7-03",
+   "name": "ELC7-03",
+   "source_or_target": "ELC7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly links switch position and bulb state in three cases."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ELC7-04",
+   "name": "Mixes up the long and short lines of the cell symbol.",
+   "description": "Thinks the short thick line of the cell symbol is the positive terminal.",
+   "source_or_target": "ELC7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Labels the short line as +.",
+   "intervention_or_followup": "Remember: the longer line is positive (+), the shorter thicker line is negative (-)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ELC7-04",
+   "name": "ELC7-04",
+   "source_or_target": "ELC7-04",
+   "relation": "supports_recovery",
+   "description": "Learner matches written descriptions of symbols to their component names.",
+   "evidence_or_trigger": "Names components from their symbol descriptions correctly.",
+   "intervention_or_followup": "Learner matches written descriptions of symbols to their component names."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ELC7-04",
+   "name": "ELC7-04",
+   "source_or_target": "ELC7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner reads two circuit diagrams described in words and says if the bulb glows."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ELC7-05",
+   "name": "Thinks all solid hard things conduct electricity.",
+   "description": "Believes hardness or shine decides conduction, so a plastic scale or a stone must conduct.",
+   "source_or_target": "ELC7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Predicts a glass marble will make the bulb glow.",
+   "intervention_or_followup": "Test objects in a circuit tester; sort by result, not by look. Metals conduct; plastic, rubber, wood, glass do not."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ELC7-05",
+   "name": "ELC7-05",
+   "source_or_target": "ELC7-05",
+   "relation": "supports_recovery",
+   "description": "Learner predicts then tests ten objects in a circuit tester and records the results.",
+   "evidence_or_trigger": "Sorts objects correctly into conductors and insulators and gives one safety use of insulators.",
+   "intervention_or_followup": "Learner predicts then tests ten objects in a circuit tester and records the results."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ELC7-05",
+   "name": "ELC7-05",
+   "source_or_target": "ELC7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly sorts eight objects and explains why wires are covered with plastic."
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-01",
+   "name": "Lustre and hardness",
+   "description": "Describe that metals usually have a shine (lustre) and are hard, while non-metals are usually dull.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-02",
+   "name": "Malleable and ductile metals",
+   "description": "Explain that metals can be beaten into thin sheets (malleable) and drawn into wires (ductile), unlike most non-metals.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-03",
+   "name": "Sonority and conducting heat and electricity",
+   "description": "Explain that metals make a ringing sound (sonorous) and are good conductors of heat and electricity.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-04",
+   "name": "Properties of non-metals",
+   "description": "Describe non-metals such as sulfur, carbon (coal) and oxygen: usually dull, brittle, not sonorous and poor conductors, and name a few exceptions.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-05",
+   "name": "Burning in air: metal and non-metal oxides",
+   "description": "Explain that metals and non-metals react with oxygen; metal oxides are basic and non-metal oxides are acidic.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "MET7-06",
+   "name": "Rusting of iron and how to stop it",
+   "description": "Explain that iron rusts when it is in contact with both air and water, and describe ways to prevent rusting.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-01__MET7-02",
+   "name": "MET7-01__MET7-02",
+   "source_or_target": "MET7-01 -> MET7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-01__MET7-03",
+   "name": "MET7-01__MET7-03",
+   "source_or_target": "MET7-01 -> MET7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-02__MET7-04",
+   "name": "MET7-02__MET7-04",
+   "source_or_target": "MET7-02 -> MET7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-03__MET7-04",
+   "name": "MET7-03__MET7-04",
+   "source_or_target": "MET7-03 -> MET7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-04__MET7-05",
+   "name": "MET7-04__MET7-05",
+   "source_or_target": "MET7-04 -> MET7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-05__MET7-06",
+   "name": "MET7-05__MET7-06",
+   "source_or_target": "MET7-05 -> MET7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MET7-01__MET7-06",
+   "name": "MET7-01__MET7-06",
+   "source_or_target": "MET7-01 -> MET7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-01",
+   "name": "Thinks a dull-looking metal is not a metal.",
+   "description": "Believes a metal that has lost its shine is no longer a metal.",
+   "source_or_target": "MET7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls an old, dull iron nail a non-metal.",
+   "intervention_or_followup": "Rub the surface with sandpaper to show the shine underneath."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-01",
+   "name": "MET7-01",
+   "source_or_target": "MET7-01",
+   "relation": "supports_recovery",
+   "description": "Learner rubs a dull coin or nail with sandpaper and records the shine before and after.",
+   "evidence_or_trigger": "Explains that the shine of a metal can be hidden by a dull layer on top.",
+   "intervention_or_followup": "Learner rubs a dull coin or nail with sandpaper and records the shine before and after."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-01",
+   "name": "MET7-01",
+   "source_or_target": "MET7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly describes lustre for three metals and two non-metals."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-02",
+   "name": "Confuses malleable with ductile.",
+   "description": "Thinks 'ductile' means beaten into sheets and 'malleable' means drawn into wires.",
+   "source_or_target": "MET7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says aluminium foil shows ductility.",
+   "intervention_or_followup": "Link: sheets - malleable (mallet = hammer); wires - ductile."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-02",
+   "name": "MET7-02",
+   "source_or_target": "MET7-02",
+   "relation": "supports_recovery",
+   "description": "Learner sorts uses (foil, wires, utensils, jewellery chains) into 'needs malleability' and 'needs ductility'.",
+   "evidence_or_trigger": "Matches sheets to malleability and wires to ductility.",
+   "intervention_or_followup": "Learner sorts uses (foil, wires, utensils, jewellery chains) into 'needs malleability' and 'needs ductility'."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-02",
+   "name": "MET7-02",
+   "source_or_target": "MET7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner links four uses of metals to the right property."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-03",
+   "name": "Thinks the handle of a pan is metal so it does not get hot.",
+   "description": "Does not link pan handles of plastic or wood to poor conduction of heat.",
+   "source_or_target": "MET7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Suggests a steel handle for a frying pan to keep hands safe.",
+   "intervention_or_followup": "Ask why cooking pots are metal but handles are plastic or wood."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-03",
+   "name": "MET7-03",
+   "source_or_target": "MET7-03",
+   "relation": "supports_recovery",
+   "description": "Learner explains three daily objects: school bell, cooking pot, electric wire, linking each to a property.",
+   "evidence_or_trigger": "Names the right property for each object.",
+   "intervention_or_followup": "Learner explains three daily objects: school bell, cooking pot, electric wire, linking each to a property."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-03",
+   "name": "MET7-03",
+   "source_or_target": "MET7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains three uses of metals using sonority or conduction."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-04",
+   "name": "Thinks every non-metal is a gas.",
+   "description": "Believes all non-metals are gases, so coal or sulfur cannot be non-metals.",
+   "source_or_target": "MET7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says sulfur is a metal because it is a solid.",
+   "intervention_or_followup": "Show pieces of coal and sulfur: solid, dull and break easily."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-04",
+   "name": "MET7-04",
+   "source_or_target": "MET7-04",
+   "relation": "supports_recovery",
+   "description": "Learner sorts ten materials into metals and non-metals using two properties each.",
+   "evidence_or_trigger": "Sorts materials correctly with properties as reasons.",
+   "intervention_or_followup": "Learner sorts ten materials into metals and non-metals using two properties each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-04",
+   "name": "MET7-04",
+   "source_or_target": "MET7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner sorts eight materials correctly and names one exception."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-05",
+   "name": "Thinks all oxides are acidic.",
+   "description": "Believes any substance formed by burning in air is acidic.",
+   "source_or_target": "MET7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Predicts magnesium oxide solution turns blue litmus red.",
+   "intervention_or_followup": "Compare: magnesium oxide in water turns red litmus blue (basic); sulfur dioxide in water turns blue litmus red (acidic)."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-05",
+   "name": "MET7-05",
+   "source_or_target": "MET7-05",
+   "relation": "supports_recovery",
+   "description": "Learner predicts litmus results for the oxides of magnesium, sulfur and carbon.",
+   "evidence_or_trigger": "Predicts basic for metal oxides and acidic for non-metal oxides.",
+   "intervention_or_followup": "Learner predicts litmus results for the oxides of magnesium, sulfur and carbon."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-05",
+   "name": "MET7-05",
+   "source_or_target": "MET7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts the nature of three oxides correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-MET7-06",
+   "name": "Thinks water alone makes iron rust.",
+   "description": "Believes iron rusts in water even with no air, or in dry air.",
+   "source_or_target": "MET7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Predicts a nail in boiled water under oil will rust.",
+   "intervention_or_followup": "Compare three nails: dry air, boiled water with oil on top, and water with air. Only the last rusts well."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-MET7-06",
+   "name": "MET7-06",
+   "source_or_target": "MET7-06",
+   "relation": "supports_recovery",
+   "description": "Learner predicts which of three nails rusts and suggests two ways to protect an iron gate.",
+   "evidence_or_trigger": "Names both air and water as needed and gives a correct prevention method.",
+   "intervention_or_followup": "Learner predicts which of three nails rusts and suggests two ways to protect an iron gate."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-MET7-06",
+   "name": "MET7-06",
+   "source_or_target": "MET7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains rusting conditions and two prevention methods."
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-01",
+   "name": "Physical changes",
+   "description": "Identify physical changes where shape, size or state changes but no new substance is formed, like melting ice or tearing paper.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-02",
+   "name": "Chemical changes make new substances",
+   "description": "Explain that in a chemical change one or more new substances are formed, like burning paper or cooking food.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-03",
+   "name": "Signs of a chemical change",
+   "description": "Use signs such as gas bubbles, change in colour, heat or light, and a new smell to spot a chemical change.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-04",
+   "name": "Testing for carbon dioxide with lime water",
+   "description": "Explain that vinegar and baking soda make carbon dioxide gas, and that carbon dioxide turns lime water milky.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-05",
+   "name": "Burning and rusting as chemical changes",
+   "description": "Explain that burning (like a magnesium ribbon) and rusting of iron are chemical changes that form new substances.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "concept",
+   "id": "CHG7-06",
+   "name": "Sorting everyday changes",
+   "description": "Sort everyday changes such as cooking, ripening, curdling, dissolving and freezing into physical or chemical, giving reasons.",
+   "domain": "Materials and Their Properties"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-01__CHG7-02",
+   "name": "CHG7-01__CHG7-02",
+   "source_or_target": "CHG7-01 -> CHG7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-02__CHG7-03",
+   "name": "CHG7-02__CHG7-03",
+   "source_or_target": "CHG7-02 -> CHG7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-03__CHG7-04",
+   "name": "CHG7-03__CHG7-04",
+   "source_or_target": "CHG7-03 -> CHG7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-03__CHG7-05",
+   "name": "CHG7-03__CHG7-05",
+   "source_or_target": "CHG7-03 -> CHG7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-01__CHG7-06",
+   "name": "CHG7-01__CHG7-06",
+   "source_or_target": "CHG7-01 -> CHG7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-05__CHG7-06",
+   "name": "CHG7-05__CHG7-06",
+   "source_or_target": "CHG7-05 -> CHG7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "CHG7-04__CHG7-06",
+   "name": "CHG7-04__CHG7-06",
+   "source_or_target": "CHG7-04 -> CHG7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-01",
+   "name": "Thinks any big change in look is a chemical change.",
+   "description": "Believes changing shape or state makes a new substance.",
+   "source_or_target": "CHG7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls melting wax or crushing a can a chemical change.",
+   "intervention_or_followup": "Ask: is it still the same substance? Melted ice is still water."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-01",
+   "name": "CHG7-01",
+   "source_or_target": "CHG7-01",
+   "relation": "supports_recovery",
+   "description": "Give six changes; the learner asks 'Is there a new substance?' for each and sorts them.",
+   "evidence_or_trigger": "Explains that no new substance forms in a physical change.",
+   "intervention_or_followup": "Give six changes; the learner asks 'Is there a new substance?' for each and sorts them."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-01",
+   "name": "CHG7-01",
+   "source_or_target": "CHG7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner identifies four physical changes with the right reason."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-02",
+   "name": "Thinks dissolving is a chemical change.",
+   "description": "Believes salt dissolving in water forms a new substance.",
+   "source_or_target": "CHG7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says sugar dissolving in tea is a chemical change.",
+   "intervention_or_followup": "Evaporate salt water: the same salt comes back, so no new substance was formed."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-02",
+   "name": "CHG7-02",
+   "source_or_target": "CHG7-02",
+   "relation": "supports_recovery",
+   "description": "Learner compares burning paper with tearing paper and lists what is new in each.",
+   "evidence_or_trigger": "Names a new substance formed in a chemical change.",
+   "intervention_or_followup": "Learner compares burning paper with tearing paper and lists what is new in each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-02",
+   "name": "CHG7-02",
+   "source_or_target": "CHG7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner identifies three chemical changes and names what is new."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-03",
+   "name": "Thinks any bubbles mean a chemical change.",
+   "description": "Treats bubbles from boiling water as a sign of a new substance.",
+   "source_or_target": "CHG7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls boiling water a chemical change because it bubbles.",
+   "intervention_or_followup": "Ask whether the bubbles are just water turning into steam or a new gas being made."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-03",
+   "name": "CHG7-03",
+   "source_or_target": "CHG7-03",
+   "relation": "supports_recovery",
+   "description": "Learner watches (or reads about) three changes and lists which signs appear in each.",
+   "evidence_or_trigger": "Lists correct signs and explains them.",
+   "intervention_or_followup": "Learner watches (or reads about) three changes and lists which signs appear in each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-03",
+   "name": "CHG7-03",
+   "source_or_target": "CHG7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner identifies signs of a chemical change in three examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-04",
+   "name": "Thinks the gas from vinegar and baking soda is oxygen.",
+   "description": "Believes the fizz is oxygen or air, not carbon dioxide.",
+   "source_or_target": "CHG7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Names the gas as oxygen.",
+   "intervention_or_followup": "Pass the gas into lime water: it turns milky, which is the test for carbon dioxide."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-04",
+   "name": "CHG7-04",
+   "source_or_target": "CHG7-04",
+   "relation": "supports_recovery",
+   "description": "Learner predicts which of four mixtures will turn lime water milky and explains why.",
+   "evidence_or_trigger": "Names carbon dioxide and the lime water test.",
+   "intervention_or_followup": "Learner predicts which of four mixtures will turn lime water milky and explains why."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-04",
+   "name": "CHG7-04",
+   "source_or_target": "CHG7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner predicts lime water results for three mixtures correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-05",
+   "name": "Thinks rust is just dirt on the iron.",
+   "description": "Believes rust is dust stuck on iron, not a new substance.",
+   "source_or_target": "CHG7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says washing will turn a rusty nail back to iron.",
+   "intervention_or_followup": "Show that rust is flaky, brown and different from iron; it forms from iron, air and water."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-05",
+   "name": "CHG7-05",
+   "source_or_target": "CHG7-05",
+   "relation": "supports_recovery",
+   "description": "Learner compares a burnt magnesium ribbon and a rusty nail with the starting materials.",
+   "evidence_or_trigger": "Names the new substance in each change.",
+   "intervention_or_followup": "Learner compares a burnt magnesium ribbon and a rusty nail with the starting materials."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-05",
+   "name": "CHG7-05",
+   "source_or_target": "CHG7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains why burning and rusting are chemical changes with two examples."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-CHG7-06",
+   "name": "Thinks every change that cannot be undone is chemical.",
+   "description": "Believes 'cannot be reversed' always means chemical change.",
+   "source_or_target": "CHG7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Calls cutting paper a chemical change because it cannot be undone.",
+   "intervention_or_followup": "Cut paper is still paper: check for a new substance, not just for reversibility."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-CHG7-06",
+   "name": "CHG7-06",
+   "source_or_target": "CHG7-06",
+   "relation": "supports_recovery",
+   "description": "Learner sorts ten daily-life changes into physical and chemical with one reason each.",
+   "evidence_or_trigger": "Sorts changes correctly using 'new substance' as the reason.",
+   "intervention_or_followup": "Learner sorts ten daily-life changes into physical and chemical with one reason each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-CHG7-06",
+   "name": "CHG7-06",
+   "source_or_target": "CHG7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner correctly sorts eight everyday changes with reasons."
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-01",
+   "name": "What adolescence is",
+   "description": "Explain that adolescence is the stage between childhood and adulthood, when the body and mind grow and change, guided by hormones.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-02",
+   "name": "Changes in the body",
+   "description": "Describe body changes in adolescence, such as a growth spurt, voice changes, new hair growth and pimples.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-03",
+   "name": "Feelings and emotional changes",
+   "description": "Recognise emotional changes such as mood swings, wanting independence and feeling self-conscious, and ways to handle them.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-04",
+   "name": "Keeping clean: personal hygiene",
+   "description": "Explain why personal hygiene matters more in adolescence (more sweat, oily skin, periods) and list good habits.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-05",
+   "name": "Healthy food, exercise and sleep",
+   "description": "Explain why a balanced diet (with iron, calcium and protein), physical activity and enough sleep are important in adolescence.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "concept",
+   "id": "ADO7-06",
+   "name": "Saying no and asking for help",
+   "description": "Say no to tobacco, alcohol and drugs, handle peer pressure, and seek help from trusted adults when worried.",
+   "domain": "Human Body and Health"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-01__ADO7-02",
+   "name": "ADO7-01__ADO7-02",
+   "source_or_target": "ADO7-01 -> ADO7-02",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-01__ADO7-03",
+   "name": "ADO7-01__ADO7-03",
+   "source_or_target": "ADO7-01 -> ADO7-03",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-02__ADO7-04",
+   "name": "ADO7-02__ADO7-04",
+   "source_or_target": "ADO7-02 -> ADO7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-02__ADO7-05",
+   "name": "ADO7-02__ADO7-05",
+   "source_or_target": "ADO7-02 -> ADO7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-03__ADO7-06",
+   "name": "ADO7-03__ADO7-06",
+   "source_or_target": "ADO7-03 -> ADO7-06",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "ADO7-05__ADO7-06",
+   "name": "ADO7-05__ADO7-06",
+   "source_or_target": "ADO7-05 -> ADO7-06",
+   "relation": "supports"
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-01",
+   "name": "Thinks adolescence happens at the same age for everyone.",
+   "description": "Believes all children start and finish adolescence at exactly the same age.",
+   "source_or_target": "ADO7-01",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Worries that a friend who has not grown yet is 'not normal'.",
+   "intervention_or_followup": "Explain that changes start at different ages for different people, and this is normal."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-01",
+   "name": "ADO7-01",
+   "source_or_target": "ADO7-01",
+   "relation": "supports_recovery",
+   "description": "Discuss three short stories of children of the same age growing at different times; the learner says why all are normal.",
+   "evidence_or_trigger": "States that the timing of adolescence differs from person to person.",
+   "intervention_or_followup": "Discuss three short stories of children of the same age growing at different times; the learner says why all are normal."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-01",
+   "name": "ADO7-01",
+   "source_or_target": "ADO7-01",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains what adolescence is and that its timing varies."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-02",
+   "name": "Thinks pimples are caused by not studying or by bad luck.",
+   "description": "Does not link pimples to more active oil glands in the skin during adolescence.",
+   "source_or_target": "ADO7-02",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says pimples come from eating with the left hand.",
+   "intervention_or_followup": "Explain that skin glands become more active; washing the face gently helps."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-02",
+   "name": "ADO7-02",
+   "source_or_target": "ADO7-02",
+   "relation": "supports_recovery",
+   "description": "Learner lists body changes in adolescence and one way to care for each.",
+   "evidence_or_trigger": "Names body changes and links each to simple care.",
+   "intervention_or_followup": "Learner lists body changes in adolescence and one way to care for each."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-02",
+   "name": "ADO7-02",
+   "source_or_target": "ADO7-02",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner describes four body changes correctly."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-03",
+   "name": "Thinks strong feelings must be hidden and never shared.",
+   "description": "Believes it is weak to talk about worries or changing feelings.",
+   "source_or_target": "ADO7-03",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 'I should not tell anyone that I feel upset'.",
+   "intervention_or_followup": "Explain that these feelings are normal; talking to a trusted adult or friend helps."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-03",
+   "name": "ADO7-03",
+   "source_or_target": "ADO7-03",
+   "relation": "supports_recovery",
+   "description": "Learner suggests healthy ways to handle anger, worry or sadness in three situations.",
+   "evidence_or_trigger": "Suggests a healthy action such as talking, exercise or a hobby.",
+   "intervention_or_followup": "Learner suggests healthy ways to handle anger, worry or sadness in three situations."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-03",
+   "name": "ADO7-03",
+   "source_or_target": "ADO7-03",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner names emotional changes and two healthy ways to cope."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-04",
+   "name": "Thinks a daily bath is not needed if one does not look dirty.",
+   "description": "Does not link more sweat in adolescence to body odour and germs.",
+   "source_or_target": "ADO7-04",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says washing clothes once a week is enough even after sports.",
+   "intervention_or_followup": "Explain that sweat glands are more active; bathing daily and wearing clean clothes keeps germs and smell away."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-04",
+   "name": "ADO7-04",
+   "source_or_target": "ADO7-04",
+   "relation": "supports_recovery",
+   "description": "Learner makes a simple daily hygiene checklist and explains each item.",
+   "evidence_or_trigger": "Gives correct hygiene habits with reasons.",
+   "intervention_or_followup": "Learner makes a simple daily hygiene checklist and explains each item."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-04",
+   "name": "ADO7-04",
+   "source_or_target": "ADO7-04",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner explains three hygiene habits and why they matter now."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-05",
+   "name": "Thinks junk food is fine for growth because it fills the stomach.",
+   "description": "Believes any food that fills the stomach gives the body what it needs to grow.",
+   "source_or_target": "ADO7-05",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Plans a lunch of chips and a cold drink as healthy.",
+   "intervention_or_followup": "Compare a balanced plate (dal, roti, vegetables, milk) with chips and a cold drink."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-05",
+   "name": "ADO7-05",
+   "source_or_target": "ADO7-05",
+   "relation": "supports_recovery",
+   "description": "Learner plans one day's meals for a growing teenager and marks the iron, calcium and protein foods.",
+   "evidence_or_trigger": "Plans balanced meals and names a source of iron and calcium.",
+   "intervention_or_followup": "Learner plans one day's meals for a growing teenager and marks the iron, calcium and protein foods."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-05",
+   "name": "ADO7-05",
+   "source_or_target": "ADO7-05",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner plans a balanced meal and explains the need for exercise and sleep."
+  },
+  {
+   "record_type": "misconception",
+   "id": "MIS-ADO7-06",
+   "name": "Thinks trying a harmful substance once is harmless.",
+   "description": "Believes trying tobacco or drugs once cannot cause any harm.",
+   "source_or_target": "ADO7-06",
+   "relation": "candidate_pattern",
+   "evidence_or_trigger": "Says 'Just one try is fine if friends are doing it'.",
+   "intervention_or_followup": "Explain that even one try can lead to habit and harm; practise clear ways to say no."
+  },
+  {
+   "record_type": "intervention",
+   "id": "HLP-ADO7-06",
+   "name": "ADO7-06",
+   "source_or_target": "ADO7-06",
+   "relation": "supports_recovery",
+   "description": "Role-play: a friend offers tobacco; the learner practises three ways to say no and names a trusted adult to tell.",
+   "evidence_or_trigger": "Gives a clear refusal and names a trusted adult.",
+   "intervention_or_followup": "Role-play: a friend offers tobacco; the learner practises three ways to say no and names a trusted adult to tell."
+  },
+  {
+   "record_type": "mastery_rule",
+   "id": "MR-ADO7-06",
+   "name": "ADO7-06",
+   "source_or_target": "ADO7-06",
+   "relation": "provisional_mastery",
+   "description": "Provisional mastery when the learner shows two ways to refuse and knows whom to ask for help."
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-02__ESC7-01",
+   "name": "SCI6-02__ESC7-01",
+   "source_or_target": "SCI6-02 -> ESC7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "SCI6-05__ESC7-04",
+   "name": "SCI6-05__ESC7-04",
+   "source_or_target": "SCI6-05 -> ESC7-04",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-03__ABN7-01",
+   "name": "MAT6-03__ABN7-01",
+   "source_or_target": "MAT6-03 -> ABN7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-02__ABN7-03",
+   "name": "NUT6-02__ABN7-03",
+   "source_or_target": "NUT6-02 -> ABN7-03",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-01__ELC7-05",
+   "name": "MAT6-01__ELC7-05",
+   "source_or_target": "MAT6-01 -> ELC7-05",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAT6-02__MET7-01",
+   "name": "MAT6-02__MET7-01",
+   "source_or_target": "MAT6-02 -> MET7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "MAG6-01__MET7-04",
+   "name": "MAG6-01__MET7-04",
+   "source_or_target": "MAG6-01 -> MET7-04",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "WTR6-03__CHG7-01",
+   "name": "WTR6-03__CHG7-01",
+   "source_or_target": "WTR6-03 -> CHG7-01",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "SEP6-04__CHG7-01",
+   "name": "SEP6-04__CHG7-01",
+   "source_or_target": "SEP6-04 -> CHG7-01",
+   "relation": "supports"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-03__ADO7-05",
+   "name": "NUT6-03__ADO7-05",
+   "source_or_target": "NUT6-03 -> ADO7-05",
+   "relation": "prerequisite_of"
+  },
+  {
+   "record_type": "edge",
+   "id": "NUT6-04__ADO7-05",
+   "name": "NUT6-04__ADO7-05",
+   "source_or_target": "NUT6-04 -> ADO7-05",
+   "relation": "supports"
+  }
+ ]
+}
