@@ -327,11 +327,11 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 font-semibold">
             {c.uses_placeholders ? <Flag className="size-4 text-[var(--status-serious)]" /> : <CircleCheck className="size-4 text-[var(--status-good)]" />}
-            {c.uses_placeholders ? 'Tests on this chapter still use placeholder questions' : 'Tests on this chapter use real questions'}
+            {c.uses_placeholders ? 'Not enough approved questions for a test yet' : 'Ready: tests on this chapter use real questions'}
           </p>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
             {c.usable_test_questions} real test question{c.usable_test_questions === 1 ? '' : 's'} across {c.concepts.length} concept{c.concepts.length === 1 ? '' : 's'}.
-            {c.uses_placeholders && ` A test switches to real questions once each concept has at least 2 and the chapter has ${c.min_real_questions}.`}
+            {c.uses_placeholders && ` Students can take a test on this chapter once it has ${c.min_real_questions} approved questions (aim for at least 2 per concept). Only real questions are ever used; when AI is on it can write some for each test.`}
             {waiting > 0 && ` ${waiting} question${waiting === 1 ? ' is' : 's are'} waiting for your review and not used yet.`}
           </p>
         </div>
@@ -420,7 +420,7 @@ export function QuestionBank({ concept, chapterId, aiVersion, onChanged }: { con
         {note && <div className="mb-3"><Alert tone={note.tone}>{note.text}</Alert></div>}
         {busy === 'ai' && <p className="mb-3 text-sm text-[var(--text-secondary)]" role="status">Writing and double-checking questions — about half a minute…</p>}
         {list.loading && !list.data ? <Spinner /> : list.error ? <Alert tone="error">{list.error.message}</Alert> : questions.length === 0 ? (
-          <p className="py-6 text-center text-sm text-[var(--text-secondary)]">No real questions yet. Until there are, tests on this concept use generic placeholder questions.</p>
+          <p className="py-6 text-center text-sm text-[var(--text-secondary)]">No real questions yet. This concept is left out of tests until it has some.</p>
         ) : (
           <ul className="space-y-2">
             {questions.map((q) => {

@@ -113,7 +113,7 @@ export default function StartDiagnostic() {
           <p className="mb-2 text-sm font-medium">How to take it</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormatCard current={format} onPick={setFormat} value="full" icon={ListChecks} title="Full diagnostic" badge="Recommended" desc="Up to 20 questions across 5 kinds of thinking. Go back and forth at your own pace." />
-            <FormatCard current={format} onPick={setFormat} value="adaptive" icon={Gauge} title="Adaptive" desc="15 to 20 questions, one at a time, that get harder or easier as you answer." />
+            <FormatCard current={format} onPick={setFormat} value="adaptive" icon={Gauge} title="Adaptive" desc="Up to 20 questions, one at a time, that get harder or easier as you answer." />
           </div>
         </div>
 

@@ -134,7 +134,7 @@ def get_onboarding_options(
             for ch in chapters
         ],
         "topics": topics,
-        "question_range": {"min": settings.MIN_DIAGNOSTIC_QUESTIONS, "max": 20},
+        "question_range": {"min": settings.MIN_REAL_QUESTIONS_PER_TEST, "max": 20},
     }
 
 

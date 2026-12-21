@@ -72,7 +72,7 @@ Any `is_correct` sent by a client is ignored.
 
 `POST /api/v1/diagnostic/adaptive/start` returns the first question; each `POST .../{session_id}/answer`
 returns the next. Difficulty climbs after a correct answer and drops after a wrong one, the test collects two
-answers per concept before moving on, and it stops after 15–20 questions once the estimate is stable.
+answers per concept before moving on, and it stops after 15–20 questions once the estimate is stable (fewer when the chapter has fewer real questions).
 `POST .../{session_id}/finish` runs the full diagnosis. `GET .../{session_id}` resumes after a reload.
 
 Options are shuffled and relabelled A–D every time a question is delivered, so the correct answer's position

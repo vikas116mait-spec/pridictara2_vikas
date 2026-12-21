@@ -141,7 +141,7 @@ def test_tutor_does_not_reveal_answer_during_test(client, headers):
 def test_tutor_explains_after_practice_answer(client, headers):
     h = headers["student2"]
     catalog = client.get(f"{API}/modules/catalog", params={"concept_ids": "fraction_addition"}, headers=h).json()
-    q = catalog["modules"][0]["practice_questions"][1]
+    q = catalog["modules"][0]["practice_questions"][0]
     key = client.get(f"{API}/practice/question/{q['id']}", params={"include_answers": True}, headers=headers["teacher"]).json()
     wrong = next(o["id"] for o in q["options"] if o["id"] != key["correct_option_id"])
     before = client.post(f"{API}/tutor/ask", json={"message": "help", "question_id": q["id"]}, headers=h).json()

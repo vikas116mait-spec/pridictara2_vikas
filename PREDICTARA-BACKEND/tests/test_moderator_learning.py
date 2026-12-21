@@ -120,9 +120,15 @@ def test_teacher_analytics(client, headers):
 
 
 def test_practice_feedback_uses_concept_name_for_cig_concepts(client, headers):
-    qid = "prac_PAT-02_easy"
-    r = client.post(f"{API}/practice/attempt", json={"module_id": "mod_PAT-02", "concept_id": "PAT-02", "question_id": qid,
-                                                     "selected_option_id": f"{qid}_a"}, headers=headers["student"]).json()
-    assert "Pat 02" not in " ".join(r["solution_steps"])
+    module = client.get(f"{API}/modules/catalog", params={"concept_ids": "PAT-01"}, headers=headers["student"]).json()["modules"][0]
+    pq = module["practice_questions"][0]
+    qid = pq["id"]
+    r = client.post(f"{API}/practice/attempt", json={"module_id": "mod_PAT-01", "concept_id": "PAT-01", "question_id": qid,
+                                                     "selected_option_id": pq["options"][0]["id"]}, headers=headers["student"]).json()
+    assert "Pat 01" not in " ".join(r["solution_steps"])
     q = client.get(f"{API}/practice/question/{qid}", headers=headers["student"]).json()
-    assert q["concept_name"] != "Pat 02"
+    assert q["concept_name"] != "Pat 01"
+    # Template practice questions no longer exist: their old ids are simply unknown.
+    old = client.post(f"{API}/practice/attempt", json={"module_id": "mod_PAT-02", "concept_id": "PAT-02",
+                      "question_id": "prac_PAT-02_easy", "selected_option_id": "prac_PAT-02_easy_a"}, headers=headers["student"])
+    assert old.status_code == 404

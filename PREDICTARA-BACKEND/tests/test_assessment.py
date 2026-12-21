@@ -97,7 +97,8 @@ def _answer_key_for_session(session_id):
 
 def test_generated_diagnostic_is_graded_from_session(client, headers, tokens):
     gen = _generate_session(client, headers)
-    assert gen["total_questions"] == 20
+    # Real questions only: as many as the chapter has (up to 20), never a filler question.
+    assert 8 <= gen["total_questions"] <= 20 and not any(q["id"].startswith("diag_gen_") for q in gen["questions"])
     key = _answer_key_for_session(gen["session_id"])
     evidence = [
         {"question_id": q["id"], "selected_option_id": _right_option(key[q["id"]])["id"], "time_spent_seconds": 40}
@@ -108,7 +109,7 @@ def test_generated_diagnostic_is_graded_from_session(client, headers, tokens):
     )
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["evidence_summary"]["correct_answers"] == 20
+    assert body["evidence_summary"]["correct_answers"] == gen["total_questions"]
     assert body["student_id"] == tokens["student"]["id"]
     assert body["report_id"] and body["attempt_id"]
 
@@ -200,6 +201,3 @@ def test_correct_answer_position_is_not_predictable(client, headers):
     for qid, pos in positions:
         per_question.setdefault(qid, set()).add(pos)
     assert any(len(p) > 1 for p in per_question.values())
-    # And the index-to-position pattern is gone: answers are not simply (index % 4).
-    seq_guess = sum(1 for qid, pos in positions if pos == (int(qid.split("_")[-1]) - 1) % 4)
-    assert seq_guess < len(positions)

@@ -45,8 +45,6 @@ class Settings(BaseSettings):
     # Adaptive diagnostics
     ADAPTIVE_MIN_QUESTIONS: int = 15
     ADAPTIVE_MAX_QUESTIONS: int = 20
-    # A chapter diagnostic has at least this many questions (the blueprint's full length is 20).
-    MIN_DIAGNOSTIC_QUESTIONS: int = 15
     # An unfinished test can be submitted for this long; afterwards it no longer counts as "in progress".
     SESSION_TTL_HOURS: int = 12
     # A full diagnostic must have at least this share of its questions answered to be submitted.
@@ -68,9 +66,11 @@ class Settings(BaseSettings):
     AI_FRESH_QUESTIONS: bool = True
     # New-question tests per user per hour (about 4 Gemini calls each); after that, saved questions are used.
     AI_FRESH_TESTS_PER_HOUR: int = 4
-    # A test is built only from real bank questions once this many exist for its concepts; below that the
-    # generic template questions fill the gaps.
+    # Tests use only real questions (new AI-written ones that passed the double-check, and approved bank questions);
+    # there are no filler questions. A chapter test needs at least this many, a one-topic test at least
+    # MIN_TOPIC_TEST_QUESTIONS; with fewer the student is told the chapter or topic isn't ready yet. Full length is 20.
     MIN_REAL_QUESTIONS_PER_TEST: int = 8
+    MIN_TOPIC_TEST_QUESTIONS: int = 5
     IMAGE_AI_MAX_CALLS: int = 6
     IMAGE_AI_WINDOW_SECONDS: int = 3600
 

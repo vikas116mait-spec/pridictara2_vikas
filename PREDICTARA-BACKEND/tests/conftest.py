@@ -48,9 +48,30 @@ class LegacyAwareClient(TestClient):
         return super().post(url, *args, **kwargs)
 
 
+def load_sample_bank():
+    """
+    Loads the real sample question bank. Tests use only real questions (there are no filler questions), so the
+    test database needs content just as a real deployment does. Review is off in tests, so drafts are usable.
+    """
+    import contextlib
+    import io
+    import sys
+
+    from scripts import load_sample_questions as loader
+
+    argv = sys.argv
+    sys.argv = ["load_sample_questions"]
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            assert loader.main() == 0, "the sample question bank has problems: run python -m scripts.load_sample_questions"
+    finally:
+        sys.argv = argv
+
+
 @pytest.fixture(scope="session")
 def client():
     with LegacyAwareClient(app) as c:
+        load_sample_bank()
         yield c
 
 

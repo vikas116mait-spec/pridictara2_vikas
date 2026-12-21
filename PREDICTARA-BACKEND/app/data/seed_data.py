@@ -141,7 +141,7 @@ QUESTIONS_DB: Dict[str, Question] = {
         options=[
             QuestionOption(id="q5_a", key="A", text="4 / 3", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, error_code="ERR_DIRECT_SUBTRACTION_SLIP", rationale="Subtracted numerators (5-1=4) and denominators (6-3=3)."),
             QuestionOption(id="q5_b", key="B", text="1 / 2", is_correct=True, rationale="Correct: Convert 1/3 to 2/6. 5/6 - 2/6 = 3/6 = 1/2."),
-            QuestionOption(id="q5_c", key="C", text="3 / 6", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, error_code="ERR_INCOMPLETE_SIMPLIFICATION", rationale="Calculated 3/6 correctly but missed simplifying to lowest terms 1/2."),
+            QuestionOption(id="q5_c", key="C", text="5 / 18", is_correct=False, error_category=ErrorCategory.FORMULA_CONFUSION, error_code="ERR_OPERATION_CONFUSION", rationale="Multiplied the fractions (5/6 x 1/3) instead of subtracting."),
             QuestionOption(id="q5_d", key="D", text="4 / 6", is_correct=False, error_category=ErrorCategory.CALCULATION_ARITHMETIC, error_code="ERR_ARITHMETIC_BORROW", rationale="Arithmetic miscalculation in conversion.")
         ],
         difficulty="hard",
@@ -177,7 +177,7 @@ REASSESSMENT_QUESTIONS_DB: Dict[str, Question] = {
         options=[
             QuestionOption(id="ropt2_a", key="A", text="3 / 15", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, rationale="Added numerators and denominators straight across."),
             QuestionOption(id="ropt2_b", key="B", text="1 / 2", is_correct=True, rationale="The LCD is 10. 2/5 = 4/10. 4/10 + 1/10 = 5/10 = 1/2."),
-            QuestionOption(id="ropt2_c", key="C", text="5 / 10", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, rationale="Correct sum but not simplified."),
+            QuestionOption(id="ropt2_c", key="C", text="1 / 25", is_correct=False, error_category=ErrorCategory.FORMULA_CONFUSION, rationale="Multiplied the fractions (2/5 x 1/10 = 2/50) instead of adding."),
             QuestionOption(id="ropt2_d", key="D", text="3 / 10", is_correct=False, error_category=ErrorCategory.CALCULATION_ARITHMETIC, rationale="Did not scale the numerator of 2/5."),
         ],
         difficulty="medium",
@@ -254,7 +254,7 @@ LEARNING_MODULES_DB: Dict[str, LearningDeliveryModule] = {
                 options=[
                     QuestionOption(id="pa1_a", key="A", text="1 / 2", is_correct=True, rationale="Correct: 2/6 + 1/6 = 3/6 = 1/2."),
                     QuestionOption(id="pa1_b", key="B", text="2 / 9", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, rationale="Added straight across (1+1)/(3+6)."),
-                    QuestionOption(id="pa1_c", key="C", text="3 / 6", is_correct=False, error_category=ErrorCategory.PREREQUISITE_CONCEPT_GAP, rationale="Valid sum but not reduced."),
+                    QuestionOption(id="pa1_c", key="C", text="1 / 18", is_correct=False, error_category=ErrorCategory.FORMULA_CONFUSION, rationale="Multiplied the fractions (1/3 x 1/6) instead of adding."),
                     QuestionOption(id="pa1_d", key="D", text="2 / 6", is_correct=False, error_category=ErrorCategory.CALCULATION_ARITHMETIC, rationale="Arithmetic slip.")
                 ]
             )

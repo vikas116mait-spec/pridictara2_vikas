@@ -94,7 +94,9 @@ def start_adaptive(payload: AdaptiveStartRequest, user: UserDB = Depends(get_cur
         prefer_concept_ids=retake_concept_ids(db, user.id, payload.reassessment, target),
     )
     pool = [q.model_dump(mode="json") for q in generated["questions"]]
-    state = adaptive.new_state(settings.ADAPTIVE_MIN_QUESTIONS, min(settings.ADAPTIVE_MAX_QUESTIONS, len(pool)))
+    # Only real questions are used, so a chapter may have fewer than ADAPTIVE_MIN_QUESTIONS; never promise more.
+    most = min(settings.ADAPTIVE_MAX_QUESTIONS, len(pool))
+    state = adaptive.new_state(min(settings.ADAPTIVE_MIN_QUESTIONS, most), most)
     first = adaptive.pick_next(pool, state)
     state["current"] = first["id"] if first else None
     state["reassessment"] = payload.reassessment

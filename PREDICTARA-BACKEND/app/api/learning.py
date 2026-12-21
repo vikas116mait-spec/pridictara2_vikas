@@ -277,8 +277,6 @@ def get_module_worksheet(
     bank = bank_questions(db, [cid], practice=True)
     seed_mod = LEARNING_MODULES_DB.get(seed_alias_of(cid) or "")
     questions = [canonical(q) for q in (seed_mod.practice_questions if seed_mod else [])] + bank
-    if not questions:
-        questions = practice_set(db, cid, rec.name)
     level = {d: i for i, d in enumerate(DIFFICULTIES)}
     questions.sort(key=lambda q: (level.get(q.difficulty, 1), q.id))
     with_key = include_answers and user.role in STAFF_ROLES

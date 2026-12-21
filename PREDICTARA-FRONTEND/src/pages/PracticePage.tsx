@@ -1,15 +1,15 @@
 import clsx from 'clsx'
-import { BookOpenCheck, CheckCircle2, ChevronDown, CircleAlert, ExternalLink, Hand, LifeBuoy, PlayCircle, Printer, Trophy } from 'lucide-react'
+import { ArrowRight, BookOpenCheck, CheckCircle2, ChevronDown, CircleAlert, ExternalLink, Flame, Hand, LifeBuoy, PlayCircle, Printer, Star, Trophy } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import QuestionCard from '../components/QuestionCard'
+import { ConfettiLayer } from '../components/fun'
+import { cheerRight, cheerWrong, useConfetti } from '../lib/fun'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, PageHeader, Pill, ProgressBar, Spinner } from '../components/ui'
 import { ApiError, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useApi } from '../lib/hooks'
 import type { Dashboard, Module, PracticeResult, PublicQuestion } from '../lib/types'
-
-const TIERS = ['easy', 'medium', 'hard', 'advanced']
 
 export default function PracticePage() {
   const { user } = useAuth()
@@ -27,6 +27,10 @@ export default function PracticePage() {
   const catalog = useApi<{ modules: Module[] }>(dash.data && conceptIds ? `/modules/catalog${qs({ concept_ids: conceptIds })}` : null)
   const modules = catalog.data?.modules ?? []
   const active = modules.find((m) => m.concept_id === focus) ?? modules[0]
+  // The next unfinished module after this one (wrapping round), for the "what next" button.
+  const activeIdx = active ? modules.indexOf(active) : -1
+  const next = [...modules.slice(activeIdx + 1), ...modules.slice(0, Math.max(activeIdx, 0))].find((m) => m.completion_status !== 'completed')
+  const finished = modules.filter((m) => m.completion_status === 'completed').length
 
   if (dash.error) return <ErrorState error={dash.error} onRetry={dash.reload} />
   if ((dash.loading || catalog.loading) && !catalog.data) return <Spinner />
@@ -34,34 +38,38 @@ export default function PracticePage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Practice" title="Close your gaps" subtitle="Short lessons, worked examples and four levels of practice — with instant feedback." />
+      <PageHeader eyebrow="Practice" title="Level up your skills" subtitle="Short lessons, worked examples and four levels of practice — with instant feedback. Every right answer earns points."
+        action={modules.length > 0 ? <div className="flex items-center gap-2 rounded-2xl border border-black/[0.06] bg-[var(--surface-1)] px-4 py-2 text-sm dark:border-white/10"><Trophy className="size-4 text-amber-500" /><span><strong className="tabular">{finished}</strong> of {modules.length} modules done</span></div> : undefined} />
       {modules.length === 0 ? (
-        <Card><EmptyState icon={BookOpenCheck} title="Nothing to practise yet">Take a diagnostic and your personalised modules will appear here.</EmptyState></Card>
+        <Card><EmptyState icon={BookOpenCheck} title="Nothing to practise yet" action={<Link to="/diagnostic/new"><Button>Take a diagnostic</Button></Link>}>Take a diagnostic and your personalised modules will appear here.</EmptyState></Card>
       ) : (
         <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
-          <div className="space-y-2">
-            {modules.map((m) => (
+          <div className="min-w-0 space-y-2">
+            {modules.map((m, i) => (
               <button key={m.module_id} onClick={() => setParams({ concept: m.concept_id })}
-                className={clsx('w-full rounded-2xl border p-4 text-left transition', active?.module_id === m.module_id ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/20' : 'border-black/[0.06] bg-[var(--surface-1)] hover:border-black/15 dark:border-white/10')}>
+                className={clsx('w-full rounded-2xl border p-4 text-left transition', active?.module_id === m.module_id ? 'border-brand-500 bg-brand-50 shadow-sm dark:bg-brand-900/20' : 'border-black/[0.06] bg-[var(--surface-1)] hover:-translate-y-0.5 hover:border-black/15 hover:shadow-sm dark:border-white/10')}>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-sm font-medium">{m.concept_name}</p>
+                  <p className="flex items-start gap-2 text-sm font-medium">
+                    <span className={clsx('grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold', m.completion_status === 'completed' ? 'bg-emerald-500 text-white' : 'bg-black/[0.06] dark:bg-white/10')}>{m.completion_status === 'completed' ? <Star className="size-3" aria-hidden /> : i + 1}</span>
+                    {m.concept_name}
+                  </p>
                   {m.completion_status === 'completed' && <CheckCircle2 className="size-4 shrink-0 text-[var(--status-good)]" aria-label="Completed" />}
                 </div>
                 <div className="mt-1.5 flex flex-wrap gap-1">
                   {m.is_additional ? <Pill>Extra support</Pill> : m.is_prerequisite && <Pill>Foundation</Pill>}
                 </div>
-                <ProgressBar value={m.progress_percent / 100} className="mt-3 h-1.5" label={`${m.concept_name} progress`} />
+                <ProgressBar value={m.progress_percent / 100} className="mt-3 h-1.5" color={m.completion_status === 'completed' ? 'var(--status-good)' : undefined} label={`${m.concept_name} progress`} />
               </button>
             ))}
           </div>
-          {active && <ModuleView key={active.module_id} module={active} onChanged={catalog.reload} />}
+          {active && <ModuleView key={active.module_id} module={active} next={next} onNext={next ? () => setParams({ concept: next.concept_id }) : undefined} onChanged={catalog.reload} />}
         </div>
       )}
     </div>
   )
 }
 
-function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () => void }) {
+function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; next?: Module; onNext?: () => void; onChanged: () => void }) {
   const [tier, setTier] = useState(0)
   const [selected, setSelected] = useState<Record<string, string>>({})
   const [results, setResults] = useState<Record<string, PracticeResult>>({})
@@ -69,6 +77,8 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [worksheet, setWorksheet] = useState(false)
+  const [streak, setStreak] = useState(0)
+  const confetti = useConfetti()
   const q = m.practice_questions[tier]
   const done = Object.keys(results).length
   const correct = Object.values(results).filter((r) => r.is_correct).length
@@ -79,9 +89,12 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
     setError(null)
     try {
       const r = await post<PracticeResult>('/practice/attempt', { module_id: m.module_id, concept_id: m.concept_id, question_id: q.id, selected_option_id: selected[q.id] })
-      const next = { ...results, [q.id]: r }
-      setResults(next)
-      const n = Object.keys(next).length
+      const all = { ...results, [q.id]: r }
+      setResults(all)
+      setStreak((s) => (r.is_correct ? s + 1 : 0))
+      const n = Object.keys(all).length
+      if (n >= m.practice_questions.length) confetti.burst(140)
+      else if (r.is_correct) confetti.burst(60)
       // A module that is already complete stays complete; practising it again only adds practice history.
       if (m.completion_status !== 'completed') {
         await post('/modules/complete', {
@@ -101,7 +114,8 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
   const result = q ? results[q.id] : undefined
 
   return (
-    <div className="space-y-6 animate-fade-up">
+    <div className="min-w-0 space-y-6 animate-fade-up">
+      <ConfettiLayer pieces={confetti.pieces} />
       <Card className="p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h2 className="text-xl font-semibold">{m.concept_name}</h2>
@@ -165,17 +179,25 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
         ))}
       </Card>}
 
+      {m.practice_questions.length === 0 ? (
+        <Card className="p-6">
+          <p className="font-semibold">Practice</p>
+          <p className="mt-2 text-sm text-[var(--text-secondary)]">Practice questions for this topic are still being written and checked. For now, read the lesson and worked examples above, or ask the tutor to quiz you.</p>
+        </Card>
+      ) : (
       <Card className="p-6">
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-          <p className="font-semibold">Practice</p>
+          <p className="flex items-center gap-2 font-semibold">
+            Practice
+            {streak >= 2 && <span key={streak} className="inline-flex animate-pop items-center gap-1 rounded-full bg-gradient-to-r from-orange-400 to-rose-500 px-2.5 py-0.5 text-xs font-semibold text-white" aria-live="polite"><Flame className="size-3" aria-hidden /> {streak} in a row!</span>}
+          </p>
           <div className="flex gap-1 rounded-xl bg-black/[0.04] p-1 dark:bg-white/[0.06]">
-            {TIERS.map((t, i) => {
-              const qid = m.practice_questions[i]?.id
-              const r = qid ? results[qid] : undefined
+            {m.practice_questions.map((pq, i) => {
+              const r = results[pq.id]
               return (
-                <button key={t} onClick={() => setTier(i)} className={clsx('flex items-center gap-1 rounded-lg px-3 py-1 text-xs capitalize', tier === i ? 'bg-[var(--surface-1)] font-medium shadow-sm' : 'text-[var(--text-secondary)]')}>
-                  {r && (r.is_correct ? <CheckCircle2 className="size-3 text-[var(--status-good)]" /> : <span className="size-1.5 rounded-full bg-[var(--status-critical)]" />)}
-                  {t}
+                <button key={pq.id} onClick={() => setTier(i)} aria-pressed={tier === i} className={clsx('flex items-center gap-1 rounded-lg px-3 py-1 text-xs capitalize', tier === i ? 'bg-[var(--surface-1)] font-medium shadow-sm' : 'text-[var(--text-secondary)]')}>
+                  {r && (r.is_correct ? <CheckCircle2 className="size-3 text-[var(--status-good)]" aria-label="Right" /> : <span className="size-1.5 rounded-full bg-[var(--status-critical)]" aria-label="Not yet" />)}
+                  <span className="text-[var(--text-secondary)]">Lv {i + 1}</span> {pq.difficulty}
                 </button>
               )
             })}
@@ -183,16 +205,27 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
         </div>
 
         {done === m.practice_questions.length && (
-          <div className="mb-5"><Alert tone="success"><span className="flex items-center gap-2"><Trophy className="size-4" /> Module complete — {correct}/{done} correct. Nice work!</span></Alert></div>
+          <div className="mb-5 flex animate-pop flex-wrap items-center gap-4 rounded-2xl bg-gradient-to-r from-amber-100 via-orange-50 to-rose-50 p-5 dark:from-amber-500/15 dark:via-orange-500/10 dark:to-rose-500/10">
+            <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md"><Trophy className="size-7" /></span>
+            <div className="min-w-0 flex-1">
+              <p className="text-lg font-bold">Module complete! 🎉</p>
+              <p className="text-sm text-[var(--text-secondary)]">
+                {correct}/{done} right
+                <span className="ml-2" aria-label={`${correct} of ${done} stars`}>{Array.from({ length: done }, (_, i) => <Star key={i} className={clsx('inline size-4', i < correct ? 'fill-amber-400 text-amber-400' : 'text-black/20 dark:text-white/20')} aria-hidden />)}</span>
+              </p>
+              <p className="mt-0.5 text-sm">{correct === done ? 'A perfect score — you’ve got this one!' : 'Great persistence. Every mistake you fixed here is one you won’t make again.'}</p>
+            </div>
+            {onNext && next && <Button onClick={onNext}>Next: {next.concept_name} <ArrowRight className="size-4" /></Button>}
+          </div>
         )}
 
         {q && (
           <>
             <QuestionCard question={q} selected={selected[q.id] ?? null} onSelect={(id) => setSelected({ ...selected, [q.id]: id })} feedback={result ? { correct_option_id: result.correct_option_id, is_correct: result.is_correct } : null} />
             {result && (
-              <div className="mt-4">
+              <div className="mt-4 animate-bounce-in">
                 <Alert tone={result.is_correct ? 'success' : 'warning'}>
-                  <p className="font-medium">{result.is_correct ? 'Correct! 🎉' : 'Not quite — here’s how to think about it:'}</p>
+                  <p className="font-medium">{result.is_correct ? cheerRight(q.id) : cheerWrong(q.id)}</p>
                   {result.rationale && <p className="mt-1">{result.rationale}</p>}
                   {result.solution_steps.length > 0 && <ol className="mt-2 list-decimal space-y-0.5 pl-5">{result.solution_steps.map((s, i) => <li key={i}>{s}</li>)}</ol>}
                 </Alert>
@@ -202,13 +235,14 @@ function ModuleView({ module: m, onChanged }: { module: Module; onChanged: () =>
             <div className="mt-5 flex justify-end gap-2">
               {!result ? (
                 <Button onClick={check} loading={busy} disabled={!selected[q.id]}>Check answer</Button>
-              ) : tier < TIERS.length - 1 ? (
-                <Button onClick={() => setTier(tier + 1)}>Next level</Button>
+              ) : tier < m.practice_questions.length - 1 ? (
+                <Button onClick={() => setTier(tier + 1)}>Next level <ArrowRight className="size-4" /></Button>
               ) : null}
             </div>
           </>
         )}
       </Card>
+      )}
     </div>
   )
 }

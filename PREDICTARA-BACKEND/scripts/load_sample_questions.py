@@ -19,6 +19,7 @@ from pathlib import Path
 from app.core.database import SessionLocal, utcnow
 from app.models.db_models import CurriculumRecordDB, QuestionDB
 from app.models.schemas import ErrorCategory, Question, QuestionOption
+from app.services.answer_check import equivalent_options_problem
 from app.services.graph import record_prefix
 from app.services.question_bank import SPEC_MARK, question_to_db, spec_evidence
 
@@ -45,6 +46,9 @@ def parse_line(raw: dict) -> dict:
     prompt = str(raw.get("q") or "").strip()
     if len(prompt) < 10:
         raise ValueError("question text too short")
+    problem = equivalent_options_problem(prompt, [o.strip() for o in opts])
+    if problem:
+        raise ValueError(problem)
     if raw.get("d") not in DIFFICULTIES:
         raise ValueError(f"bad difficulty {raw.get('d')!r}")
     if raw.get("u") not in ("t", "p"):

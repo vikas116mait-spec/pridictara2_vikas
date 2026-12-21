@@ -98,70 +98,6 @@ def question_to_db(q: Question) -> QuestionDB:
 # -------------------------------------------------------------
 # Tiered practice (Easy / Medium / Hard / Advanced) per concept
 # -------------------------------------------------------------
-_PRACTICE_TEMPLATES = {
-    "easy": (
-        "Foundational Check ({name})",
-        "Which foundational rule is essential before solving {name} problems?",
-        [
-            ("Verify representation and unit consistency first", True),
-            ("Combine numbers directly without checking rules", False),
-            ("Skip prerequisite checks and estimate", False),
-            ("Reverse the given quantities without checking", False),
-        ],
-        [
-            "Step 1: Recall the definition of {name}.",
-            "Step 2: Ensure all representations/units match before operating.",
-            "Step 3: Checking representation first is the rule that prevents the most common errors.",
-        ],
-    ),
-    "medium": (
-        "Standard Application ({name})",
-        "When applying {name} to a standard problem, what is the correct intermediate step?",
-        [
-            ("Invert the numerator and denominator", False),
-            ("Scale or transform terms proportionally while preserving equivalence", True),
-            ("Drop the smaller term to simplify", False),
-            ("Add numerators and denominators directly", False),
-        ],
-        [
-            "Step 1: Identify what must remain invariant.",
-            "Step 2: Apply proportional/structured transformation for {name}.",
-            "Step 3: Only a proportional transformation keeps the value unchanged.",
-        ],
-    ),
-    "hard": (
-        "Multi-Step Reasoning ({name})",
-        "A classmate gets an incorrect answer in {name} after skipping an intermediate check. Which diagnostic check catches the error?",
-        [
-            ("Check only the final digit", False),
-            ("Re-verify each prerequisite step and test with a concrete benchmark value", True),
-            ("Repeat the same shortcut twice", False),
-            ("Change the original numbers to match the answer", False),
-        ],
-        [
-            "Step 1: Isolate where the reasoning diverged.",
-            "Step 2: Validate against a concrete benchmark case.",
-            "Step 3: Re-checking each step against a concrete value catches prerequisite and procedural errors.",
-        ],
-    ),
-    "advanced": (
-        "Higher-Order Transfer ({name})",
-        "In an unfamiliar real-world scenario requiring {name} and a downstream concept, which strategy is optimal?",
-        [
-            ("Decompose into prerequisite sub-problems, solve sequentially, and validate constraints", True),
-            ("Apply a memorized single-step formula blindly", False),
-            ("Ignore boundary conditions", False),
-            ("Combine unrelated terms in a single step", False),
-        ],
-        [
-            "Step 1: Map the scenario to its prerequisite components.",
-            "Step 2: Solve each sub-step and verify constraints.",
-            "Step 3: Decomposing and validating each part is what transfers to unfamiliar problems.",
-        ],
-    ),
-}
-
-
 PRACTICE_CATEGORY = "practice"
 SPEC_MARK = "Question "
 
@@ -208,64 +144,17 @@ def bank_questions(db: Session, concept_ids: List[str], practice: bool = False) 
 
 
 def practice_set(db: Session, concept_id: str, concept_name: str) -> List[Question]:
-    """One practice question per difficulty: a real one from the bank where it exists, otherwise the template."""
+    """
+    Up to one real practice question per difficulty, easiest first: the hand-written module questions and approved
+    bank practice questions. A difficulty with no real question is left out; there are no filler questions, so a
+    topic with no practice yet returns an empty list.
+    """
     real: Dict[str, List[Question]] = {}
     seed_mod = LEARNING_MODULES_DB.get(seed_alias_of(concept_id) or "")
     hand_written = [canonical(q) for q in seed_mod.practice_questions] if seed_mod else []
     for q in hand_written + bank_questions(db, [concept_id], practice=True):
         real.setdefault(q.difficulty, []).append(q)
-    out = []
-    for template in build_tiered_practice(concept_id, concept_name):
-        choices = real.get(template.difficulty)
-        out.append(_rng.choice(choices) if choices else template)
-    return out
-
-
-def build_tiered_practice(concept_id: str, concept_name: str) -> List[Question]:
-    questions = []
-    for diff in DIFFICULTIES:
-        title, prompt, opts, steps = _PRACTICE_TEMPLATES[diff]
-        qid = f"prac_{concept_id}_{diff}"
-        questions.append(
-            Question(
-                id=qid,
-                concept_id=concept_id,
-                concept_name=concept_name,
-                title=title.format(name=concept_name),
-                prompt=prompt.format(name=concept_name),
-                options=[
-                    QuestionOption(id=f"{qid}_{k.lower()}", key=k, text=text, is_correct=correct)
-                    for k, (text, correct) in zip("ABCD", opts, strict=True)
-                ],
-                difficulty=diff,
-                solution_steps=[s.format(name=concept_name) for s in steps],
-            )
-        )
-    return questions
-
-
-def _tiered_practice_question(db: Session, question_id: str) -> Optional[Question]:
-    if not question_id.startswith("prac_"):
-        return None
-    body, _, diff = question_id[len("prac_"):].rpartition("_")
-    if not body or diff not in DIFFICULTIES:
-        return None
-    from app.data.seed_data import CONCEPTS_DB  # local import avoids a cycle at module load
-    from app.models.db_models import CurriculumRecordDB
-
-    concept = CONCEPTS_DB.get(body)
-    if concept:
-        name = concept.name
-    else:
-        rec = (
-            db.query(CurriculumRecordDB.name)
-            .filter(CurriculumRecordDB.id == body, CurriculumRecordDB.record_type == "concept")
-            .first()
-        )
-        if rec is None:
-            return None  # practice only exists for real concepts
-        name = rec[0]
-    return next(q for q in build_tiered_practice(body, name) if q.difficulty == diff)
+    return [_rng.choice(real[d]) for d in DIFFICULTIES if real.get(d)]
 
 
 def find_question(
@@ -282,15 +171,13 @@ def find_question(
             if q.id == question_id:
                 return q
     dq = db.query(QuestionDB).filter_by(id=question_id).first()
-    if dq:
-        return question_from_db(dq)
-    return _tiered_practice_question(db, question_id)
+    return question_from_db(dq) if dq else None
 
 
 def find_practice_question(db: Session, question_id: str) -> Optional[Question]:
     """
     Questions that may be answered on the practice page (which reveals the answer afterwards): learning-module
-    practice and the tiered practice sets. Diagnostic, reassessment and teacher-authored test questions are
+    practice and approved bank practice questions. Diagnostic, reassessment and teacher-authored test questions are
     deliberately excluded so practice can never be used to look up a test's answer key.
     """
     for module in LEARNING_MODULES_DB.values():
@@ -298,9 +185,7 @@ def find_practice_question(db: Session, question_id: str) -> Optional[Question]:
             if q.id == question_id:
                 return canonical(q)
     dq = db.query(QuestionDB).filter_by(id=question_id, category=PRACTICE_CATEGORY).first()
-    if dq:
-        return question_from_db(dq)
-    return _tiered_practice_question(db, question_id)
+    return question_from_db(dq) if dq else None
 
 
 def grade(question: Question, selected_option_id: str) -> Tuple[bool, QuestionOption]:

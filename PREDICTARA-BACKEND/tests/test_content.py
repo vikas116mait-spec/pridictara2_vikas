@@ -9,6 +9,7 @@ from app.core.database import SessionLocal
 from app.models.db_models import AssessmentSessionDB
 from app.services import ai_content
 from app.services.gemini_service import gemini_service
+from tests.conftest import load_sample_bank
 
 API = "/api/v1"
 
@@ -21,6 +22,19 @@ def _new_chapter(client, headers):
     })
     assert r.status_code == 201, r.text
     return r.json()["chapter"]["id"], prefix
+
+
+def _add_teacher_questions(client, headers, concept_id, n):
+    """Teacher-written questions are approved when saved, so a test can be built from them."""
+    for i in range(n):
+        a = i + 3
+        r = client.post(f"{API}/knowledge-graph/question/create", headers=headers["teacher"], json={
+            "concept_id": concept_id, "title": f"Times table {i}", "prompt": f"What is {a} x 8?", "difficulty": "easy",
+            "category": "basic_understanding", "solution_steps": [f"{a} x 8 = {a * 8}"],
+            "options": [{"id": "a", "key": "A", "text": str(a * 8), "is_correct": True},
+                        {"id": "b", "key": "B", "text": str(a + 8)}, {"id": "c", "key": "C", "text": str(a * 8 + 8)},
+                        {"id": "d", "key": "D", "text": str(a * 7)}]})
+        assert r.status_code == 201, r.text
 
 
 def _take_test(client, h, chapter_id):
@@ -156,8 +170,9 @@ def test_unchecked_ai_questions_wait_for_a_teacher(client, headers, fake_gemini)
     saved = r.json()["questions"]
     assert saved and all(q["status"] == "needs_revision" and not q["in_use"] for q in saved)
 
-    gen = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"]).json()
-    assert not any(q["id"].startswith("q_ai_") for q in gen["questions"])
+    # Unchecked questions are never used, and there are no filler questions: no test can be built yet.
+    r = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"])
+    assert r.status_code == 409
 
     # Approve, edit, then delete one.
     q = next(x for x in saved if x["use"] == "test")
@@ -205,7 +220,8 @@ def test_chapter_edit_and_delete(client, headers):
     assert r.status_code == 200 and r.json()["removed_concepts"] == 1
     assert client.get(f"{API}/knowledge-graph/chapter/{ch_id}", headers=headers["teacher"]).status_code == 404
     # A chapter students were tested on is protected.
-    ch_id, _ = _new_chapter(client, headers)
+    ch_id, prefix = _new_chapter(client, headers)
+    _add_teacher_questions(client, headers, f"{prefix}-01", 8)
     assert _take_test(client, headers["student"], ch_id).status_code == 200
     assert client.delete(f"{API}/curriculum/chapter/{ch_id}", headers=headers["teacher"]).status_code == 409
 
@@ -248,19 +264,22 @@ def test_sample_questions_load_as_drafts_and_wait_for_approval(client, headers, 
     assert len(listed) == 12 and all(q["status"] == "draft" and q["source"] == "sample" for q in listed)
 
     monkeypatch.setattr(settings, "AI_QUESTIONS_REQUIRE_REVIEW", True)
-    gen = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"]).json()
-    assert not any(q["id"].startswith("q_smp_") for q in gen["questions"]), "drafts must wait for a teacher"
+    # Only drafts exist for this chapter, and drafts wait for a teacher: no fair test can be built yet,
+    # and the student is told so (there are no filler questions to pad it with).
+    r = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"])
+    assert r.status_code == 409 and "enough checked questions" in r.json()["detail"]
 
     assert client.post(f"{API}/knowledge-graph/chapter/{ch_id}/questions/approve-drafts",
                        headers=headers["student"]).status_code == 403
     r = client.post(f"{API}/knowledge-graph/chapter/{ch_id}/questions/approve-drafts", headers=headers["teacher"])
     assert r.status_code == 200 and r.json()["approved"] == 12
     gen = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"]).json()
-    # A chapter diagnostic keeps to 15-20 questions: the 8 approved ones are all used and the rest are filled in.
-    assert len(gen["questions"]) == 20 and sum(q["id"].startswith("q_smp_") for q in gen["questions"]) == 8
+    # The 8 approved test questions are the whole test: real questions only, nothing filled in.
+    assert len(gen["questions"]) == 8 and all(q["id"].startswith("q_smp_") for q in gen["questions"])
 
     assert run("--remove") == 0
     assert client.get(f"{API}/knowledge-graph/questions", params={"concept_id": cid}, headers=headers["teacher"]).json() == []
+    load_sample_bank()  # --remove deletes every sample question; later tests need the real bank back
 
 
 @pytest.mark.parametrize("texts, valid", [
@@ -276,3 +295,48 @@ def test_options_differing_only_by_sign_or_point_are_not_duplicates(texts, valid
     item = {"prompt": "Which value is the correct answer?", "solution_steps": ["Solve."],
             "options": [{"text": x, "is_correct": i == 0, "why": "w"} for i, x in enumerate(texts)]}
     assert (ai_content._valid_item(item) is not None) is valid
+
+
+@pytest.mark.parametrize("prompt, texts, valid", [
+    ("Calculate: 5/6 - 1/3", ["1/2", "4/3", "3/6", "4/6"], False),  # 3/6 is also right
+    ("What is 0.25 + 0.25?", ["0.5", "1/2", "0.05", "5"], False),
+    ("Write 7030542 with commas (Indian system).", ["70,30,542", "7030542", "703,05,42", "7,03,0542"], False),
+    ("What is the standard form of -18/45?", ["-2/5", "-6/15", "2/5", "-5/2"], True),  # about the form: allowed
+    ("Simplify 18/24 to lowest terms.", ["3/4", "9/12", "6/8", "2/3"], True),
+    ("What is 3 x 4?", ["12", "7", "34", "1"], True),
+    ("Which is bigger?", ["5 cm", "5 m", "50 mm", "0.5 m"], True),  # same number, different units
+])
+def test_options_that_are_the_same_answer_are_refused(prompt, texts, valid):
+    from app.services.answer_check import equivalent_options_problem
+
+    assert (equivalent_options_problem(prompt, texts) is None) is valid
+    item = {"prompt": prompt, "solution_steps": ["Solve."],
+            "options": [{"text": x, "is_correct": i == 0, "why": "w"} for i, x in enumerate(texts)]}
+    assert (ai_content._valid_item(item) is not None) is valid
+
+
+def test_every_built_in_question_has_one_right_answer():
+    """Hand-written seed questions and the whole sample bank: no two options may be the same answer."""
+    import glob
+
+    from app.data.seed_data import LEARNING_MODULES_DB, QUESTIONS_DB, REASSESSMENT_QUESTIONS_DB
+    from app.services.answer_check import equivalent_options_problem
+
+    seed = [*QUESTIONS_DB.values(), *REASSESSMENT_QUESTIONS_DB.values(),
+            *(q for m in LEARNING_MODULES_DB.values() for q in m.practice_questions)]
+    for q in seed:
+        assert sum(o.is_correct for o in q.options) == 1, q.id
+        assert equivalent_options_problem(q.prompt, [o.text for o in q.options]) is None, q.id
+    for path in glob.glob("app/data/sample_questions/*.jsonl"):
+        for n, line in enumerate(open(path, encoding="utf-8"), start=1):
+            raw = json.loads(line)
+            assert equivalent_options_problem(raw["q"], raw["o"]) is None, f"{path}:{n}"
+
+
+def test_teachers_cannot_save_a_question_with_two_right_answers(client, headers):
+    body = {"concept_id": "FRC-01", "title": "Subtract", "prompt": "Calculate: 5/6 - 1/3", "difficulty": "easy",
+            "category": "basic_understanding", "solution_steps": ["5/6 - 2/6 = 3/6 = 1/2"],
+            "options": [{"id": "a", "key": "A", "text": "1/2", "is_correct": True}, {"id": "b", "key": "B", "text": "3/6"},
+                        {"id": "c", "key": "C", "text": "4/3"}, {"id": "d", "key": "D", "text": "4/6"}]}
+    r = client.post(f"{API}/knowledge-graph/question/create", json=body, headers=headers["teacher"])
+    assert r.status_code == 422 and "same answer" in r.json()["detail"]

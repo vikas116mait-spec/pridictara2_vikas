@@ -25,6 +25,7 @@ from app.models.schemas import (
     ResourceCreateRequest,
 )
 from app.services import ai_content
+from app.services.answer_check import equivalent_options_problem
 from app.services.gemini_service import gemini_service
 from app.services.graph import (
     CROSS_SUBJECT_PREFIXES,
@@ -518,11 +519,19 @@ def delete_knowledge_graph_record(record_id: str, _: UserDB = Depends(require_st
     return {"message": f"Record {record_id} deleted.", "record_type": record_type, "removed_edges_count": removed_edges}
 
 
+def _refuse_equivalent_options(payload: CustomQuestionCreateRequest) -> None:
+    """A question whose options include the same answer twice (1/2 and 3/6) would mark a right answer wrong."""
+    problem = equivalent_options_problem(payload.prompt, [o.text for o in payload.options])
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+
+
 @router.post("/knowledge-graph/question/create", status_code=201)
 def create_custom_question(
     payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)
 ):
     """Saves a teacher-authored question to the question bank and logs an assessment spec."""
+    _refuse_equivalent_options(payload)
     if not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")
     concept_rec = db.query(CurriculumRecordDB).filter_by(id=payload.concept_id).first()
@@ -629,6 +638,7 @@ def update_question(
     db: Session = Depends(get_db),
 ):
     """Replaces a bank question's content. A teacher saving an edit counts as approving it."""
+    _refuse_equivalent_options(payload)
     dq = _get_question(db, question_id)
     if payload.concept_id != dq.concept_id and not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")

@@ -39,7 +39,7 @@ the requirement documents it was built from.
 
 | Role | What they get |
 |---|---|
-| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), then take either a full 20-question diagnostic or an adaptive one of 15–20 questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. |
+| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), then take either a full diagnostic (up to 20 questions) or an adaptive one that asks one question at a time. Every question is a real, checked question: there are no filler questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. |
 | **Teacher** | A review queue for reports before they reach students and parents. Class analytics with a mastery heatmap, weekly trends, recurring mistake patterns, likely misconceptions, module effectiveness (mastery before and after), and a list of students who need support. An intervention log whose outcome is measured automatically from the student's next diagnostic. A printable weekly progress report. A curriculum browser with a graph view, an editor, and a place to attach videos and activities to any concept. |
 | **Parent** | An overview of linked children, and their reports once a teacher has approved them. |
 | **Admin** | School overview, user management, parent–student links, moderation settings, AI usage and quota. |
@@ -132,7 +132,7 @@ cd ..
 AI_QUESTIONS_REQUIRE_REVIEW=false ./dev.sh local
 ```
 
-Without this step, chapters that have no approved questions yet use generated placeholder questions.
+Without this step (and without a Gemini key), chapters that have no approved questions yet can't be tested: students are told the chapter isn't ready instead of getting filler questions.
 
 ---
 
@@ -201,7 +201,8 @@ The backend reads `PREDICTARA-BACKEND/.env`. Copy
 | `GEMINI_API_KEY` | Optional | Enables AI-written reports, the AI tutor and rough-work reading. |
 | `GEMINI_MAX_CALLS_PER_DAY` | Optional | Daily cap on Gemini calls (default 150). |
 | `AI_QUESTIONS_REQUIRE_REVIEW` | — | `true` (default): draft questions are used only after a teacher approves them. |
-| `MIN_DIAGNOSTIC_QUESTIONS` | — | A chapter diagnostic uses only real questions once this many exist (default 15). |
+| `MIN_REAL_QUESTIONS_PER_TEST` | — | Fewest real questions a chapter test may have (default 8); with fewer, the student is told the chapter isn't ready. |
+| `MIN_TOPIC_TEST_QUESTIONS` | — | The same for a one-topic test (default 5). |
 
 The frontend has one setting, `VITE_API_URL`: the backend's address for production builds. Leave it empty
 in development, where Vite forwards `/api` to `http://localhost:8000`.
@@ -255,7 +256,7 @@ flowchart LR
 | Higher-order thinking | 2 |
 
 One test covers up to 8 concepts of the chapter plus 2 prerequisite concepts, and rotates through the rest
-of the chapter on later attempts. The adaptive mode asks 15–20 questions one at a time, moving difficulty
+of the chapter on later attempts. The adaptive mode asks 15–20 questions one at a time (fewer if the chapter has fewer real questions), moving difficulty
 up after a correct answer and down after a wrong one. Options are shuffled every time a question is
 delivered.
 
@@ -275,8 +276,10 @@ delivered.
 - **Editing.** Teachers can add and edit concepts, links and questions in the curriculum editor, draft new
   content with AI (a second, independent AI pass checks each answer key), and attach video or activity
   links to a concept.
-- **Placeholders.** Until a chapter has enough approved questions, its diagnostic is filled with generated
-  placeholder questions. These exercise the flow but are not real assessment content.
+- **Real questions only.** Tests and practice never use made-up filler questions. A test is as long as the real
+  questions allow (up to 20); a chapter needs at least 8, a single topic at least 5, or the student is told it isn't
+  ready yet. Every way a question enters the bank (sample loader, AI, teacher editor) refuses one whose options
+  include the same answer twice (such as 1/2 and 3/6).
 
 ---
 
@@ -437,7 +440,7 @@ This is a working product build, not a finished commercial release. What to know
 | Login page says it cannot reach the server | The backend is not running | Start with `./dev.sh`, not `npm run dev` on its own |
 | Backend exits with `Network is unreachable` and an IPv6 address | The database address is IPv6-only and your network has no IPv6 | Use the Supabase pooler connection string in `DATABASE_URL`, or run `./dev.sh local` |
 | "Invalid email or password" for a demo account | The app is running against the real database, or the browser autofilled an old password | Run `./dev.sh local`; type the password by hand |
-| A diagnostic shows odd, generic questions | The chapter has no approved questions yet | Approve the draft questions as a teacher, or see the optional step in [Quick start](#quick-start) |
+| "This chapter doesn't have enough checked questions yet" | The chapter has too few approved questions (and Gemini is off or over its limit) | Approve the draft questions as a teacher, or see the optional step in [Quick start](#quick-start) |
 | Login fails for an old account | The account predates secure password storage | An admin sets a new password under Admin → Users |
 
 ---

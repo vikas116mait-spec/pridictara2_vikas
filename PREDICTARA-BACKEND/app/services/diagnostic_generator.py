@@ -8,7 +8,7 @@ from app.core.config import settings
 from app.core.rate_limit import SlidingWindowLimiter
 from app.data.seed_data import QUESTIONS_DB
 from app.models.db_models import AssessmentSessionDB, CurriculumRecordDB, DiagnosticReportDB
-from app.models.schemas import ErrorCategory, Question, QuestionOption
+from app.models.schemas import Question
 from app.services.ai_content import write_test
 from app.services.gemini_service import gemini_service
 from app.services.graph import DEPENDENCY_RELATIONS, canonical_id, chapter_concepts, parse_edge, record_prefix
@@ -21,14 +21,6 @@ BLUEPRINT_COUNTS = [
     ("prerequisite_understanding", 4, "easy"),
     ("higher_order_thinking", 2, "hard"),
 ]
-
-CATEGORY_LABELS = {
-    "basic_understanding": "Basic Understanding",
-    "concept_application": "Concept Application",
-    "conceptual_reasoning": "Conceptual Reasoning",
-    "prerequisite_understanding": "Prerequisite Understanding",
-    "higher_order_thinking": "Higher-Order Thinking",
-}
 
 # A diagnosis needs two answers per concept, and 16 of the 20 questions are on the chosen concepts.
 MAX_FOCUS_CONCEPTS = 8
@@ -97,14 +89,13 @@ def _focus_concepts(
     real = _real_question_counts(db, [r.id for r in recs])
     status = _latest_statuses(db, user_id)
 
-    def rank(r: CurriculumRecordDB) -> int:
+    def rank(r: CurriculumRecordDB) -> tuple:
+        # Concepts with real questions come first: tests use only real questions, and Gemini may be unavailable,
+        # so a concept without any could leave the test too short to be fair. Within each group: not yet
+        # tested, then not mastered, then mastered.
         has_real = real.get(r.id, 0) >= 2
         st = status.get(r.id)
-        if st is None:
-            return 0 if has_real else 2
-        if st != "mastered":
-            return 1 if has_real else 3
-        return 4 if has_real else 5
+        return (0 if has_real else 1, 0 if st is None else 1 if st != "mastered" else 2)
 
     chosen = sorted(recs, key=lambda r: (rank(r), r.id))[:MAX_FOCUS_CONCEPTS]
     return sorted(chosen, key=lambda r: r.id)
@@ -175,180 +166,6 @@ def _resolve_chapter_concepts(
     }
 
 
-def _build_generated_question(
-    idx: int,
-    cat_idx: int,
-    concept: Dict[str, Any],
-    category: str,
-    difficulty: str,
-    subject: str,
-    grade: int,
-    chapter_id: Optional[str]
-) -> Question:
-    """Builds a unique, misconception-tagged question mapped to a CIG concept_id."""
-    cid = concept["id"]
-    cname = concept["name"]
-    desc = (concept.get("description") or cname).strip()
-    cat_label = CATEGORY_LABELS.get(category, "Concept Application")
-    qid = f"diag_gen_{cid}_{category}_{idx}"
-
-    is_science = "science" in subject.lower()
-
-    science_lenses = [
-        "Observation & Curiosity",
-        "Asking Questions & Forming Hypotheses",
-        "Designing Fair Tests & Experiments",
-        "Recording & Interpreting Evidence",
-        "Connecting Science to Everyday Life",
-    ]
-    math_lenses = [
-        "Core Definition & Properties",
-        "Visual Models & Representations",
-        "Step-by-Step Procedural Accuracy",
-        "Detecting & Fixing Common Errors",
-        "Real-World Problem Solving",
-    ]
-    lens = (science_lenses if is_science else math_lenses)[cat_idx % 5]
-
-    if category == "basic_understanding":
-        prompts = [
-            f"[{cat_label} • {lens}] What is the primary goal of '{cname}' in Class {grade} {subject}?",
-            f"[{cat_label} • {lens}] Which statement accurately describes a key principle of '{cname}'?",
-            f"[{cat_label} • {lens}] When first learning '{cname}', which foundational idea should you remember?",
-            f"[{cat_label} • {lens}] How does '{cname}' help us make sense of problems in {subject}?",
-            f"[{cat_label} • {lens}] Which example best illustrates '{cname}' in an everyday Class {grade} context?",
-        ]
-        corrects = [
-            f"It builds structured understanding of {cname} using clear evidence and core principles.",
-            f"It connects careful observation and core rules to explain how {cname} works.",
-            "It emphasizes understanding why each step works rather than memorizing answers.",
-            f"It provides a systematic way to test ideas and verify results in {subject}.",
-            f"Applying {cname} step-by-step to explain or check a real-world situation.",
-        ]
-    elif category == "prerequisite_understanding":
-        prompts = [
-            f"[{cat_label} • {lens}] Before tackling '{cname}', which foundational skill must be checked first?",
-            f"[{cat_label} • {lens}] Why is verifying prerequisite ideas essential before solving '{cname}' tasks?",
-            f"[{cat_label} • {lens}] A learner struggles with '{cname}' due to a missing earlier skill. Which habit fixes this?",
-            f"[{cat_label} • {lens}] Which baseline check ensures you are ready for '{cname}'?",
-        ]
-        corrects = [
-            f"Confirming basic definitions, units, and relationships needed for {cname}.",
-            f"Because gaps in earlier concepts cause predictable errors when scaling up to {cname}.",
-            "Reviewing the underlying foundational rule with a simple concrete example first.",
-            "Checking that all starting quantities and conditions are clearly identified.",
-        ]
-    elif category == "conceptual_reasoning":
-        prompts = [
-            f"[{cat_label} • {lens}] A classmate claims a shortcut always works for '{cname}' without checking conditions. How do you evaluate this?",
-            f"[{cat_label} • {lens}] Two students get different answers on a '{cname}' task. What is the best way to find who is right?",
-            f"[{cat_label} • {lens}] If one condition in a '{cname}' problem changes, what should you expect?",
-            f"[{cat_label} • {lens}] Why is explaining 'why' as important as getting the final answer in '{cname}'?",
-        ]
-        corrects = [
-            f"Test the shortcut against {cname} principles to check whether the condition actually holds.",
-            f"Compare each student's intermediate steps against the core rule of {cname}.",
-            "Re-evaluate the relationship because changing conditions can alter the outcome.",
-            f"Strong reasoning ensures you can transfer {cname} to unfamiliar problems accurately.",
-        ]
-    elif category == "higher_order_thinking":
-        prompts = [
-            f"[{cat_label} • {lens}] In a multi-step Class {grade} {subject} challenge combining '{cname}' with real-world constraints, what is the strongest approach?",
-            f"[{cat_label} • {lens}] Suppose an experiment or calculation in '{cname}' gives an unexpected result. What should a good problem-solver do next?",
-        ]
-        corrects = [
-            "Decompose the challenge into prerequisite sub-steps, test each constraint, and verify the final result.",
-            "Inspect the assumptions, check for hidden variables or step errors, and re-test systematically.",
-        ]
-    else:
-        prompts = [
-            f"[{cat_label} • {lens}] When applying '{cname}' to a Class {grade} {subject} task, which step prevents the most common mistake?",
-            f"[{cat_label} • {lens}] During a hands-on '{cname}' activity, what should you check before recording your final conclusion?",
-            f"[{cat_label} • {lens}] Which action shows accurate application of '{cname}' in practice?",
-            f"[{cat_label} • {lens}] If a problem in '{cname}' involves multiple pieces of data, how should you organize them?",
-            f"[{cat_label} • {lens}] What is the smartest way to double-check your solution on a '{cname}' question?",
-        ]
-        corrects = [
-            f"Aligning variables/units carefully and checking each step against {cname} principles.",
-            f"Confirming that your observations and intermediate steps match the rules of {cname}.",
-            f"Applying the {cname} method consistently while keeping track of units and conditions.",
-            f"List the knowns and unknowns clearly, then apply {cname} one step at a time.",
-            "Plug your result back into the original scenario to verify it makes logical sense.",
-        ]
-
-    prompt = prompts[cat_idx % len(prompts)]
-    correct_text = corrects[cat_idx % len(corrects)]
-
-    distractor_sets = [
-        (
-            "Memorize only the final keyword without checking how it applies.",
-            "Ignore units, conditions, or earlier foundational steps.",
-            "Guess quickly based on whichever phrase looks longest.",
-        ),
-        (
-            "Combine unrelated numbers or facts directly without checking rules.",
-            "Reverse the cause-and-effect or numerator-and-denominator order.",
-            "Skip verification steps to finish as fast as possible.",
-        ),
-        (
-            "Assume every problem uses the exact same shortcut regardless of context.",
-            "Change the given problem values to make an easy answer fit.",
-            "Copy a pattern from an unrelated chapter without checking.",
-        ),
-    ]
-    d1, d2, d3 = distractor_sets[(idx - 1) % len(distractor_sets)]
-
-    # Rotate correct option position (A, B, C, D) across questions
-    raw_opts = [
-        (correct_text, True, None, None, f"Demonstrates sound {cat_label.lower()} ({lens}) in {cname}."),
-        (d1, False, ErrorCategory.PREREQUISITE_CONCEPT_GAP, f"ERR_PREREQ_{cid.upper()[:10]}", "Skipped prerequisite verification step."),
-        (d2, False, ErrorCategory.MISCONCEPTION_REPRESENTATION, f"ERR_MISCON_{cid.upper()[:10]}", "Conceptual representation or inversion error."),
-        (d3, False, ErrorCategory.IMPULSIVE_GUESS, f"ERR_IMPULSE_{cid.upper()[:10]}", "Impulsive heuristic without validation."),
-    ]
-    # Random order: a fixed rotation made the correct position predictable from the question number.
-    rotated = list(raw_opts)
-    secrets.SystemRandom().shuffle(rotated)
-
-    keys = ["A", "B", "C", "D"]
-    options: List[QuestionOption] = []
-    correct_opt_id = f"{qid}_a"
-    for k_idx, (txt, is_corr, err_cat, err_code, rat) in enumerate(rotated):
-        opt_id = f"{qid}_{keys[k_idx].lower()}"
-        if is_corr:
-            correct_opt_id = opt_id
-        options.append(
-            QuestionOption(
-                id=opt_id,
-                key=keys[k_idx],
-                text=txt,
-                is_correct=is_corr,
-                error_category=err_cat,
-                error_code=err_code,
-                rationale=rat,
-            )
-        )
-
-    return Question(
-        id=qid,
-        concept_id=cid,
-        concept_name=cname,
-        chapter_id=chapter_id,
-        title=f"Q{idx}: {lens} ({cat_label})",
-        prompt=prompt,
-        text=prompt,
-        options=options,
-        correct_option_id=correct_opt_id,
-        difficulty=difficulty,
-        category=category,
-        benchmark_seconds=75 if difficulty == "easy" else (110 if difficulty == "medium" else 140),
-        solution_steps=[
-            f"Focus lens: {lens} within {cname}.",
-            f"Verify core principle: {desc[:110]}.",
-            f"Correct choice: {correct_text}",
-        ],
-    )
-
-
 def _used_prompts(db: Session, user_id: Optional[str], chapter_id: Optional[str], concept_id: Optional[str]) -> List[str]:
     """Questions this student, or anyone recently on the same chapter or topic, has already been given."""
     base = db.query(AssessmentSessionDB.questions).order_by(AssessmentSessionDB.created_at.desc())
@@ -397,9 +214,10 @@ def generate_diagnostic_questions(
 ) -> Dict[str, Any]:
     """
     Builds a diagnostic mapped to CIG concepts & prerequisites following the 5/5/4/4/2 category blueprint.
-    New questions written by Gemini for this one test come first (AI_FRESH_QUESTIONS). Where there are none,
-    real bank questions fill the blueprint; generic template questions only fill the slots that real
-    questions cannot. A chapter diagnostic never has fewer than MIN_DIAGNOSTIC_QUESTIONS questions.
+    New questions written by Gemini for this one test come first (AI_FRESH_QUESTIONS); approved bank questions
+    fill the rest. Only real questions are ever used: a slot with no real question is left out, so a test can be
+    shorter than 20. With fewer than the minimum (MIN_REAL_QUESTIONS_PER_TEST for a chapter,
+    MIN_TOPIC_TEST_QUESTIONS for one topic) no fair diagnosis is possible, and the student is told so instead.
     """
     concept_id = canonical_id(concept_id)
     resolved = _resolve_chapter_concepts(db, chapter_id, concept_id, grade, subject, user_id, prefer_concept_ids)
@@ -447,7 +265,7 @@ def generate_diagnostic_questions(
         used.add(pick.id)
         return pick
 
-    slots: List[tuple] = []  # (question, is_real)
+    questions: List[Question] = []
     given: Dict[str, int] = {}
 
     def filler_concept(pool: List[Dict[str, Any]], given: Dict[str, int]) -> Dict[str, Any]:
@@ -458,39 +276,26 @@ def generate_diagnostic_questions(
         db, target_concepts, prereq_concepts, filler_concept, grade, subject, user_id, chapter_id, concept_id)
 
     q_counter = 1
-    for category, count, default_diff in BLUEPRINT_COUNTS:
-        pool_for_cat = prereq_concepts if category == "prerequisite_understanding" else target_concepts
-        for i in range(count):
+    for category, count, _difficulty in BLUEPRINT_COUNTS:
+        for _ in range(count):
             slot = q_counter - 1
             picked = fresh.get(slot) or take(category, planned.get(slot))
             if picked:
                 given[picked.concept_id] = given.get(picked.concept_id, 0) + 1
-                slots.append((picked.model_copy(update={"category": category}), True))
-            else:
-                c_obj = filler_concept(pool_for_cat, given)
-                given[c_obj["id"]] = given.get(c_obj["id"], 0) + 1
-                diff = "advanced" if (category == "higher_order_thinking" and i == count - 1) else default_diff
-                slots.append((_build_generated_question(
-                    idx=q_counter, cat_idx=i, concept=c_obj, category=category, difficulty=diff,
-                    subject=subject, grade=grade, chapter_id=chapter_id,
-                ), False))
+                questions.append(picked.model_copy(update={"category": category}))
             q_counter += 1
 
-    real_count = sum(1 for _, is_real in slots if is_real)
-    per_concept: Dict[str, int] = {}
-    for q, is_real in slots:
-        if is_real:
-            per_concept[q.concept_id] = per_concept.get(q.concept_id, 0) + 1
-    paired = sum(n for n in per_concept.values() if n >= 2)
-    # Chapter diagnostics keep to the 15-20 question range; a single-topic check may be shorter.
-    enough = settings.MIN_DIAGNOSTIC_QUESTIONS if mode == "chapter" else settings.MIN_REAL_QUESTIONS_PER_TEST
-    if real_count >= max(enough, settings.MIN_REAL_QUESTIONS_PER_TEST) and paired >= 0.75 * real_count:
-        # Enough real content (and at least two questions for most concepts, which a diagnosis needs):
-        # a shorter test of real questions beats a padded one.
-        questions = [q for q, is_real in slots if is_real]
-    else:
-        questions = [q for q, _ in slots]
+    needed = settings.MIN_REAL_QUESTIONS_PER_TEST if mode == "chapter" else settings.MIN_TOPIC_TEST_QUESTIONS
+    if len(questions) < needed:
+        what = "chapter" if mode == "chapter" else "topic"
+        raise HTTPException(
+            status_code=409,
+            detail=(f"This {what} doesn't have enough checked questions yet for a fair skill check "
+                    f"({len(questions)} of the {needed} needed). Try another {what}, or ask your teacher to add "
+                    "or approve questions for it."),
+        )
 
+    covered = {q.concept_id for q in questions}
     blueprint_summary: Dict[str, int] = {cat: 0 for cat, _, _ in BLUEPRINT_COUNTS}
     for q in questions:
         blueprint_summary[q.category] = blueprint_summary.get(q.category, 0) + 1
@@ -501,13 +306,13 @@ def generate_diagnostic_questions(
         "chapter_id": chapter_id,
         "concept_id": concept_id,
         "total_questions": len(questions),
-        "real_questions": real_count,
+        "real_questions": len(questions),
         "new_questions": len(fresh),
-        "placeholder_questions": len(questions) - real_count if real_count < len(questions) else 0,
         "blueprint": blueprint_summary,
-        "resolved_concepts": [c["id"] for c in target_concepts],
+        # Only concepts that actually got a question: a concept with none in this test was not tested.
+        "resolved_concepts": [c["id"] for c in target_concepts if c["id"] in covered],
         "chapter_concept_count": resolved["chapter_concept_count"],
-        "resolved_prerequisites": [c["id"] for c in prereq_concepts],
+        "resolved_prerequisites": [c["id"] for c in prereq_concepts if c["id"] in covered],
         # Full Question objects (with answers). Callers must strip answers before sending to students.
         "questions": questions,
     }
