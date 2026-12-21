@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.api.assessment import filter_reports_for_role
-from app.api.deps import ensure_can_view_student, get_current_user
+from app.api.deps import ensure_can_view_student, get_current_user, request_language
 from app.core.database import get_db, iso
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -14,6 +14,7 @@ from app.models.db_models import (
     UserDB,
 )
 from app.services.cognitive import cognitive_profile
+from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id
 from app.services.question_bank import UNSURE
 
@@ -83,10 +84,43 @@ def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user),
     if not report or not report.student_id:
         raise HTTPException(status_code=404, detail="Report not found")
     ensure_can_view_student(db, viewer, report.student_id)
+    return _report_data(db, report, viewer)
+
+
+@router.post("/report/{report_id}/focus-plan")
+def report_focus_plan(report_id: str, cached_only: bool = False, viewer: UserDB = Depends(get_current_user),
+                      db: Session = Depends(get_db), language: str = Depends(request_language)):
+    """
+    A teaching plan written by Gemini from this report's evidence, for teachers (and a shorter one for parents).
+    cached_only=true answers only from the cache, so opening a report never spends a Gemini call by itself.
+    """
+    report = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.id == report_id).first()
+    if not report or not report.student_id:
+        raise HTTPException(status_code=404, detail="Report not found")
+    ensure_can_view_student(db, viewer, report.student_id)
+    if viewer.id == report.student_id or viewer.role == "STUDENT":
+        raise HTTPException(status_code=403, detail="The teaching plan is for teachers and parents.")
+    data = _report_data(db, report, viewer)
+    if data.get("awaiting_review") and viewer.role not in ("TEACHER", "ADMIN"):
+        raise HTTPException(status_code=409, detail="A teacher is still reviewing this report.")
+    plan = focus_plan(data, language, generate=not cached_only)
+    if plan is None:
+        if cached_only:
+            return {"plan": None, "available": True}
+        return {"plan": None, "available": False,
+                "detail": "The AI could not write a plan just now. The focus list on this page still applies."}
+    return {"plan": for_viewer(plan, viewer.role), "available": True}
+
+
+def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB) -> dict:
+    """Everything a report page shows, for this viewer."""
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
     data["graded_items"] = _graded_items(db, attempt)
     data["cognitive_profile"] = cognitive_profile(data["graded_items"], _score_history(db, report))
+    if viewer.id != report.student_id:
+        # Class averages are for teachers and parents; the student's own page stays about their own work.
+        data["class_comparison"] = class_comparison(db, report)
     data["retake"] = _retake_target(attempt)
     data["is_reassessment"] = bool(attempt and attempt.is_reassessment)
     data["assessment_id"] = attempt.assessment_id if attempt else None
@@ -162,6 +196,57 @@ def _graded_items(db: Session, attempt) -> list:
 
 
 HISTORY_POINTS = 8
+MIN_PEERS = 3  # fewer classmates than this and an "average" could reveal one child's result
+PEER_REPORT_SCAN = 2000
+
+
+def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
+    """
+    How this result compares with classmates: the same school, class level and subject, each classmate's latest
+    report up to this one. Only averages are returned, and only when at least MIN_PEERS classmates count.
+    """
+    student = db.query(UserDB.school_id, UserDB.grade_level).filter(UserDB.id == report.student_id).first()
+    if not student:
+        return None
+    school_id, grade = student
+    grade = report.grade_level or grade
+    peers = db.query(UserDB.id).filter(
+        UserDB.role == "STUDENT", UserDB.id != report.student_id,
+        UserDB.school_id == school_id if school_id else UserDB.school_id.is_(None),
+    )
+    if grade:
+        peers = peers.filter(UserDB.grade_level == grade)
+    rows = (
+        db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.evidence_summary, DiagnosticReportDB.diagnoses_matrix)
+        .filter(DiagnosticReportDB.student_id.in_(peers),
+                DiagnosticReportDB.subject == report.subject if report.subject is not None
+                else DiagnosticReportDB.subject.is_(None),
+                DiagnosticReportDB.created_at <= report.created_at)
+        .order_by(DiagnosticReportDB.created_at.desc())
+        .limit(PEER_REPORT_SCAN)
+        .all()
+    )
+    latest = {}
+    for sid, summary, matrix in rows:
+        latest.setdefault(sid, (summary or {}, matrix or []))
+    scores = [s.get("accuracy") for s, _ in latest.values() if s.get("accuracy") is not None]
+    if len(scores) < MIN_PEERS:
+        return {"peers": len(scores), "enough": False}
+    mine = (report.evidence_summary or {}).get("accuracy")
+    by_concept = {}
+    for _, matrix in latest.values():
+        for d in matrix:
+            if isinstance(d, dict) and d.get("concept_id") and d.get("score") is not None:
+                by_concept.setdefault(canonical_id(d["concept_id"]), []).append(float(d["score"]))
+    return {
+        "peers": len(scores),
+        "enough": True,
+        "average": round(sum(scores) / len(scores), 3),
+        # Share of classmates this score is above (ties count half), as a whole percentage.
+        "above_share": None if mine is None else round(
+            (sum(1 for x in scores if x < mine) + 0.5 * sum(1 for x in scores if x == mine)) / len(scores) * 100),
+        "concepts": {cid: round(sum(v) / len(v), 3) for cid, v in by_concept.items() if len(v) >= MIN_PEERS},
+    }
 
 
 def _score_history(db: Session, report: DiagnosticReportDB) -> list:

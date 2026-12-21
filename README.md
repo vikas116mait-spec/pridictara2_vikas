@@ -254,6 +254,13 @@ flowchart LR
    wrong, slow and wrong); answer changes (wrong to right, right to wrong); first half against second half of
    the test; help used (right on their own, right with a hint, "not sure"); types of mistakes; the score trend in the subject; and up to five plain-language takeaways. The
    report can be printed or saved as a PDF.
+   Teachers and parents also get a **Where to focus** section: the topics to take first (gaps that block later
+   topics and gaps still open after practice come first), with what the wrong answers show, a first classroom
+   move, a chart of topic scores against the **class average** (only when at least 3 classmates took the same
+   subject, averages only), and a question-by-question chart of time against the expected time. A **Make a
+   teaching plan** button asks Gemini for a plan from that evidence: per topic a concrete classroom move, a
+   check question with its answer and the minutes, plus questions to ask the student and a tip for home.
+   Parents see a shorter version without the classroom moves. One call per report, cached for 30 days.
 10. **Teacher moderation.** Reports can wait in a review queue, with a deadline, before release.
 
 **The diagnostic itself.** A full chapter diagnostic has 20 questions in a fixed blueprint:
@@ -311,6 +318,7 @@ All routes are under `/api/v1`. The full, interactive reference is generated at
 | Diagnostics | `GET /onboarding/options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
 | Adaptive | `POST /diagnostic/adaptive/start`, `POST /diagnostic/adaptive/{session_id}/answer`, `POST .../finish` |
 | Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt`, `POST /practice/hint`, `GET /practice/similar/{question_id}` |
+| Reports (AI) | `POST /report/{id}/focus-plan` (`?cached_only=true` never calls Gemini) |
 | Teacher | `GET /teacher/analytics`, `GET /teacher/weekly-report`, `POST /teacher/interventions` (all take an optional `class_id`) |
 | Classes | `GET/POST /classes`, `GET /classes/{id}`, `POST /classes/{id}/students`, `POST /classes/join`, `POST /classes/{id}/assignments`, `GET /student/assignments` |
 | Family & import | `GET /family/code/{student_id}`, `POST /family/check`, `POST /parent/link-child`, `GET /import/template`, `POST /admin/import/students` |

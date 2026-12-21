@@ -5,6 +5,7 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   Line,
   LineChart,
   ReferenceLine,
@@ -318,6 +319,104 @@ export function Heatmap({ students, concepts, cells }: {
         <p className="h-4 tabular" aria-live="polite">{hover ? <><strong className="text-[var(--text-primary)]">{pct(hover.v)}</strong> · {hover.s} · {hover.c}</> : t('Hover a cell for details')}</p>
       </div>
       <ChartFrame chart={grid} table={table} height={Math.max(200, students.length * 52 + 120)} />
+    </div>
+  )
+}
+
+// -------------------------------------------------------------
+// Topic scores against the class average (one or two series)
+// -------------------------------------------------------------
+export function TopicCompare({ items }: { items: { name: string; score: number; classAverage?: number | null }[] }) {
+  const { t } = useT()
+  const withClass = items.some((d) => d.classAverage != null)
+  const data = [...items].sort((a, b) => a.score - b.score).map((d) => ({
+    short: d.name.length > 26 ? `${d.name.slice(0, 24)}…` : d.name, full: d.name, Score: d.score, Class: d.classAverage ?? null,
+  }))
+  const height = Math.max(160, data.length * (withClass ? 52 : 36) + 40)
+  return (
+    <div>
+      {withClass && (
+        <div className="mb-1 flex gap-4 text-xs text-[var(--text-secondary)]" aria-hidden>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-1)]" /> {t('This student')}</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-2)]" /> {t('Class average')}</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 border-l border-dashed border-[var(--axis)]" /> {t('Mastery line')}</span>
+        </div>
+      )}
+      <ChartFrame
+        height={height}
+        chart={
+          <ResponsiveContainer>
+            <BarChart data={data} layout="vertical" margin={{ top: 4, right: 16, bottom: 0, left: 8 }} barGap={2} barCategoryGap={10}>
+              <CartesianGrid stroke="var(--grid)" horizontal={false} />
+              <XAxis type="number" domain={[0, 1]} tick={AXIS_TICK} axisLine={{ stroke: 'var(--axis)' }} tickLine={false} tickFormatter={(v) => pct(v)} />
+              <YAxis type="category" dataKey="short" width={170} tick={AXIS_TICK} axisLine={false} tickLine={false} />
+              <ReferenceLine x={0.75} stroke="var(--axis)" strokeDasharray="4 4" />
+              <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={(v) => pct(v)} labelFormatter={(l) => data.find((d) => d.short === l)?.full ?? String(l)} />} />
+              <Bar animationDuration={600} dataKey="Score" name={t('This student')} fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={withClass ? 14 : 20} />
+              {withClass && <Bar animationDuration={600} dataKey="Class" name={t('Class average')} fill="var(--series-2)" radius={[0, 4, 4, 0]} maxBarSize={14} />}
+            </BarChart>
+          </ResponsiveContainer>
+        }
+        table={<SimpleTable head={withClass ? [t('Topic'), t('This student'), t('Class average')] : [t('Topic'), t('Score')]}
+          rows={data.map((d) => withClass ? [d.full, pct(d.Score), d.Class == null ? '—' : pct(d.Class)] : [d.full, pct(d.Score)])} />}
+      />
+    </div>
+  )
+}
+
+// -------------------------------------------------------------
+// Question by question: time taken against the expected time, coloured by result
+// -------------------------------------------------------------
+export type TimelineItem = { n: number; topic: string; seconds: number | null; expected: number | null; result: 'right' | 'wrong' | 'unsure'; hint?: boolean }
+
+const RESULT_FILL = { right: 'var(--status-good)', wrong: 'var(--status-critical)', unsure: 'var(--status-warning)' } as const
+
+export function QuestionTimeline({ items }: { items: TimelineItem[] }) {
+  const { t } = useT()
+  const useRatio = items.every((d) => d.expected && d.expected > 0 && d.seconds != null)
+  const label = { right: t('Right'), wrong: t('Wrong'), unsure: t('Not sure') }
+  const data = items.map((d) => ({
+    ...d, q: `Q${d.n}`,
+    value: d.seconds == null ? 0 : useRatio ? Math.min(3, d.seconds / (d.expected as number)) : d.seconds,
+  }))
+  return (
+    <div>
+      <div className="mb-1 flex flex-wrap gap-4 text-xs text-[var(--text-secondary)]" aria-hidden>
+        {(['right', 'wrong', 'unsure'] as const).filter((k) => items.some((d) => d.result === k)).map((k) => (
+          <span key={k} className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm" style={{ background: RESULT_FILL[k] }} /> {label[k]}</span>
+        ))}
+        {useRatio && <span className="flex items-center gap-1.5"><span className="w-3 border-t border-dashed border-[var(--axis)]" /> {t('Expected time')}</span>}
+      </div>
+      <ChartFrame
+        height={260}
+        chart={
+          <ResponsiveContainer>
+            <BarChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }} barCategoryGap={2}>
+              <CartesianGrid stroke="var(--grid)" vertical={false} />
+              <XAxis dataKey="q" tick={AXIS_TICK} axisLine={{ stroke: 'var(--axis)' }} tickLine={false} interval="preserveStartEnd" />
+              <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} width={44} domain={useRatio ? [0, 3] : [0, 'auto']}
+                tickFormatter={(v) => useRatio ? `${v}×` : `${v}s`} />
+              {useRatio && <ReferenceLine y={1} stroke="var(--axis)" strokeDasharray="4 4" />}
+              <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={({ active, payload }) => {
+                const d = active && payload?.[0]?.payload as (typeof data)[number] | undefined
+                if (!d) return null
+                return (
+                  <div className="rounded-xl border border-black/10 bg-[var(--surface-1)] px-3 py-2 text-xs shadow-lg dark:border-white/15">
+                    <p className="font-medium">{d.q} · {label[d.result]}{d.hint ? ` · ${t('Used a hint')}` : ''}</p>
+                    <p className="text-[var(--text-secondary)]">{d.topic}</p>
+                    <p className="tabular">{d.seconds == null ? '—' : t('{s}s', { s: d.seconds })}{d.expected ? ` · ${t('expected {s}s', { s: d.expected })}` : ''}</p>
+                  </div>
+                )
+              }} />
+              <Bar dataKey="value" radius={[4, 4, 0, 0]} maxBarSize={22} animationDuration={600}>
+                {data.map((d) => <Cell key={d.n} fill={RESULT_FILL[d.result]} />)}
+              </Bar>
+            </BarChart>
+          </ResponsiveContainer>
+        }
+        table={<SimpleTable head={[t('Question'), t('Topic'), t('Result'), t('Time'), t('Expected')]}
+          rows={items.map((d) => [`Q${d.n}`, d.topic, label[d.result] + (d.hint ? ` (${t('Used a hint')})` : ''), d.seconds == null ? '—' : `${d.seconds}s`, d.expected ? `${d.expected}s` : '—'])} />}
+      />
     </div>
   )
 }

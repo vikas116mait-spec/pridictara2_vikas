@@ -193,8 +193,21 @@ export interface RetakeTarget {
   concept_id: string | null
 }
 
+export interface ClassComparison { peers: number; enough: boolean; average?: number; above_share?: number | null; concepts?: Record<string, number> }
+
+/** Written by Gemini from the report (POST /report/{id}/focus-plan). Parents get only some fields. */
+export interface FocusPlan {
+  summary: string
+  focus: { concept_id: string; why: string; teach?: string; check_question?: string; minutes?: number | null }[]
+  ask_student?: string[]
+  watch_for?: string
+  strength?: string
+  home_tip?: string
+}
+
 export interface Report {
   graded_items?: GradedItem[]
+  class_comparison?: ClassComparison | null
   cognitive_profile?: Partial<CognitiveProfile>
   retake?: RetakeTarget | null
   is_reassessment?: boolean

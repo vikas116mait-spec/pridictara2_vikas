@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { CognitiveProfile } from '../components/CognitiveProfile'
+import { TeacherFocus } from '../components/TeacherFocus'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
 import { resultHeadline, useConfetti } from '../lib/fun'
@@ -161,6 +162,8 @@ export default function ReportPage() {
         </div>
         )}
       </Card>
+
+      {!isOwner && <TeacherFocus report={r} isStaff={isStaff} />}
 
       {r.learning_difficulty_note && (
         <Card className="flex gap-3 p-5">

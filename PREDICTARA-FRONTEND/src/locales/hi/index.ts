@@ -4,10 +4,11 @@
  */
 import common from './common'
 import practice from './practice'
+import focus from './focus'
 import help from './help'
 import report from './report'
 import studentHome from './student-home'
 import tests from './tests'
 
-const HI: Record<string, string> = { ...common, ...studentHome, ...tests, ...practice, ...report, ...help }
+const HI: Record<string, string> = { ...common, ...studentHome, ...tests, ...practice, ...report, ...help, ...focus }
 export default HI

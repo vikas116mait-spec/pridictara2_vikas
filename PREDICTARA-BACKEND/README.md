@@ -151,6 +151,19 @@ The frontend sends `X-Language: hi` when a student or parent has chosen Hindi. T
 test questions are written in Hindi (measured: 19 of 20 written, about 40 s; slots not filled in time use saved
 questions). Saved questions, topic names and server messages stay in English (the frontend translates the common ones).
 
+## Class comparison and the teaching plan
+
+`GET /report/{id}` adds `class_comparison` for teachers and parents (not for the student): classmates in the same
+school, class level and subject, each one's latest report up to this one. It gives `average`, `above_share` (the
+share of classmates who scored lower) and per-concept averages, and only when at least 3 classmates count
+(`MIN_PEERS` in app/api/reports.py).
+
+`POST /report/{id}/focus-plan` (teachers and parents; students get 403) sends the report's evidence to Gemini
+(app/services/focus_plan.py): concept scores, the wrong answers with what each suggests, speed, help used and the
+class average, with the first name only. The answer is held to a JSON schema; topics not in the report are dropped.
+It is cached per report and language for `GEMINI_REPORT_CACHE_DAYS`. With `cached_only=true` it never calls
+Gemini, so opening a report costs nothing. Parents get the summary, the topics, a strength and a home tip.
+
 ## Curriculum files and the learning profile
 
 - `app/data/curriculum/*.json` hold one book each (Grade 6 Science; Grade 7 Mathematics, new and old book;
