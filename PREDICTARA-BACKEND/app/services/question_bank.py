@@ -127,7 +127,7 @@ def usable_status(status: Optional[str]) -> bool:
     return not (status == "draft" and settings.AI_QUESTIONS_REQUIRE_REVIEW)
 
 
-def bank_questions(db: Session, concept_ids: List[str], practice: bool = False) -> List[Question]:
+def bank_questions(db: Session, concept_ids: List[str], practice: bool = False, *, verified_only: bool = False) -> List[Question]:
     """Usable bank questions for these concepts: test questions by default, practice ones with practice=True."""
     if not concept_ids:
         return []
@@ -138,6 +138,8 @@ def bank_questions(db: Session, concept_ids: List[str], practice: bool = False) 
         if (dq.category == PRACTICE_CATEGORY) != practice:
             continue
         spec = specs.get(dq.id)
+        if verified_only and (spec is None or spec.status != "verified"):
+            continue
         if usable_status(spec.status if spec else None):
             out.append(question_from_db(dq))
     return out

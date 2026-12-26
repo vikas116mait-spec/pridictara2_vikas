@@ -1,5 +1,13 @@
 /** Hindi for the student Home (dashboard), starting a skill check, class work, levels, badges and cheers. */
 export default {
+  'Question bank difficulty': 'प्रश्न बैंक का कठिनाई स्तर',
+  'Mixed': 'मिश्रित',
+  'At least {n} questions are needed. Try Mixed or another chapter.': 'कम से कम {n} सवाल चाहिए। मिश्रित स्तर या कोई और अध्याय चुनें।',
+  'Questions come from the bank and adjust to your answers.': 'प्रश्न बैंक से आने वाले सवालों का स्तर आपके जवाबों के अनुसार बदलता है।',
+  '{easy} easy · {medium} medium · {hard} hard': '{easy} आसान · {medium} मध्यम · {hard} कठिन',
+  'Every question will be at your selected level.': 'सभी सवाल आपके चुने हुए स्तर के होंगे।',
+  'A level needs at least {n} questions to open.': 'किसी स्तर को चुनने के लिए उस पर कम से कम {n} सवाल चाहिए।',
+  'Picking questions from the bank…': 'प्रश्न बैंक से सवाल चुने जा रहे हैं…',
   // StudentDashboard (student's own view)
   'Could not start the retake': 'दोबारा टेस्ट शुरू नहीं हो सका',
   'Skill checks': 'स्किल चेक',

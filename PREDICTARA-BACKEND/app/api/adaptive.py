@@ -1,5 +1,5 @@
 import copy
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
@@ -12,6 +12,7 @@ from app.core.database import get_db
 from app.models.db_models import AssessmentAttemptDB, AssessmentSessionDB, DiagnosticReportDB, UserDB
 from app.models.schemas import AssessmentSubmission, PipelineResponse, Question, QuestionTelemetry
 from app.services import adaptive
+from app.services.bank_tests import make_bank_test
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.question_bank import grade, to_public
 from app.services.sessions import abandon_open_sessions, is_live, resolve_target
@@ -23,6 +24,7 @@ MIN_TO_FINISH = 3
 
 class AdaptiveStartRequest(BaseModel):
     mode: str = "chapter"
+    difficulty: Optional[Literal["mixed"]] = None  # adaptive tests need multiple levels
     grade: int = Field(default=6, ge=1, le=12)
     subject: str = "Mathematics"
     chapter_id: Optional[str] = None
@@ -91,14 +93,19 @@ def start_adaptive(payload: AdaptiveStartRequest, user: UserDB = Depends(get_cur
                    language: str = Depends(request_language)):
     """Starts an adaptive diagnostic and returns the first question."""
     target = resolve_target(db, payload.mode, payload.grade, payload.subject, payload.chapter_id, payload.concept_id)
-    generated = generate_diagnostic_questions(
-        db=db, **target, user_id=user.id,
-        prefer_concept_ids=retake_concept_ids(db, user.id, payload.reassessment, target), language=language,
-    )
+    preferred = retake_concept_ids(db, user.id, payload.reassessment, target)
+    if payload.difficulty is not None:
+        generated = make_bank_test(db, target, user.id, payload.difficulty, preferred)
+    else:
+        generated = generate_diagnostic_questions(
+            db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language,
+        )
     pool = [q.model_dump(mode="json") for q in generated["questions"]]
     # Only real questions are used, so a chapter may have fewer than ADAPTIVE_MIN_QUESTIONS; never promise more.
     most = min(settings.ADAPTIVE_MAX_QUESTIONS, len(pool))
     state = adaptive.new_state(min(settings.ADAPTIVE_MIN_QUESTIONS, most), most)
+    if payload.difficulty is not None:
+        state["max_level"] = adaptive.DIFFICULTY_LEVELS["hard"]
     first = adaptive.pick_next(pool, state)
     state["current"] = first["id"] if first else None
     state["reassessment"] = payload.reassessment
