@@ -18,11 +18,13 @@ import {
   UserPlus,
   Users,
   School,
+  Sparkles,
 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Avatar, Button, Card, CardHeader, EmptyState, ErrorState, IconChip, Input, Modal, ModalActions, PageHeader, Pill, ProgressBar, Select, Spinner, StatusBadge, Textarea } from '../../components/ui'
 import { ApiError, del, post, put, qs } from '../../lib/api'
+import { useTutor } from '../../components/Tutor'
 import { FamilyCodeModal } from '../../components/FamilyCode'
 import { useAuth } from '../../lib/auth'
 import { dateShort, pct, timeAgo } from '../../lib/format'
@@ -34,6 +36,16 @@ const errText = (e: unknown, fallback: string) => (e instanceof ApiError ? e.mes
 // -------------------------------------------------------------
 // List of classes
 // -------------------------------------------------------------
+function ClassHelp({ info }: { info?: ClassInfo }) {
+  const tutor = useTutor()
+  return (
+    <Button variant="secondary" icon={Sparkles} onClick={() => tutor.open({
+      class_help: true, class_id: info?.id,
+      question_title: info ? `Grade ${info.grade_level} · ${info.subject}` : 'Class setup',
+    })}>Ask Gemini</Button>
+  )
+}
+
 export function ClassesPage() {
   const { data, error, loading, reload } = useApi<{ classes: ClassInfo[] }>('/classes')
   const [creating, setCreating] = useState(false)
@@ -46,7 +58,7 @@ export function ClassesPage() {
   return (
     <div>
       <PageHeader eyebrow="Teacher" title="Classes" subtitle="Group your students, set them work, and keep their parents up to date."
-        action={<Button icon={Plus} onClick={() => setCreating(true)}>New class</Button>} />
+        action={<><ClassHelp /><Button icon={Plus} onClick={() => setCreating(true)}>New class</Button></>} />
       {classes.length === 0 ? (
         <Card><EmptyState icon={School} title="No classes yet" action={<Button icon={Plus} onClick={() => setCreating(true)}>Create your first class</Button>}>
           Make a class, then give students its join code or add them yourself.
@@ -82,23 +94,39 @@ export function ClassesPage() {
 function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClose: () => void; onSaved: (k: ClassInfo) => void }) {
   const { user } = useAuth()
   const isAdmin = user?.role === 'ADMIN'
-  const [name, setName] = useState(existing?.name ?? '')
-  const [grade, setGrade] = useState(existing?.grade_level ?? 6)
-  const [subject, setSubject] = useState(existing?.subject ?? 'Mathematics')
+  const [customName, setName] = useState(existing?.name)
+  const [chosenGrade, setGrade] = useState(existing?.grade_level)
+  const [chosenSubject, setSubject] = useState(existing?.subject)
   const [teacherId, setTeacherId] = useState(existing?.teacher_id ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const staff = useApi<UserSummary[]>(isAdmin ? '/auth/users' : null)
   const teachers = (staff.data ?? []).filter((u) => u.role === 'TEACHER' || u.role === 'ADMIN')
-  const subjects = useApi<{ classes: { class_level: number; subjects: string[] }[] }>('/curriculum/classes-and-subjects')
-  const grades = subjects.data?.classes.map((c) => c.class_level) ?? [6]
-  const subjectList = subjects.data?.classes.find((c) => c.class_level === grade)?.subjects ?? [subject]
+  const subjects = useApi<{
+    classes: { class_level: number; subjects: string[] }[]
+    curricula?: { class_level: number; subject: string; chapters_count: number }[]
+    default?: { class_level: number; subject: string }
+  }>('/curriculum/classes-and-subjects')
+  const options = subjects.data?.classes.filter((c) => c.subjects.length) ?? []
+  // Preserve an existing class even if its curriculum has since been retired.
+  const grades = options.map((c) => c.class_level)
+  if (existing && !grades.includes(existing.grade_level)) grades.unshift(existing.grade_level)
+  const preferred = subjects.data?.default
+  const grade = chosenGrade ?? (preferred && grades.includes(preferred.class_level) ? preferred.class_level : grades[0])
+  const subjectList = [...(options.find((c) => c.class_level === grade)?.subjects ?? [])]
+  if (existing && existing.grade_level === grade && !subjectList.includes(existing.subject)) subjectList.unshift(existing.subject)
+  const preferredSubject = chosenSubject ?? preferred?.subject ?? 'Mathematics'
+  const subject = subjectList.includes(preferredSubject) ? preferredSubject : subjectList[0]
+  const ready = Boolean(grade && subject && !subjects.loading && !subjects.error)
+  const name = customName ?? (ready ? `Grade ${grade} ${subject}` : '')
+  const curriculum = subjects.data?.curricula?.find((c) => c.class_level === grade && c.subject === subject)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (!ready || !name.trim() || busy) return
     setBusy(true)
     setError(null)
-    const body = { name, grade_level: grade, subject, ...(isAdmin && teacherId ? { teacher_id: teacherId } : {}) }
+    const body = { name: name.trim(), grade_level: grade, subject, ...(isAdmin && teacherId ? { teacher_id: teacherId } : {}) }
     try {
       const res = existing
         ? await put<{ class: ClassInfo }>(`/classes/${existing.id}`, body)
@@ -114,15 +142,28 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
   return (
     <Modal open onClose={onClose} title={existing ? 'Edit class' : 'New class'}>
       <form onSubmit={submit} className="space-y-3">
-        <Input label="Class name" placeholder="For example: 6A Maths" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-        <div className="grid grid-cols-2 gap-3">
-          <Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}>
-            {(grades.includes(grade) ? grades : [grade, ...grades]).map((g) => <option key={g} value={g}>Grade {g}</option>)}
-          </Select>
-          <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
-            {(subjectList.includes(subject) ? subjectList : [subject, ...subjectList]).map((s) => <option key={s}>{s}</option>)}
-          </Select>
-        </div>
+        {subjects.loading ? <p role="status" className="text-sm text-muted">Loading grades and subjects…</p>
+          : subjects.error ? <ErrorState error={subjects.error} onRetry={subjects.reload} />
+          : !ready ? <ErrorState error={{ message: 'No curriculum is available. Ask your administrator to enable a grade and subject.' }} onRetry={subjects.reload} />
+          : <>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <Select label="Grade" value={grade} onChange={(e) => {
+                const next = Number(e.target.value)
+                setGrade(next)
+                setSubject(options.find((c) => c.class_level === next)?.subjects.includes(subject) ? subject : undefined)
+              }}>
+                {grades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
+              </Select>
+              <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
+                {subjectList.map((s) => <option key={s}>{s}</option>)}
+              </Select>
+            </div>
+            <Input label="Class name" placeholder="For example, 6A Maths" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)} />
+            {!existing && <p className="text-sm text-muted" aria-live="polite">
+              {curriculum && curriculum.chapters_count > 0 && `${curriculum.chapters_count} chapters available. `}
+              You can change the name or add a section. You’ll get a join code after creation.
+            </p>}
+          </>}
         {isAdmin && (
           <Select label="Class teacher" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
             <option value="">Me</option>
@@ -132,7 +173,7 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
         {error && <Alert tone="error">{error}</Alert>}
         <ModalActions className="mt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={busy}>{existing ? 'Save' : 'Create class'}</Button>
+          <Button type="submit" loading={busy} disabled={!ready || !name.trim()}>{existing ? 'Save' : 'Create class'}</Button>
         </ModalActions>
       </form>
     </Modal>
@@ -183,6 +224,7 @@ export function ClassDetailPage() {
         subtitle={k.teacher_name ? `Class teacher: ${k.mine ? 'you' : k.teacher_name}` : 'No class teacher set'}
         action={
           <>
+            <ClassHelp info={k} />
             <Button variant="secondary" icon={MessageSquare} onClick={() => setDialog('message')} disabled={data.students.length === 0}>Message parents</Button>
             <Button variant="secondary" icon={Send} onClick={() => setDialog('progress')} disabled={data.students.length === 0}>Send progress update</Button>
             {k.can_manage && <Button variant="ghost" icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}

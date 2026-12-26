@@ -341,8 +341,7 @@ class GeminiFlashService:
                   uncapped: bool = False, thinking_budget: Optional[int] = None) -> Optional[str]:
         """
         Sends one request. Returns the answer text, or None when Gemini is unavailable (caller falls back).
-        uncapped/timeout/thinking_budget are for staff-only content authoring, which needs longer answers than
-        the student-facing features.
+        Authoring can override the timeout and output cap. Chat has its own small thinking allowance.
         """
         if not self.api_key:
             with self._lock:
@@ -357,6 +356,10 @@ class GeminiFlashService:
 
         payload = {"contents": [{"parts": parts}], "generationConfig": self._generation_config(
             max_tokens, temperature, schema, uncapped=uncapped, thinking_budget=thinking_budget)}
+        # Use a low level for current Flash and a token budget for pinned 2.5 models, never both.
+        if purpose == "tutor" and (thinking_budget or 0) > 0:
+            if self.model == DEFAULT_MODEL or self.model.startswith(("gemini-3", "gemini-4")):
+                payload["generationConfig"]["thinkingConfig"] = {"thinkingLevel": "LOW"}
         t0 = time.time()
         try:
             res = self._post(payload, timeout=timeout or self.timeout)
@@ -372,6 +375,10 @@ class GeminiFlashService:
         try:
             data = res.json()
             text = self._extract_text(data)
+            if purpose == "tutor" and data["candidates"][0].get("finishReason", "STOP") != "STOP":
+                # Never show or cache a partial calculation as a complete answer.
+                self._log_call(purpose, "incomplete", usage=data.get("usageMetadata"), latency_ms=latency)
+                return None
         except (KeyError, IndexError, ValueError):
             self._record_failure(f"Malformed Gemini response for {purpose}", 200)
             self._log_call(purpose, "error", latency_ms=latency, images=images)
@@ -631,17 +638,21 @@ class GeminiFlashService:
         return [r for r in parsed if isinstance(r, dict)] if isinstance(parsed, list) else []
 
     def generate_text(self, prompt: str, max_output_tokens: int = 600, temperature: float = 0.5,
-                      purpose: str = "tutor", cache_key_parts: Optional[Any] = None) -> Optional[str]:
+                      purpose: str = "tutor", cache_key_parts: Optional[Any] = None,
+                      schema: Optional[dict] = None) -> Optional[str]:
         """Free text (AI tutor). With cache_key_parts, identical non-personal requests are answered from the cache."""
         with self._lock:
             self._stats["total_requests"] += 1
-        key = self._key(purpose, cache_key_parts) if cache_key_parts is not None else None
+        budget = settings.GEMINI_TUTOR_THINKING_BUDGET if purpose == "tutor" else None
+        # The full prompt includes the grade, language, current topic and instructions. Preserve case in maths.
+        key = self._key(purpose, [self.model, budget, schema, prompt, cache_key_parts]) if cache_key_parts is not None else None
         if key:
             cached = self._cache_get(key)
             if cached:
                 self._log_call(purpose, "cache_hit")
                 return cached.get("text")
-        text = self._generate(purpose, [{"text": prompt}], max_tokens=max_output_tokens, temperature=temperature)
+        text = self._generate(purpose, [{"text": prompt}], max_tokens=max_output_tokens, temperature=temperature,
+                              thinking_budget=budget, schema=schema)
         if text and key:
             self._cache_put(key, purpose, {"text": text}, settings.GEMINI_TUTOR_CACHE_DAYS)
         return text
