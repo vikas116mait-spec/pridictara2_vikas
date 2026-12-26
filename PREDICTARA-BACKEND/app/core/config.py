@@ -135,6 +135,8 @@ class Settings(BaseSettings):
     # Hidden "thinking" tokens per call. 0 disables thinking: measured ~95% fewer output tokens and ~2x faster
     # on Predictara's short structured tasks. Raise it only if output quality needs it.
     GEMINI_THINKING_BUDGET: int = 0
+    # Separate allowance for chat. Keep the report and authoring defaults independent.
+    GEMINI_TUTOR_THINKING_BUDGET: int = 256
     # Shared, database-backed caches (days). Report cache keys contain no student names.
     GEMINI_REPORT_CACHE_DAYS: int = 30
     GEMINI_TUTOR_CACHE_DAYS: int = 7

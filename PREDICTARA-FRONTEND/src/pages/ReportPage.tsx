@@ -82,7 +82,7 @@ export default function ReportPage() {
     if (!r?.retake) return
     setRetaking(true)
     try {
-      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { ...r.retake, reassessment: true })
+      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { ...r.retake, reassessment: true, difficulty: 'mixed' })
       navigate(`/test/adaptive/${view.session_id}`)
     } catch (e) {
       setApproveError(e instanceof ApiError ? e.message : t('Could not start the retake'))

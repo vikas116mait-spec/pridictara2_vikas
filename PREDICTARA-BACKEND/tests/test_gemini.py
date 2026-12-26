@@ -224,3 +224,32 @@ def test_tutor_cache_for_stateless_questions(service, calls):
     a = service.generate_text("prompt", cache_key_parts=parts)
     b = service.generate_text("prompt", cache_key_parts=parts)
     assert a == b == "Think about common factors." and len(log) == 1
+
+
+def test_basic_reasoning_is_limited_to_chat(service, calls):
+    log, responses = calls
+    service.model = "gemini-2.5-flash"
+    responses.append(FakeResponse(200, {"candidates": [{"finishReason": "STOP", "content": {"parts": [
+        {"thought": True, "text": "internal"}, {"text": "2 + 3 = 5."},
+    ]}}]}))
+    assert service.generate_text("2 + 3?") == "2 + 3 = 5."
+    assert log[-1]["json"]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 256}
+    service.generate_three_tier_reports(**ARGS)
+    assert log[-1]["json"]["generationConfig"]["thinkingConfig"] == {"thinkingBudget": 0}
+    for model in (gs_module.DEFAULT_MODEL, "gemini-3-flash-preview"):
+        service.model = model
+        service.generate_text("3 + 5?")
+        assert log[-1]["json"]["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "LOW"}
+
+
+def test_chat_retries_incomplete_output_and_distinguishes_prompt_changes(service, calls):
+    log, responses = calls
+    for reason, answer in [("MAX_TOKENS", "half a calculation"), ("STOP", "first"), ("STOP", "second")]:
+        responses.append(FakeResponse(200, {"candidates": [
+            {"finishReason": reason, "content": {"parts": [{"text": answer}]}}
+        ]}))
+    parts = {"lang": "en"}
+    assert service.generate_text("x", cache_key_parts=parts) is None
+    assert service.generate_text("x", cache_key_parts=parts) == "first"
+    assert service.generate_text("X", cache_key_parts=parts) == "second"
+    assert len(log) == 3

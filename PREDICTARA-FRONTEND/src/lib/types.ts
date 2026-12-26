@@ -358,6 +358,7 @@ export interface AdaptiveView {
     min_questions: number
     max_questions: number
     current_level: string
+    level_count?: number
     level_path: string[]
     done: boolean
   }

@@ -7,7 +7,7 @@ import { Toast } from '../components/fun'
 import { useMilestone } from '../lib/fun'
 import { useT } from '../lib/i18n'
 import { Alert, Button, Card, EmptyState, ErrorState, Modal, ModalActions, ProgressBar, Spinner } from '../components/ui'
-import { ApiError, post } from '../lib/api'
+import { api, ApiError, post } from '../lib/api'
 import { compressImage } from '../lib/image'
 import { useApi } from '../lib/hooks'
 import type { AdaptiveView, PipelineResponse, PublicQuestion } from '../lib/types'
@@ -92,8 +92,18 @@ interface ClassicSaved {
 // -------------------------------------------------------------
 // Full (classic) diagnostic
 // -------------------------------------------------------------
+interface ClassicStatus {
+  session_id: string
+  status: string
+  report_id: string | null
+}
+
 export function ClassicTest() {
   const { sessionId } = useParams()
+  return <ClassicAttempt key={sessionId} sessionId={sessionId!} />
+}
+
+function ClassicAttempt({ sessionId }: { sessionId: string }) {
   const navigate = useNavigate()
   const { t } = useT()
   const storeKey = `classic:${sessionId}`
@@ -120,9 +130,61 @@ export function ClassicTest() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submitted = useRef(false)
+  const sending = useRef(false)
+  // A newly generated test has questions only. Restored tabs may already have a completed attempt.
+  const [lookup, setLookup] = useState<'checking' | 'pending' | 'unavailable' | 'closed' | null>(
+    !questions.length || saved?.answers ? 'checking' : null,
+  )
+  const [report, setReport] = useState<{ id: string; result?: PipelineResponse } | null>(null)
   const q = questions[idx]
-  const timer = useQuestionTimer(q?.id ?? null, saved?.seconds ?? {})
+  const timer = useQuestionTimer(lookup || busy || report ? null : q?.id ?? null, saved?.seconds ?? {})
   const milestone = useMilestone(Object.keys(answers).length, questions.length)
+
+  useEffect(() => {
+    if (!report) return
+    submitted.current = true
+    try { sessionStorage.removeItem(storeKey) } catch { /* Storage can be disabled. */ }
+    navigate(`/report/${report.id}`, { replace: true, state: report.result ? { result: report.result } : null })
+  }, [report, storeKey, navigate])
+
+  // Poll only this session. A newer assessment may have finished on another device.
+  useEffect(() => {
+    if (lookup !== 'checking') return
+    const controller = new AbortController()
+    const { signal } = controller
+    let next: number | undefined
+    let processing = false
+    const deadline = window.setTimeout(() => {
+      controller.abort()
+      setLookup(processing ? 'pending' : 'unavailable')
+    }, 30000)
+    async function check() {
+      try {
+        const view = await api<ClassicStatus>(`/diagnostic/classic/${encodeURIComponent(sessionId)}`, { signal, cache: 'no-store' })
+        if (signal.aborted) return
+        if (view.session_id !== sessionId) return setLookup('unavailable')
+        if (view.status === 'submitted' && view.report_id) {
+          window.clearTimeout(deadline)
+          setReport({ id: view.report_id })
+        } else if (view.status === 'submitting') {
+          processing = true
+          next = window.setTimeout(check, 2000)
+        } else if (view.status === 'open') {
+          setLookup(null)
+        } else {
+          setLookup(view.status === 'submitted' ? 'unavailable' : 'closed')
+        }
+      } catch {
+        if (!signal.aborted) setLookup('unavailable')
+      }
+    }
+    void check()
+    return () => {
+      controller.abort()
+      window.clearTimeout(next)
+      window.clearTimeout(deadline)
+    }
+  }, [lookup, sessionId])
 
   // Keep progress in this tab's storage so a reload or a click on the sidebar loses nothing.
   // (Photos are not stored: they are too large.)
@@ -141,6 +203,27 @@ export function ClassicTest() {
     if (previous && previous !== optionId) changes.current[q.id] = (changes.current[q.id] ?? 0) + 1
     setAnswers((a) => ({ ...a, [q.id]: optionId }))
   }, [q, answers])
+
+  if (report) return <Spinner label={t('Opening your report…')} />
+  if (lookup === 'checking') return <Spinner label={t('Checking your submission…')} />
+  if (lookup) {
+    const closed = lookup === 'closed'
+    const title = closed ? t('This skill check is no longer open')
+      : lookup === 'pending' ? t('Your report is still being prepared') : t('We could not check your result')
+    return (
+      <Card>
+        <EmptyState icon={Gauge} title={title} action={
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            {!closed && <Button onClick={() => setLookup('checking')}>{t('Check again')}</Button>}
+            <Link to="/student" className="px-3 py-2 font-semibold text-brand-600 dark:text-brand-300">{t('Back to home')}</Link>
+          </div>
+        }>
+          {closed ? t('It expired or was replaced by a newer test.') : t('Check again to look for this report without resending your answers.')}
+        </EmptyState>
+      </Card>
+    )
+  }
+  if (busy) return <Spinner label={t('Submitting your answers…')} />
 
   if (!questions.length) {
     return <Card><EmptyState icon={Gauge} title={t("This test isn't available on this device")} action={<Link to="/diagnostic/new"><Button>{t('Start a new skill check')}</Button></Link>}>{t('This skill check was kept in another browser tab. Start a new one to continue.')}</EmptyState></Card>
@@ -164,6 +247,8 @@ export function ClassicTest() {
   }
 
   async function submit() {
+    if (sending.current || submitted.current) return
+    sending.current = true
     setBusy(true)
     setError(null)
     try {
@@ -176,12 +261,24 @@ export function ClassicTest() {
         hint_used: Boolean(hinted.current[x.id]),
         ...(photos[x.id] ? { rough_work_image_base64: photos[x.id] } : {}),
       }))
-      const res = await post<PipelineResponse>('/pipeline/evaluate', { session_id: sessionId, evidence_list })
-      submitted.current = true
-      sessionStorage.removeItem(storeKey)
-      navigate(`/report/${res.report_id}`, { state: { result: res } })
+      const res = await api<PipelineResponse>('/pipeline/evaluate', {
+        method: 'POST', json: { session_id: sessionId, evidence_list }, signal: AbortSignal.timeout?.(90000),
+      })
+      if (res?.report_id && (!res.session_id || res.session_id === sessionId)) {
+        setReport({ id: res.report_id, result: res })
+      } else {
+        setLookup('checking')
+      }
     } catch (e) {
-      setError(e instanceof ApiError ? e.message : t('Submission failed'))
+      // A lost response does not mean grading failed. Check before enabling another submission.
+      if (!(e instanceof ApiError) || e.status === 409 || e.status >= 500 || e.status < 400) {
+        setError(t('Your test is still open. Please submit your answers again.'))
+        setLookup('checking')
+      } else {
+        setError(e.message)
+      }
+    } finally {
+      sending.current = false
       setBusy(false)
       setConfirm(false)
     }
@@ -420,7 +517,7 @@ export function AdaptiveTest() {
           <p className="text-sm font-semibold">{t('Question {n}', { n: p.answered + 1 })} <span className="font-medium text-muted">· {t('up to {n}', { n: p.max_questions })}</span></p>
           <div className="flex items-center gap-1.5" role="img" aria-label={t('Current difficulty: {level}', { level: t(p.current_level) })}>
             <Gauge className="size-4 text-muted" />
-            {LEVELS.map((l, i) => (
+            {LEVELS.slice(0, p.level_count ?? LEVELS.length).map((l, i) => (
               <span key={l} title={t(l)} className={clsx('h-2 w-5 rounded-full transition sm:w-6', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-surface-3')} />
             ))}
             <span className="ml-0.5 text-xs font-medium capitalize text-muted">{t(p.current_level)}</span>

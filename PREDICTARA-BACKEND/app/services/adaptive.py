@@ -76,7 +76,7 @@ def record_answer(state: Dict[str, Any], question: dict, selected_option_id: str
         "answer_changes": answer_changes,
     })
     step = 1 if is_correct else -1
-    state["target"] = max(0, min(3, state["target"] + step))
+    state["target"] = max(0, min(state.get("max_level", 3), state["target"] + step))
 
 
 def progress(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -86,6 +86,7 @@ def progress(state: Dict[str, Any]) -> Dict[str, Any]:
         "min_questions": state["min"],
         "max_questions": state["max"],
         "current_level": LEVEL_NAMES[state["target"]],
+        "level_count": state.get("max_level", 3) + 1,
         "level_path": [LEVEL_NAMES[a["level"]] for a in answers],
         "done": state["done"],
     }

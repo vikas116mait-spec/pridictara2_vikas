@@ -58,7 +58,11 @@ admins create other accounts (`/auth/user/create`), change roles, reset password
 
 ## Assessment flow (answers are graded on the server)
 
-1. `GET /api/v1/diagnostic/generate?chapter_id=...` returns a `session_id` and the questions **without answers**.
+1. Preview test lengths with `GET /api/v1/diagnostic/bank-options?chapter_id=CH06_PER`.
+   Start with `GET /api/v1/diagnostic/generate?chapter_id=CH06_PER&difficulty=mixed`.
+   The server rechecks eligibility and returns a `session_id`, the difficulty counts and questions **without answers**.
+   The other difficulty values are `easy`, `medium` and `hard`. For a single topic,
+   use `mode=concept&concept_id=PER-01` in place of the chapter parameter.
 2. The student answers. `POST /api/v1/pipeline/evaluate` with:
    ```json
    {"session_id": "...", "evidence_list": [{"question_id": "...", "selected_option_id": "...", "time_spent_seconds": 42, "answer_changes": 0}]}
@@ -86,7 +90,8 @@ reports count both under `cognitive_profile.help`.
 
 ## Adaptive diagnostics
 
-`POST /api/v1/diagnostic/adaptive/start` returns the first question; each `POST .../{session_id}/answer`
+For a bank test send `{"chapter_id":"CH06_PER","difficulty":"mixed"}` to `POST /api/v1/diagnostic/adaptive/start`.
+The response includes the first question. Each `POST .../{session_id}/answer`
 returns the next. Difficulty climbs after a correct answer and drops after a wrong one, the test collects two
 answers per concept before moving on, and it stops after 15–20 questions once the estimate is stable (fewer when the chapter has fewer real questions).
 `POST .../{session_id}/finish` runs the full diagnosis. `GET .../{session_id}` resumes after a reload.
@@ -260,7 +265,8 @@ All Gemini traffic goes through one gateway (`app/services/gemini_service.py`). 
 | Diagnostic with handwritten rough-work photos | 1: reports + reading every photo in the same request |
 | Diagnostic with a pattern seen before (any student) | 0: shared report cache, name filled in afterwards |
 | AI tutor message | 1; the same first question from anyone: 0 (cached); follow-ups in a conversation: 1 |
-| Starting a test with new questions (`AI_FRESH_QUESTIONS=true`) | 4: two batches, each written and then checked |
+| Starting a bank test | 0 |
+| Starting a legacy test with new questions (`AI_FRESH_QUESTIONS=true`) | 4: two batches, each written and then checked |
 | Grading, diagnosis, choosing the next adaptive question, practice, recommendations, analytics | 0: plain Python |
 
 Built-in savings: thinking disabled (`GEMINI_THINKING_BUDGET=0`), JSON schema on structured output, shared
@@ -268,9 +274,11 @@ database cache (no student names stored), daily quota counted in the database ac
 after repeated failures. `GET /api/v1/ai/usage` (admin) shows calls, cache hits, tokens and latency per feature
 and how many assessments today's remaining quota covers.
 
-### New questions for every test
+### Legacy clients without a difficulty parameter
 
-With `AI_FRESH_QUESTIONS=true` (the default) every test gets its own new questions, written by Gemini for that
+The student app sends `difficulty` on every new test and retake. That path uses verified bank questions
+even when `AI_FRESH_QUESTIONS=true`. Older clients can omit the field to use the legacy generator.
+With `AI_FRESH_QUESTIONS=true` and available quota, the legacy generator requests new questions for that
 one student (`build_test_prompt` in `app/services/ai_content.py`). The prompt gives each slot of the 20-question
 blueprint its topic, what the kind of question and the difficulty mean, the topic's known misconceptions from the
 curriculum graph (so wrong options match real mistakes) and how this student did on that topic last time. It

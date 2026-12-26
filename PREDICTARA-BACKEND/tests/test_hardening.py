@@ -76,6 +76,48 @@ def test_parallel_submissions_make_one_report(client):
     assert len(client.get(f"{API}/user/{user['id']}/history", headers=h).json()["attempts"]) == 1
 
 
+def test_classic_recovers_exact_report_after_lost_response(client, headers):
+    user, h = _new_student(client)
+    first = _generate(client, h)
+    sid = first["session_id"]
+    path = f"{API}/diagnostic/classic/{sid}"
+    assert client.get(path, headers=h).json() == {"session_id": sid, "status": "open", "report_id": None}
+    payload = {"session_id": sid, "evidence_list": _answers(first)}
+    original = client.post(f"{API}/pipeline/evaluate", json=payload, headers=h).json()["report_id"]
+    assert client.post(f"{API}/pipeline/evaluate", json=payload, headers=h).status_code == 409
+
+    # A different, newer result must never be opened for the original session.
+    other = _generate(client, h, reassessment=True)
+    second = client.post(f"{API}/pipeline/evaluate", headers=h, json={
+        "session_id": other["session_id"], "evidence_list": _answers(other),
+    }).json()["report_id"]
+    assert second != original
+    for _ in range(2):
+        assert client.get(path, headers=h).json() == {"session_id": sid, "status": "submitted", "report_id": original}
+    assert client.get(f"{API}/report/{original}", headers=h).status_code == 200
+    assert client.get(path, headers=headers["student2"]).status_code == 404
+    assert client.get(path).status_code == 401
+    assert len(client.get(f"{API}/user/{user['id']}/history", headers=h).json()["attempts"]) == 2
+
+
+def test_classic_in_progress_and_closed_sessions_have_no_report(client):
+    from app.core.database import SessionLocal
+    from app.models.db_models import AssessmentSessionDB
+    from app.services.sessions import claim_for_submission, release_claim
+
+    _, h = _new_student(client)
+    sid = _generate(client, h)["session_id"]
+    path = f"{API}/diagnostic/classic/{sid}"
+    with SessionLocal() as db:
+        claim_for_submission(db, db.get(AssessmentSessionDB, sid))
+        assert client.get(path, headers=h).json() == {"session_id": sid, "status": "submitting", "report_id": None}
+        release_claim(db, sid)
+    assert client.get(path, headers=h).json()["status"] == "open"
+    _generate(client, h)
+    assert client.get(path, headers=h).json() == {"session_id": sid, "status": "abandoned", "report_id": None}
+    assert client.get(f"{API}/diagnostic/classic/missing", headers=h).status_code == 404
+
+
 def test_unknown_target_is_rejected(client, headers):
     h = headers["student"]
     assert client.get(f"{API}/diagnostic/generate", params={"chapter_id": "NOPE"}, headers=h).status_code == 404

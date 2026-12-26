@@ -2,7 +2,7 @@ import logging
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, load_only
 
 from app.api.deps import STAFF_ROLES, get_current_user, request_language
 from app.core.config import settings
@@ -20,6 +20,7 @@ from app.models.db_models import (
     UserDB,
 )
 from app.models.schemas import AssessmentSubmission, OCRRequest, PipelineResponse, Question, QuestionTelemetry
+from app.services.bank_tests import Difficulty, bank_options, make_bank_test
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.gemini_service import gemini_service
 from app.services.graph import canonical_id, chapter_order, concept_metadata, curriculum_for, offered_chapters
@@ -162,6 +163,16 @@ def retake_concept_ids(db: Session, user_id: str, reassessment: bool, target: di
     return [d["concept_id"] for d in (prev.diagnoses_matrix or []) if isinstance(d, dict) and d.get("concept_id")]
 
 
+@router.get("/diagnostic/bank-options")
+def diagnostic_bank_options(
+    mode: str = "chapter", chapter_id: Optional[str] = None, concept_id: Optional[str] = None,
+    grade: int = Query(6, ge=1, le=12), subject: str = "Mathematics",
+    user: UserDB = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """Counts only. Starting the test rechecks eligibility in case a teacher has edited the bank."""
+    return bank_options(db, resolve_target(db, mode, grade, subject, chapter_id, concept_id))
+
+
 @router.get("/diagnostic/generate")
 def generate_diagnostic_assessment(
     mode: str = Query("chapter"),
@@ -171,22 +182,26 @@ def generate_diagnostic_assessment(
     concept_id: Optional[str] = Query(None),
     include_answers: bool = Query(False, description="Staff only: include the answer key"),
     reassessment: bool = Query(False, description="Retake after practice: compared with the previous report"),
+    difficulty: Optional[Difficulty] = Query(None, description="Bank only. Omit for the legacy diagnostic."),
     learning_difficulty_note: Optional[str] = Query(None, max_length=2000, description="What the student finds hard, in their own words"),
     language: str = Depends(request_language),
     user: UserDB = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     """
-    Generates a 20-question diagnostic (5/5/4/4/2 blueprint) and stores it as an assessment session.
+    Start a bank test or legacy diagnostic and store its questions in a private assessment session.
     Submit answers to /pipeline/evaluate with the returned session_id.
     """
     target = resolve_target(db, mode, grade, subject, chapter_id, concept_id)
     mode, grade, subject = target["mode"], target["grade"], target["subject"]
     chapter_id, concept_id = target["chapter_id"], target["concept_id"]
-    result = generate_diagnostic_questions(
-        db=db, mode=mode, grade=grade, subject=subject, chapter_id=chapter_id, concept_id=concept_id,
-        user_id=user.id, prefer_concept_ids=retake_concept_ids(db, user.id, reassessment, target), language=language,
-    )
+    preferred = retake_concept_ids(db, user.id, reassessment, target)
+    if difficulty is not None:
+        result = make_bank_test(db, target, user.id, difficulty, preferred)
+    else:
+        result = generate_diagnostic_questions(
+            db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language,
+        )
     questions: List[Question] = result["questions"]
     abandon_open_sessions(db, user.id)
     session = AssessmentSessionDB(
@@ -205,6 +220,40 @@ def generate_diagnostic_assessment(
     result["session_id"] = session.id
     result["questions"] = _serialize_questions(questions, user, include_answers)
     return result
+
+
+@router.get("/diagnostic/classic/{session_id}")
+def get_classic_status(session_id: str, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Recover one classic submission without sending answers again or returning the question bank."""
+    session = (
+        db.query(AssessmentSessionDB)
+        .options(load_only(AssessmentSessionDB.status, AssessmentSessionDB.created_at))
+        .filter(
+            AssessmentSessionDB.id == session_id,
+            AssessmentSessionDB.user_id == user.id,
+            AssessmentSessionDB.kind != "adaptive",
+        )
+        .first()
+    )
+    if not session:
+        raise HTTPException(status_code=404, detail="Assessment session not found")
+
+    status = session.status
+    if status == "open" and not is_live(session):
+        status = "expired"
+    report_id = None
+    if status == "submitted":
+        report_id = (
+            db.query(DiagnosticReportDB.id)
+            .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
+            .filter(
+                AssessmentAttemptDB.session_id == session_id,
+                AssessmentAttemptDB.user_id == user.id,
+                DiagnosticReportDB.student_id == user.id,
+            )
+            .scalar()
+        )
+    return {"session_id": session_id, "status": status, "report_id": report_id}
 
 
 @router.post("/ocr/rough-work")
