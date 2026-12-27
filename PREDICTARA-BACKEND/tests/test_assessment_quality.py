@@ -183,3 +183,25 @@ def test_trend_filters_exclude_unrelated_activity(client, headers):
 
 def test_assessment_readiness(client):
     assert client.get("/health/assessment").json() == {"assessment": "ready"}
+
+
+def test_legacy_report_uses_recorded_timing_without_changing_grades(client):
+    sid, _ = _new_student(client)
+    with SessionLocal() as db:
+        report = _report(db, sid, utcnow(), 0.75)
+        original = {"concept_id": "PAT-01", "supporting_question_ids": list(range(7)), "accuracy": 0.75,
+                    "reason": "Strong mastery", "status": "mastered"}
+        items = [{"question_id": i, "time_spent_seconds": 25, "benchmark_seconds": 100} for i in range(7)]
+        items[1]["hint_used"] = True
+        items[2]["unsure"] = True
+        items[3]["time_spent_seconds"] = 24
+        items[4]["validation_issue"] = "Review dimensions"
+        items[5]["benchmark_seconds"] = None
+        items[6]["time_spent_seconds"] = 0
+        data = {"diagnoses_matrix": [original], "cognitive_profile": {}, "graded_items": items, "risk_prediction": {}}
+        _annotate_evidence(db, report, data)
+        d = data["diagnoses_matrix"][0]
+        assert d["evidence_count"] == d["evidence_sessions"] == 1
+        assert d["evidence_level"] == "limited" and d["accuracy"] == 0.75
+        assert "teacher" in d["reason"] and original["reason"] == "Strong mastery"
+        assert data["risk_prediction"]["needs_recheck"]
