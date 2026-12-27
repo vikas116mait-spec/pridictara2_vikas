@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session, defer
+from sqlalchemy.orm import Session, defer, joinedload
 
 from app.api.assessment import filter_reports_for_role
 from app.api.deps import ensure_can_view_student, get_current_user, request_language
@@ -8,14 +8,19 @@ from app.models.db_models import (
     AssessmentAttemptDB,
     AssessmentSessionDB,
     AttemptEvidenceDB,
+    ChapterDB,
+    ClassDB,
+    ClassMemberDB,
     DiagnosticReportDB,
     ModuleCompletionDB,
     PracticeAttemptDB,
     UserDB,
 )
+from app.services.answer_check import question_problem
 from app.services.cognitive import DEFAULT_SECONDS, cognitive_profile, is_rushed
 from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id, chapter_concepts
+from app.services.measurement import comparison_key
 from app.services.question_bank import UNSURE
 
 router = APIRouter(tags=["reports & dashboards"])
@@ -118,7 +123,18 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
     data["graded_items"] = _graded_items(db, attempt)
+    if attempt and attempt.chapter_ids:
+        chapters = db.query(ChapterDB).filter(ChapterDB.id.in_(attempt.chapter_ids)).order_by(ChapterDB.number)
+        data["chapter_results"] = []
+        for chapter in chapters:
+            items = [item for item in data["graded_items"] if item["chapter_id"] == chapter.id]
+            data["chapter_results"].append({
+                "id": chapter.id, "name": chapter.name, "number": chapter.number,
+                "total": len(items), "correct": sum(item["is_correct"] for item in items),
+                "unsure": sum(item["unsure"] for item in items),
+            })
     data["cognitive_profile"] = cognitive_profile(data["graded_items"], _score_history(db, report))
+    _annotate_evidence(db, report, data)
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
         data["class_comparison"] = class_comparison(db, report)
@@ -134,6 +150,44 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
         from app.api.followups import followups_for_report
         data["followups"] = followups_for_report(db, report, viewer, language)
     return data
+
+
+def _annotate_evidence(db, report, data):
+    """Count distinct, unassisted items across recent attempts. Never mutate a stored report."""
+    doubtful = data["cognitive_profile"].get("session_quality", {}).get("doubtful", False)
+    if doubtful or any(item.get("validation_issue") for item in data["graded_items"]):
+        data["risk_prediction"] = {**data["risk_prediction"], "needs_recheck": True,
+                                   "longitudinal_trajectory_note": "Check these topics again before interpreting risk."}
+    prior = (db.query(DiagnosticReportDB.diagnoses_matrix, DiagnosticReportDB.evidence_summary)
+             .filter(DiagnosticReportDB.student_id == report.student_id, DiagnosticReportDB.subject == report.subject,
+                     DiagnosticReportDB.grade_level == report.grade_level, DiagnosticReportDB.created_at < report.created_at)
+             .order_by(DiagnosticReportDB.created_at.desc()).limit(10).all())
+    seen, sessions = {}, {}
+    for matrix, summary in prior:
+        if ((summary or {}).get("session_quality") or {}).get("doubtful"):
+            continue
+        for d in matrix or []:
+            if not isinstance(d, dict) or not d.get("independent_question_ids"):
+                continue
+            cid = canonical_id(d["concept_id"])
+            seen.setdefault(cid, set()).update(d["independent_question_ids"])
+            sessions[cid] = sessions.get(cid, 0) + 1
+    out = []
+    for d in data["diagnoses_matrix"]:
+        cid = canonical_id(d["concept_id"])
+        current = set(d.get("independent_question_ids") or [])
+        distinct = len(seen.get(cid, set()) | current)
+        attempts = sessions.get(cid, 0) + int(bool(current))
+        level = "limited"
+        if not doubtful and len(current) >= 2 and d.get("status") != "insufficient_evidence":
+            if distinct >= 8 and attempts >= 2:
+                level = "higher"
+            elif distinct >= 5:
+                level = "moderate"
+            elif distinct >= 3:
+                level = "preliminary"
+        out.append({**d, "evidence_count": distinct, "evidence_sessions": attempts, "evidence_level": level})
+    data["diagnoses_matrix"] = out
 
 
 def _coverage(db: Session, attempt, matrix: list) -> dict | None:
@@ -194,6 +248,7 @@ def _graded_items(db: Session, attempt) -> list:
         first = next((o for o in options if o.get("id") == first_choices.get(ev.question_id)), None)
         items.append({
             "question_id": ev.question_id,
+            "chapter_id": q.get("chapter_id"),
             "concept_id": ev.concept_id,
             "concept_name": q.get("concept_name"),
             "selected_option_id": ev.selected_option_id,
@@ -201,6 +256,8 @@ def _graded_items(db: Session, attempt) -> list:
             "is_correct": bool(ev.is_correct),
             "rationale": chosen.get("rationale"),
             "prompt": q.get("prompt"),
+            "validation_issue": question_problem(q.get("prompt") or "", [o.get("text") or "" for o in options],
+                                                  [i for i, o in enumerate(options) if o.get("is_correct")]) if options else None,
             "selected_text": chosen.get("text"),
             "correct_text": right.get("text"),
             # First attempt, kept apart from the final answer (only present when the student changed it).
@@ -230,8 +287,8 @@ PEER_REPORT_SCAN = 2000
 
 def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
     """
-    How this result compares with classmates: the same school, class level and subject, each classmate's latest
-    report up to this one. Only averages are returned, and only when at least MIN_PEERS classmates count.
+    Match the scope of the assessment and the current roster. Without a roster,
+    label the wider same-school grade benchmark explicitly. Never pool ambiguous classes.
     """
     student = db.query(UserDB.school_id, UserDB.grade_level).filter(UserDB.id == report.student_id).first()
     if not student:
@@ -242,11 +299,28 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
         UserDB.role == "STUDENT", UserDB.id != report.student_id,
         UserDB.school_id == school_id if school_id else UserDB.school_id.is_(None),
     )
-    if grade:
+    matches = db.query(ClassDB).join(ClassMemberDB).filter(
+        ClassMemberDB.student_id == report.student_id, ClassDB.school_id == school_id,
+        ClassDB.grade_level == grade, ClassDB.subject == report.subject).limit(2).all()
+    if len(matches) > 1 or not grade:
+        return None
+    if matches:
+        peers = peers.filter(UserDB.id.in_(db.query(ClassMemberDB.student_id).filter_by(class_id=matches[0].id)))
+        context = {"scope": "class", "label": matches[0].name}
+    else:
         peers = peers.filter(UserDB.grade_level == grade)
+        context = {"scope": "grade", "label": f"School · Grade {grade} · {report.subject}"}
+    attempt = report.attempt
+    if not attempt:
+        return None
     rows = (
-        db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.evidence_summary, DiagnosticReportDB.diagnoses_matrix)
+        db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.evidence_summary,
+                 DiagnosticReportDB.diagnoses_matrix, AssessmentAttemptDB.chapter_ids)
+        .join(AssessmentAttemptDB, AssessmentAttemptDB.id == DiagnosticReportDB.attempt_id)
         .filter(DiagnosticReportDB.student_id.in_(peers),
+                AssessmentAttemptDB.selected_chapter_id == attempt.selected_chapter_id,
+                AssessmentAttemptDB.selected_concept_id == attempt.selected_concept_id,
+                DiagnosticReportDB.grade_level == grade,
                 DiagnosticReportDB.subject == report.subject if report.subject is not None
                 else DiagnosticReportDB.subject.is_(None),
                 DiagnosticReportDB.created_at <= report.created_at)
@@ -255,11 +329,13 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
         .all()
     )
     latest = {}
-    for sid, summary, matrix in rows:
+    for sid, summary, matrix, chapters in rows:
+        if set(chapters or []) != set(attempt.chapter_ids or []):
+            continue
         latest.setdefault(sid, (summary or {}, matrix or []))
     scores = [s.get("accuracy") for s, _ in latest.values() if s.get("accuracy") is not None]
     if len(scores) < MIN_PEERS:
-        return {"peers": len(scores), "enough": False}
+        return {**context, "peers": len(scores), "enough": False}
     mine = (report.evidence_summary or {}).get("accuracy")
     by_concept = {}
     for _, matrix in latest.values():
@@ -267,7 +343,7 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
             if isinstance(d, dict) and d.get("concept_id") and d.get("score") is not None:
                 by_concept.setdefault(canonical_id(d["concept_id"]), []).append(float(d["score"]))
     return {
-        "peers": len(scores),
+        **context, "peers": len(scores),
         "enough": True,
         "average": round(sum(scores) / len(scores), 3),
         # Share of classmates this score is above (ties count half), as a whole percentage.
@@ -278,22 +354,20 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
 
 
 def _score_history(db: Session, report: DiagnosticReportDB) -> list:
-    """The student's scores in the same subject up to and including this report, oldest first."""
-    rows = (
-        db.query(DiagnosticReportDB.id, DiagnosticReportDB.created_at, DiagnosticReportDB.evidence_summary)
-        .filter(DiagnosticReportDB.student_id == report.student_id,
-                DiagnosticReportDB.subject == report.subject if report.subject is not None
-                else DiagnosticReportDB.subject.is_(None),
-                DiagnosticReportDB.created_at <= report.created_at)
-        .order_by(DiagnosticReportDB.created_at.desc())
-        .limit(HISTORY_POINTS)
-        .all()
-    )
-    return [
-        {"report_id": rid, "date": iso(created), "accuracy": (summary or {}).get("accuracy"),
-         "is_current": rid == report.id}
-        for rid, created, summary in reversed(rows)
-    ]
+    """Only previous tests on the same grade, subject and selection, oldest first."""
+    key = comparison_key(report)
+    rows = (db.query(DiagnosticReportDB).options(joinedload(DiagnosticReportDB.attempt))
+            .filter(DiagnosticReportDB.student_id == report.student_id, DiagnosticReportDB.subject == report.subject,
+                    DiagnosticReportDB.grade_level == report.grade_level, DiagnosticReportDB.created_at <= report.created_at)
+            .order_by(DiagnosticReportDB.created_at.desc(), DiagnosticReportDB.id.desc()).yield_per(25))
+    history = []
+    for row in rows:
+        if comparison_key(row) == key:
+            history.append({"report_id": row.id, "date": iso(row.created_at),
+                            "accuracy": (row.evidence_summary or {}).get("accuracy"), "is_current": row.id == report.id})
+            if len(history) >= HISTORY_POINTS:
+                break
+    return list(reversed(history))
 
 
 @router.get("/user/{user_id}/history")

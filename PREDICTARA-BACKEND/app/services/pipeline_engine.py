@@ -15,7 +15,7 @@ from app.models.schemas import (
     RiskPrediction,
     WorkedExample,
 )
-from app.services.cognitive import is_rushed
+from app.services.cognitive import is_rushed, session_quality
 from app.services.gemini_service import gemini_service
 from app.services.graph import seed_alias_of
 from app.services.question_bank import UNSURE
@@ -118,7 +118,14 @@ class IntelligencePipelineEngine:
 
         total = len(responses)
         correct = sum(1 for r in responses if r.is_correct)
+        quality = session_quality([
+            {"time_spent_seconds": r.time_spent_seconds, "unsure": r.unsure,
+             "benchmark_seconds": r.question.benchmark_seconds, "difficulty": r.question.difficulty}
+            for r in responses
+        ])
         evidence_summary = {
+            "session_quality": quality,
+            "score_version": 2,
             "total_questions": total,
             "correct_answers": correct,
             "accuracy": round(correct / max(total, 1), 2),
@@ -155,7 +162,8 @@ class IntelligencePipelineEngine:
 
             n = len(items)
             n_correct = sum(1 for r in items if r.is_correct)
-            n_wrong = n - n_correct
+            substantive = sum(not r.unsure for r in items)
+            n_wrong = substantive - n_correct
             accuracy = n_correct / max(n, 1)
             avg_time = sum(r.time_spent_seconds for r in items) // max(n, 1)
             changes = sum(r.answer_changes for r in items)
@@ -164,19 +172,19 @@ class IntelligencePipelineEngine:
                 {
                     (r.mistake_kind.value if r.mistake_kind else "CONCEPTUAL_MISCONCEPTION")
                     for r in items
-                    if not r.is_correct
+                    if not r.is_correct and not r.unsure
                 }
             )
 
             first_accuracy = sum(1 for r in items if r.first_correct) / max(n, 1)
 
-            # Heuristic mastery score: accuracy weighted by speed and answer stability.
-            time_factor = 0.15 if avg_time < 60 else (0.05 if avg_time > 100 else 0.10)
-            stability_factor = max(0.0, 0.15 - changes * 0.05)
-            score = round(accuracy * (0.70 + time_factor + stability_factor), 2)
-            score = max(0.10, min(score, 0.98))
-
-            if n < 2:
+            # Report the mark as earned. Timing, hints and sample size affect interpretation only.
+            score = round(accuracy, 2)
+            independent = {r.question.id: r for r in items if not r.unsure and not r.hint_used
+                           and r.time_spent_seconds > 0 and not is_rushed(r.time_spent_seconds, r.question.benchmark_seconds)}
+            clean = len(independent)
+            independent_correct = sum(r.is_correct for r in independent.values())
+            if substantive < 2 or (clean < 2 and accuracy >= threshold):
                 # One response proves nothing either way: a single slip is not a gap and a single
                 # correct answer (25% by guessing) is not mastery.
                 status, label, evidence_status, confidence = "insufficient_evidence", "Insufficient Evidence", "insufficient_evidence", 0.45
@@ -187,21 +195,24 @@ class IntelligencePipelineEngine:
                     else f"Only {n} item assessed for {name} (answered correctly). "
                     "More evidence is needed to confirm mastery."
                 )
+                if clean < 2:
+                    reason = f"Only {clean} independently timed answers for {name}. Recheck without hints before drawing conclusions."
+                if substantive < n:
+                    reason = f"Only {substantive} of {n} questions answered without choosing unsure. Check {name} again."
             else:
-                evidence_status = "sufficient"
+                evidence_status = "limited" if clean < 3 or quality["doubtful"] else "sufficient"
                 # More answers and answers that agree (all right or all wrong) make the call surer than a split.
-                agreement = abs(accuracy - 0.5) * 2
-                confidence = round(min(0.95, 0.5 + min(n, 6) * 0.05 + agreement * 0.15), 2)
+                agreement = abs(n_correct / substantive - 0.5) * 2
+                confidence = round(min(0.80, 0.35 + min(clean, 6) * 0.07 + agreement * 0.10), 2)
+                if quality["doubtful"]:
+                    confidence = min(confidence, 0.45)
                 # The kind of mistake actually made most often here, not an assumed one.
                 wrong_kinds = [r.mistake_kind for r in items if r.mistake_kind]
                 err = max(set(wrong_kinds), key=wrong_kinds.count) if wrong_kinds else None
-                # "Confirmed" needs several answers; two answers make a finding likely, not proven.
-                sure = "Confirmed" if n >= 4 else "Likely"
-                # Status follows the answers first: half or more right is partial understanding, whatever the
-                # speed; speed and steadiness only decide between partial and mastered.
-                if accuracy >= 0.5 and score >= threshold:
-                    status, label, is_gap, err = "mastered", "Mastered", False, None
-                    reason = f"Strong mastery across {n} items ({n_correct}/{n} correct)."
+                sure = "Likely"
+                if accuracy >= threshold and clean >= 2 and independent_correct / clean >= threshold:
+                    status, label, is_gap, err = "mastered", "On track this time", False, None
+                    reason = f"Met the target this time ({n_correct}/{n} correct). Check again to confirm retention."
                 elif accuracy >= 0.5:
                     status, label, is_gap = "developing", "Partially Understood", False
                     reason = (
@@ -220,6 +231,9 @@ class IntelligencePipelineEngine:
                     else:
                         reason = f"{sure} learning gap ({n_correct}/{n} correct) in {name}."
 
+            if status == "weak" and clean < 2:
+                label = "Needs a recheck"
+                reason = f"{n_correct}/{n} correct. Check {name} again without hints before diagnosing a gap."
             diagnoses.append(
                 ConceptMasteryScore(
                     concept_id=cid,
@@ -229,6 +243,9 @@ class IntelligencePipelineEngine:
                     mastery_label=label,
                     evidence_status=evidence_status,
                     confidence=confidence,
+                    independent_question_ids=list(independent),
+                    independent_correct=independent_correct,
+                    mastery_threshold=threshold,
                     accuracy=round(accuracy, 2),
                     avg_time_seconds=avg_time,
                     answer_changes=changes,
@@ -242,7 +259,7 @@ class IntelligencePipelineEngine:
                     mastery_rule=meta.get("mastery_rule"),
                     # The CIG's misconception library is consulted only after repeated errors on the concept:
                     # one wrong answer is never labelled a misconception.
-                    candidate_misconceptions=list(meta.get("misconceptions") or [])[:3] if n_wrong >= 2 else [],
+                    candidate_misconceptions=list(meta.get("misconceptions") or [])[:3] if clean - independent_correct >= 2 else [],
                 )
             )
 
@@ -302,19 +319,22 @@ class IntelligencePipelineEngine:
             risk_score = max(risk_score, 0.2)
         risk_level = risk_level_for(risk_score)
         focus_names = [d.concept_name for d in (gaps or weak)]
+        needs_recheck = quality["doubtful"] or not judged
         risk_prediction = RiskPrediction(
+            needs_recheck=needs_recheck,
             overall_risk_level=risk_level,
             risk_score=risk_score,
             blocked_future_topics=blocked,
             longitudinal_trajectory_note=(
-                f"If unaddressed, gaps in {', '.join(focus_names)} are likely to slow progress in "
+                "Use a full diagnostic without hints before relying on the risk estimate."
+                if needs_recheck else f"If unaddressed, gaps in {', '.join(focus_names)} are likely to slow progress in "
                 f"{', '.join(blocked_names) or 'upcoming units'}."
                 if focus_names
                 else (
                     "Overall accuracy was low, but no single concept has enough evidence yet: "
                     "a full diagnostic will pinpoint the gaps."
                     if low_overall
-                    else "No foundational gaps detected: ready to move on to the next topics."
+                    else "No foundational gaps detected on the topics checked this time."
                 )
             ),
         )
@@ -491,7 +511,7 @@ class IntelligencePipelineEngine:
             subject=inp.subject,
             weak_concepts=[d.concept_name for d in weak],
             prerequisite_gaps=[d.concept_name for d in gaps],
-            risk_level=risk_level,
+            risk_level="RECHECK" if needs_recheck else risk_level,
             evidence_summary=evidence_summary,
             images=inp.images,
             wrong_answers=[
@@ -505,9 +525,10 @@ class IntelligencePipelineEngine:
                     "seconds": r.time_spent_seconds,
                     # Too fast to have read the question: weak evidence of any misconception.
                     "very_quick": r.rushed,
+                    "hint_used": r.hint_used,
                 }
                 for n, r in enumerate(responses, start=1)
-                if not r.is_correct
+                if not r.is_correct and not r.unsure
             ],
             student_note=inp.student_note,
         )

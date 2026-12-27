@@ -44,6 +44,9 @@ def pick_next(pool: List[dict], state: Dict[str, Any]) -> Optional[dict]:
         return None
     def coverage_rank(concept_id: str) -> int:
         n = per_concept.get(concept_id, 0)
+        if state.get("reassessment"):
+            # On a recheck prefer completing a three-question sample before changing topic.
+            return 0 if 0 < n < 3 else (1 if n == 0 else 2)
         return 0 if n == 1 else (1 if n == 0 else 2)
 
     _, best = min(
@@ -76,7 +79,7 @@ def record_answer(state: Dict[str, Any], question: dict, selected_option_id: str
         "answer_changes": answer_changes,
     })
     step = 1 if is_correct else -1
-    state["target"] = max(0, min(3, state["target"] + step))
+    state["target"] = max(0, min(state.get("max_level", 3), state["target"] + step))
 
 
 def progress(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -86,6 +89,7 @@ def progress(state: Dict[str, Any]) -> Dict[str, Any]:
         "min_questions": state["min"],
         "max_questions": state["max"],
         "current_level": LEVEL_NAMES[state["target"]],
+        "level_count": state.get("max_level", 3) + 1,
         "level_path": [LEVEL_NAMES[a["level"]] for a in answers],
         "done": state["done"],
     }

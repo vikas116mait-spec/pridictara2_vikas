@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { CognitiveProfile } from '../components/CognitiveProfile'
-import { Findings, TeacherFocus } from '../components/TeacherFocus'
+import { Findings, TeacherFocus, EvidenceStrength } from '../components/TeacherFocus'
 import { ReportFollowups } from '../components/Followups'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
@@ -12,7 +12,7 @@ import { resultHeadline, useConfetti } from '../lib/fun'
 import { Alert, Button, Card, CardHeader, ErrorState, IconChip, Markdown, MasteryBadge, PageHeader, Pill, ProgressBar, RiskBadge, Segmented, Spinner, Textarea } from '../components/ui'
 import { ApiError, post } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { dateTime, ERROR_LABELS, humanize, pct } from '../lib/format'
+import { dateTime, ERROR_LABELS, humanize } from '../lib/format'
 import { useApi } from '../lib/hooks'
 import { useT } from '../lib/i18n'
 import type { Diagnosis, GradedItem, PipelineResponse, Report } from '../lib/types'
@@ -54,7 +54,7 @@ export default function ReportPage() {
 
   // Right after a student submits: a burst of confetti for a strong result or a measured improvement.
   useEffect(() => {
-    if (!r || celebrated.current || !state?.result || user!.id !== r.student_id) return
+    if (!r || r.risk_prediction?.needs_recheck || celebrated.current || !state?.result || user!.id !== r.student_id) return
     celebrated.current = true
     const improved = r.learning_impact.some((i) => !i.is_projected && i.mastery_after > i.mastery_before)
     if ((r.evidence_summary?.accuracy ?? 0) >= 0.7 || improved) burst(130)
@@ -75,14 +75,17 @@ export default function ReportPage() {
   const isOwner = user!.id === r.student_id
   const stripTag = (p: string) => p.replace(/^\[[^\]]+\]\s*/, '')
   const headline = resultHeadline(ev.accuracy ?? 0)
-  const strengths = r.diagnoses_matrix.filter((d) => d.status === 'mastered')
+  const recheck = r.risk_prediction?.needs_recheck || r.cognitive_profile?.session_quality?.doubtful
+  const strengths = recheck ? [] : r.diagnoses_matrix.filter((d) => d.status === 'mastered')
   const improvedConcepts = r.learning_impact.filter((i) => !i.is_projected && i.mastery_after > i.mastery_before)
 
-  async function retake() {
-    if (!r?.retake) return
+  async function retake(topic?: string) {
+    if (!r || (!topic && !r.retake) || retaking) return
+    setApproveError(null)
+    const target = topic ? { mode: 'concept', concept_id: topic } : r.retake
     setRetaking(true)
     try {
-      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { ...r.retake, reassessment: true })
+      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { ...target, grade: r.grade_level ?? 6, subject: r.subject ?? 'Mathematics', reassessment: true, difficulty: 'mixed' })
       navigate(`/test/adaptive/${view.session_id}`)
     } catch (e) {
       setApproveError(e instanceof ApiError ? e.message : t('Could not start the retake'))
@@ -110,11 +113,17 @@ export default function ReportPage() {
         eyebrow={`${r.subject ?? (isOwner ? t('Skill check') : t('Diagnostic'))}${r.grade ? ` · ${r.grade}` : ''}`}
         title={isOwner ? headline.title : t("{name}'s diagnostic", { name: r.student_name })}
         subtitle={isOwner ? <>{headline.sub} <span className="whitespace-nowrap text-xs">· {t('Completed {date}', { date: dateTime(r.created_at) })}</span></> : t('Completed {date}', { date: dateTime(r.created_at) })}
-        action={<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" icon={Printer} className="no-print" onClick={() => { setPrinting(true); setAllAnswers(true); setTimeout(() => window.print(), 50) }}>{t('Print / Save as PDF')}</Button>{!isOwner && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
+        action={<div className="flex flex-wrap items-center gap-2"><Button size="sm" variant="secondary" icon={Printer} className="no-print" onClick={() => { setPrinting(true); setAllAnswers(true); setTimeout(() => window.print(), 50) }}>{t('Print / Save as PDF')}</Button>{!isOwner && !recheck && <RiskBadge level={r.risk_prediction?.overall_risk_level} />}
           {r.moderator_status === 'PENDING_REVIEW' ? <Pill tone="warning"><Hourglass className="mr-1 size-3" /> {t('Awaiting teacher review')}</Pill>
             : r.moderator_status === 'APPROVED' ? <Pill tone="success"><CheckCircle2 className="mr-1 size-3" /> {t('Reviewed by teacher')}</Pill> : null}</div>}
       />
 
+      {recheck && <Alert tone="warning">{t('A recheck is needed. Keep this score as a snapshot and try the topics again without hints before drawing conclusions.')}</Alert>}
+      {graded.some(g => g.validation_issue) && <Alert tone="warning">
+        {t('A question needs teacher review. The original score is unchanged.')}
+        {graded.map((g,i) => g.validation_issue && <p key={i}>Q{i+1} · {g.validation_issue}</p>)}
+      </Alert>}
+      {isOwner && approveError && <Alert tone="error">{approveError}</Alert>}
       <ConfettiLayer pieces={confettiPieces} />
 
       {isOwner && improvedConcepts.length > 0 && (
@@ -135,7 +144,7 @@ export default function ReportPage() {
         {isOwner ? (
           <div className="relative space-y-2 text-center md:text-left">
             <p className="text-2xl font-bold tabular sm:text-3xl">{t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })}</p>
-            <p className="text-sm text-muted">{r.prescription.length > 0 ? t(r.prescription.length === 1 ? 'Your path below shows the {n} topic to practise next, in order.' : 'Your path below shows the {n} topics to practise next, in order.', { n: r.prescription.length }) : t('You know everything in this skill check. Try a new chapter!')}</p>
+            <p className="text-sm text-muted">{r.prescription.length > 0 ? t(r.prescription.length === 1 ? 'Your path below shows the {n} topic to practise next, in order.' : 'Your path below shows the {n} topics to practise next, in order.', { n: r.prescription.length }) : t('Review your answers or try another skill check.')}</p>
             {(ev.changed_to_correct ?? 0) > 0 && <p className="text-sm text-muted">{t(ev.changed_to_correct === 1 ? 'You fixed {n} answer by checking your work. Nice!' : 'You fixed {n} answers by checking your work. Nice!', { n: ev.changed_to_correct ?? 0 })}</p>}
           </div>
         ) : (
@@ -164,6 +173,18 @@ export default function ReportPage() {
         </div>
         )}
       </Card>
+
+      {!!r.chapter_results?.length && <Card className="p-5">
+        <h2 className="font-semibold">{t('Results by chapter')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('Each score covers only the questions in this test.')}</p>
+        <ul className="mt-3 divide-y divide-line">
+          {r.chapter_results.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+            <span className="min-w-40 flex-1">{c.number}. {c.name}</span>
+            <span className="text-right"><strong>{c.total ? t('{right} of {total} right', { right: c.correct, total: c.total }) : t('No answers')}</strong>
+              {c.unsure > 0 && <span className="block text-xs text-muted">{t('{n} unsure', { n: c.unsure })}</span>}</span>
+          </li>)}
+        </ul>
+      </Card>}
 
       {!isOwner && <TeacherFocus report={r} isStaff={isStaff} onChanged={reload} />}
 
@@ -199,21 +220,25 @@ export default function ReportPage() {
           {isOwner ? t('See topic by topic') : t('Concept by concept')}
           {isOwner && <ChevronDown className="size-4 text-muted transition group-open:rotate-180" />}
         </summary>
+        <p className="mb-4 text-sm text-muted">{t('Confidence reflects how many answers support the finding and how consistent they are. It is not a probability.')}</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {r.diagnoses_matrix.map((d) => (
             <Card key={d.concept_id} className="avoid-break p-5 animate-fade-up">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold">{d.concept_name}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5"><MasteryBadge status={d.status} />{d.prerequisite_gap && <Pill tone="warning">{isOwner ? t('Needed for later topics') : t('Blocks later topics')}</Pill>}{d.persistent_gap && <Pill tone="danger">{t('Still open after practice')}</Pill>}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">{d.status === 'mastered' ? <Pill tone="success">{t('On track this time')}</Pill> : d.status === 'weak' && d.evidence_level === 'limited' ? <Pill tone="warning">{t('Check again')}</Pill> : <MasteryBadge status={d.status} />}{d.prerequisite_gap && <Pill tone="warning">{isOwner ? t('Needed for later topics') : t('Blocks later topics')}</Pill>}{d.persistent_gap && <Pill tone="danger">{t('Still open after practice')}</Pill>}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-lg font-bold tabular sm:text-xl">{t('{right} of {n} right', { right: Math.round(d.accuracy * d.supporting_question_ids.length), n: d.supporting_question_ids.length })}</p>
-                  <p className="text-xs text-muted">{t('Mastery estimate {v}', { v: pct(d.score) })}</p>
+                  <EvidenceStrength diagnosis={d} />
+                  <p className="text-xs text-muted">{t('{n} questions this time', { n: d.supporting_question_ids.length })}</p>
                 </div>
               </div>
               <ProgressBar value={d.accuracy} className="mt-3" label={t('{name}: answers right', { name: d.concept_name })} />
               <p className="mt-3 text-sm text-muted">{d.reason}</p>
+              {isOwner && (d.status !== 'mastered' || recheck || d.evidence_level === 'limited') &&
+                <Button className="mt-3 no-print" size="sm" variant="soft" disabled={retaking} onClick={() => retake(d.concept_id)}>{t('Recheck this topic')}</Button>}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
                 <span className="flex items-center gap-1"><Clock className="size-3" /> {t('{s}s avg', { s: d.avg_time_seconds })}</span>
                 <span>{t('{n}% correct', { n: Math.round(d.accuracy * 100) })}</span>
@@ -233,11 +258,11 @@ export default function ReportPage() {
         <Card>
           <CardHeader icon={Route} title={isOwner ? t('Your path forward') : t('Recovery path')} subtitle={isOwner ? t('Step by step: foundations first, then the topics they unlock') : t('Foundations first, then the topics they unlock')} />
           <ol className="relative space-y-4 p-5 pt-4">
-            {r.prescription.length === 0 && <p className="text-sm text-muted">{t('Nothing to fix — everything is mastered. 🎉')}</p>}
-            {isOwner && r.retake && r.prescription.length > 0 && (
+            {r.prescription.length === 0 && <p className="text-sm text-muted">{t('No practice assigned. Recheck later to see what you remember.')}</p>}
+            {isOwner && r.retake && (r.prescription.length > 0 || recheck) && (
               <li className="order-last flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 p-3 text-sm ring-1 ring-inset ring-line">
                 <span className="text-muted">{t("Finished practising? Take this skill check again to see how much you've improved.")}</span>
-                <Button size="sm" icon={TrendingUp} loading={retaking} onClick={retake}>{t('Retake')}</Button>
+                <Button size="sm" icon={TrendingUp} loading={retaking} onClick={() => retake()}>{t('Retake')}</Button>
               </li>
             )}
             {r.prescription.map((p, i) => (

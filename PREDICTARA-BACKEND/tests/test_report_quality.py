@@ -149,7 +149,10 @@ def test_a_misconception_cannot_rest_on_very_quick_answers_alone():
            {"finding": "Rushes the last questions", "kind": "habit", "questions": [5, 6]}]
     out = _clean_findings(raw, {5, 6}, frozenset({5, 6}))
     assert [f["kind"] for f in out] == ["habit"]
-    assert len(_clean_findings(raw, {5, 6}, frozenset({5}))) == 2
+    # A single non-rushed mistake is insufficient for a misconception.
+    assert [f["kind"] for f in _clean_findings(raw, {5, 6}, frozenset({5}))] == ["habit"]
+    assert len(_clean_findings(raw, {5, 6})) == 2
+    assert _clean_findings(raw, {5}) == []
 
 
 def test_the_student_is_judged_on_separate_measures():
@@ -169,8 +172,9 @@ def test_the_student_is_judged_on_separate_measures():
     profile = cognitive_profile(items)
     assert profile["measures"] and profile["session_quality"]["doubtful"]
 
-    careful = [item(80, "easy", "basic_understanding", True) for _ in range(4)]
+    careful = [item(80, "easy", "basic_understanding", True) for _ in range(5)]
     careful += [item(120, "hard", "conceptual_reasoning", False, unsure=True) for _ in range(3)]
     by_key = {m["key"]: m for m in measures(careful)}
+    assert by_key["effort"]["whole"] == 5  # Unsure answers do not enter the pace denominator.
     assert by_key["effort"]["value"] == 100 and by_key["consistency"]["value"] == 100
     assert by_key["honesty"]["value"] == 100 and by_key["basics"]["band"] == "strong"

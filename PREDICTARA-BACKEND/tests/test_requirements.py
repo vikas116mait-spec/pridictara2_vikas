@@ -37,7 +37,8 @@ def _take(client, h, right: bool, chapter_id=CHAPTER, reassessment=False, note=N
         options = key[q["id"]]["options"]
         good = next(o["id"] for o in options if o["is_correct"])
         bad = next(o["id"] for o in options if not o["is_correct"])
-        item = {"question_id": q["id"], "selected_option_id": good if right else bad, "time_spent_seconds": 40}
+        # Always model a measured attempt, including shuffled advanced questions (170 s benchmark).
+        item = {"question_id": q["id"], "selected_option_id": good if right else bad, "time_spent_seconds": 60}
         if change_mind:
             item.update(answer_changes=1, first_selected_option_id=bad if right else good)
         evidence.append(item)

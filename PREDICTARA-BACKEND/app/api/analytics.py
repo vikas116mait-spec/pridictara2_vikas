@@ -4,9 +4,11 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 
 from app.api.deps import (
+    activity_topics,
+    class_reports,
     ensure_can_view_student,
     get_current_user,
     require_admin,
@@ -26,6 +28,7 @@ from app.models.db_models import (
 )
 from app.services.gemini_service import gemini_service
 from app.services.graph import canonical_id, chapter_concepts
+from app.services.measurement import comparison_key, scoped_accuracy
 
 router = APIRouter(tags=["analytics"])
 
@@ -35,7 +38,7 @@ def _scores(report: DiagnosticReportDB) -> Dict[str, dict]:
     for d in report.diagnoses_matrix or []:
         if isinstance(d, dict) and d.get("concept_id"):
             out[canonical_id(d["concept_id"])] = {
-                "score": d.get("score", 0), "name": d.get("concept_name", d["concept_id"]), "status": d.get("status")}
+                "score": d.get("score", 0), "name": d.get("concept_name", d["concept_id"]), "status": d.get("status"), "evidence": d.get("evidence_status")}
     return out
 
 
@@ -46,6 +49,7 @@ def student_progress(student_id: str, viewer: UserDB = Depends(get_current_user)
     rows = (
         db.query(DiagnosticReportDB, AssessmentAttemptDB.is_reassessment)
         .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
+        .options(contains_eager(DiagnosticReportDB.attempt))
         .filter(DiagnosticReportDB.student_id == student_id)
         .order_by(DiagnosticReportDB.created_at.asc())
         .all()
@@ -77,7 +81,9 @@ def student_progress(student_id: str, viewer: UserDB = Depends(get_current_user)
         concepts.append(entry)
     concepts.sort(key=lambda c: c["latest"])
 
-    accuracies = [t["accuracy"] for t in timeline if t["accuracy"] is not None]
+    latest_scope = comparison_key(rows[-1][0]) if rows else None
+    accuracies = [t["accuracy"] for t, (rep, _) in zip(timeline, rows, strict=True)
+                  if t["accuracy"] is not None and comparison_key(rep) == latest_scope]
     return {
         "student_id": student_id,
         "assessments": len(timeline),
@@ -107,16 +113,14 @@ def class_heatmap(
     only = None
     if chapter_id and chapter_id.lower() != "all":
         only = {c.id for c in chapter_concepts(db, chapter_id)}
-    q = db.query(DiagnosticReportDB)
-    scope = student_ids_in_scope(db, staff, class_id)
-    if scope is not None:
-        q = q.filter(DiagnosticReportDB.student_id.in_(scope))
+    q = class_reports(db, staff, class_id)
     if subject and subject.lower() != "all":
         q = q.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     if grade is not None:
         q = q.filter(DiagnosticReportDB.grade_level == grade)
 
     # Latest score per (student, concept), walking reports newest first.
+    measured = {}
     latest: Dict[str, Dict[str, float]] = defaultdict(dict)
     names: Dict[str, str] = {}
     students: Dict[str, str] = {}
@@ -129,6 +133,7 @@ def class_heatmap(
         students.setdefault(rep.student_id, rep.student_name or "Student")
         for cid, info in scores.items():
             names.setdefault(cid, info["name"])
+            measured.setdefault((rep.student_id, cid), {"status": info["status"], "evidence": info["evidence"], "date": iso(rep.created_at)})
             latest[rep.student_id].setdefault(cid, info["score"])
 
     concept_ids = sorted(names, key=lambda c: sum(latest[s].get(c, 1) for s in students) / max(len(students), 1))
@@ -136,7 +141,7 @@ def class_heatmap(
         "students": [{"id": sid, "name": students[sid]} for sid in sorted(students, key=lambda s: students[s])],
         "concepts": [{"id": cid, "name": names[cid]} for cid in concept_ids],
         "cells": [
-            {"student_id": sid, "concept_id": cid, "score": score}
+            {"student_id": sid, "concept_id": cid, "score": score, **measured[sid, cid]}
             for sid, row in latest.items()
             for cid, score in row.items()
         ],
@@ -150,6 +155,9 @@ def class_heatmap(
 
 @router.get("/analytics/class/trends")
 def class_trends(
+    subject: Optional[str] = Query(None),
+    grade: Optional[int] = Query(None, ge=1, le=12),
+    chapter_id: Optional[str] = Query(None),
     weeks: int = Query(8, ge=1, le=52),
     class_id: Optional[str] = Query(None, max_length=36),
     staff: UserDB = Depends(require_staff),
@@ -162,13 +170,18 @@ def class_trends(
     start = tomorrow - timedelta(weeks=weeks)
     scope = student_ids_in_scope(db, staff, class_id)
 
-    rq = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.created_at >= start)
+    rq = class_reports(db, staff, class_id).filter(DiagnosticReportDB.created_at >= start)
     pq = db.query(PracticeAttemptDB).filter(PracticeAttemptDB.created_at >= start)
     mq = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.completed_at >= start)
-    if scope is not None:
-        rq = rq.filter(DiagnosticReportDB.student_id.in_(scope))
-        pq = pq.filter(PracticeAttemptDB.user_id.in_(scope))
-        mq = mq.filter(ModuleCompletionDB.user_id.in_(scope))
+    only = ({c.id for c in chapter_concepts(db, chapter_id)}
+            if chapter_id and chapter_id.lower() != "all" else None)
+    if grade is not None:
+        rq = rq.filter(DiagnosticReportDB.grade_level == grade)
+    if subject and subject.lower() != "all":
+        rq = rq.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
+    topics = activity_topics(db, staff, class_id, grade, subject, only)
+    pq = pq.filter(PracticeAttemptDB.user_id.in_(scope))
+    mq = mq.filter(ModuleCompletionDB.user_id.in_(scope))
 
     buckets = []
     for i in range(weeks):
@@ -183,18 +196,24 @@ def class_trends(
         return None
 
     for r in rq:
+        if only is not None and not only.intersection(_scores(r)):
+            continue
         b = bucket(r.created_at)
         if b:
             b["evaluations"] += 1
-            acc = (r.evidence_summary or {}).get("accuracy")
+            acc = scoped_accuracy(r, only)
             if acc is not None:
                 b["_acc"].append(acc)
     for p in pq:
+        if topics is not None and canonical_id(p.concept_id) not in topics:
+            continue
         b = bucket(p.created_at)
         if b:
             b["practice_attempts"] += 1
             b["_pc"] += 1 if p.is_correct else 0
     for m in mq:
+        if topics is not None and canonical_id(m.concept_id) not in topics:
+            continue
         b = bucket(m.completed_at)
         if b and m.status == "completed":
             b["modules_completed"] += 1

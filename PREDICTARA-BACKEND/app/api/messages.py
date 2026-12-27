@@ -165,7 +165,7 @@ def progress_text(db: Session, student: UserDB) -> str:
     if class_ids:
         assignments = db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)).all()
         statuses = assignment_statuses(db, assignments, [student.id])
-        pending = [a for a in assignments if statuses[a.id][student.id]["status"] != "done"]
+        pending = [a for a in assignments if student.id in statuses[a.id] and statuses[a.id][student.id]["status"] != "done"]
         if pending:
             pending.sort(key=lambda a: a.due_at or utcnow() + timedelta(days=3650))
             a = pending[0]

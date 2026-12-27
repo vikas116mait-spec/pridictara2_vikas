@@ -39,7 +39,7 @@ the requirement documents it was built from.
 
 | Role | What they get |
 |---|---|
-| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), or start work their teacher set, then take either a full diagnostic (up to 20 questions) or an adaptive one that asks one question at a time. Every question is a real, checked question: there are no filler questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. A class join code and a "From your teacher" list of set work with due dates, ticked off automatically. Everything a student sees can be switched to **Hindi**, including the AI tutor and newly written test questions. |
+| **Student** | A diagnostic that is explicitly *not an exam*: pick a grade, subject and chapter (or one topic), or start work their teacher set, then take either a full diagnostic (up to 20 questions) or an adaptive one that asks one question at a time. Every question is a real, checked question: there are no filler questions. The result shows mastery concept by concept, the evidence behind each judgement, which prerequisite is holding a concept back, and a step-by-step recovery path. Each step opens a learning module with an explanation, worked examples taken from the student's own test, four levels of practice with instant feedback, and a printable worksheet. An AI tutor gives hints during a test and full explanations afterwards. A class join code and a "From your teacher" list of set work with due dates, ticked off automatically. The app and the AI tutor support **Hindi**. Bank questions retain their stored language. |
 | **Teacher** | Classes: a roster with each student's latest score, a join code, and set work (a skill check on a chapter or topic, or a lesson) that ticks itself off and shows who hasn't finished. Messages to parents, one by one or to a whole class, and one-click progress updates written from each student's last week. A review queue for reports before they reach students and parents. Class analytics with a mastery heatmap, weekly trends, recurring mistake patterns, likely misconceptions, module effectiveness (mastery before and after), and a list of students who need support. An intervention log whose outcome is measured automatically from the student's next diagnostic. A printable weekly progress report. A curriculum browser with a graph view, an editor, and a place to attach videos and activities to any concept. |
 | **Parent** | An overview of linked children, their reports once a teacher has approved them, and a Messages page with teachers' notes and progress updates that they can reply to. WhatsApp delivery is built but switched off for now. Parents sign themselves up with their child's **family code**, and can add more children the same way. The parent screens are also in Hindi. |
 | **Admin** | School overview, user management, **adding a whole school from an Excel sheet** (students, classes, parents, logins to hand out), parent–student links, moderation settings, AI usage and quota. |
@@ -72,13 +72,12 @@ The important design decisions:
 - **Answers are graded on the server.** The browser never receives the correct option before the test is
   submitted, and anything a client claims about correctness is ignored.
 - **Diagnosis is plain, deterministic Python.** Grading, mastery scoring, prerequisite tracing, risk and the
-  recovery path need no AI and no API key. Gemini writes new questions for each test, the
-  written reports and the tutor's replies, and reads photos of handwritten rough work; without a key the app
-  falls back to saved approved questions and offline hints.
+  recovery path need no AI and no API key. The student app selects questions from the database.
+  Gemini can help with reports, tutoring and photos of handwritten work.
 - **The curriculum is a graph, not a list.** Every concept knows what it depends on, which misconceptions
   are typical, and what intervention helps. The diagnosis and the recovery path are both read off that graph.
 - **A teacher stays in the loop.** Saved question content and written reports can be held until a teacher
-  approves them. Questions written for a single test (`AI_FRESH_QUESTIONS`) are checked automatically instead.
+  approves them. Bank tests require verified questions. Startup can mark sample questions verified automatically.
 
 ---
 
@@ -256,20 +255,24 @@ flowchart LR
    Parents see a shorter version without the classroom moves. One call per report, cached for 30 days.
 10. **Teacher moderation.** Reports can wait in a review queue, with a deadline, before release.
 
-**The diagnostic itself.** A full chapter diagnostic has 20 questions in a fixed blueprint:
+### Bank-based skill checks
 
-| Kind of thinking | Questions |
-|---|---|
-| Basic understanding | 5 |
-| Concept application | 5 |
-| Conceptual reasoning | 4 |
-| Prerequisite understanding | 4 |
-| Higher-order thinking | 2 |
+Select **Start a skill check**, a chapter and **Mixed**, **Easy**, **Medium** or **Hard**.
+Use **More choices** for one topic or an adaptive test. Retakes and adaptive tests use a mixed pool.
+The student app shows the available length of each test before starting.
 
-One test covers up to 8 concepts of the chapter plus 2 prerequisite concepts, and rotates through the rest
-of the chapter on later attempts. The adaptive mode asks 15–20 questions one at a time (fewer if the chapter has fewer real questions), moving difficulty
-up after a correct answer and down after a wrong one. Options are shuffled every time a question is
-delivered.
+- A mixed test targets 6 easy, 8 medium and 6 hard questions. If one level runs short,
+  other levels fill the remaining places. Single-level tests keep the requested level.
+- A test contains up to 20 different questions. The defaults require 8 for a chapter and 5 for a topic.
+  Practice questions, drafts, held items and records without verification are excluded.
+- Advanced items count as Hard in test sessions. The stored label remains unchanged.
+  The selector favours pairs of questions about a concept and tries to avoid recent repeats.
+- A verified sample may have been approved automatically. Set `APPROVE_SAMPLE_QUESTIONS=false`
+  if you want teachers to review newly imported samples. Review existing approvals separately.
+
+Deploy the backend first. The student app uses the bank counts endpoint and specifies `difficulty` on
+every new test. Older clients that omit this parameter still use the original diagnostic generator.
+Set `AI_FRESH_QUESTIONS=false` to disable new AI questions for those clients as well.
 
 ---
 
@@ -315,7 +318,7 @@ All routes are under `/api/v1`. The full, interactive reference is generated at
 | Area | Main routes |
 |---|---|
 | Auth | `POST /auth/login`, `POST /auth/register`, `GET /auth/me`, user and parent-link management for admins |
-| Diagnostics | `GET /onboarding/options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
+| Diagnostics | `GET /onboarding/options`, `GET /diagnostic/bank-options`, `GET /diagnostic/generate`, `POST /pipeline/evaluate` |
 | Adaptive | `POST /diagnostic/adaptive/start`, `POST /diagnostic/adaptive/{session_id}/answer`, `POST .../finish` |
 | Learning | `GET /modules/catalog`, `GET /modules/worksheet/{concept_id}`, `POST /modules/complete`, `POST /practice/attempt`, `POST /practice/hint`, `GET /practice/similar/{question_id}` |
 | Reports (AI) | `POST /report/{id}/focus-plan` (`?cached_only=true` never calls Gemini) |
@@ -335,7 +338,7 @@ TOKEN=$(curl -s $API/auth/login -H 'Content-Type: application/json' \
   -d '{"email":"alex.johnson@predictara.edu","password":"Predictara@123"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
 
 # 1. Get a session and the questions (no answers are included)
-curl -s "$API/diagnostic/generate?chapter_id=CH07_FRC" -H "Authorization: Bearer $TOKEN"
+curl -s "$API/diagnostic/generate?chapter_id=CH07_FRC&difficulty=mixed" -H "Authorization: Bearer $TOKEN"
 
 # 2. Submit the answers; the response holds the grading, diagnosis and recovery path
 curl -s $API/pipeline/evaluate -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
@@ -375,7 +378,7 @@ More detail on each area is in the [backend README](PREDICTARA-BACKEND/README.md
 cd PREDICTARA-BACKEND
 source .venv/bin/activate
 pip install -r requirements-dev.txt
-pytest            # 141 tests; uses a temporary SQLite database, needs no API keys
+pytest            # Uses a temporary SQLite database and needs no API keys
 ruff check .
 
 # Frontend

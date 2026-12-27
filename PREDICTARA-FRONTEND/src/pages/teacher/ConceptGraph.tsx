@@ -1,5 +1,18 @@
 import { useMemo } from 'react'
 
+export interface Reading {
+  evidence?: string; student_id: string; concept_id: string; status: string; date: string; score: number
+}
+
+function progress(r?: Reading) {
+  const value = r && Math.round(100 * r.score) + '%'
+  if (r?.evidence === 'limited') return { color: '#475569', text: 'Recheck ' + value }
+  if (r?.status === 'mastered') return { color: '#047857', text: 'On track ' + value }
+  if (r?.status === 'developing') return { color: '#92400e', text: 'Developing ' + value }
+  if (r?.status === 'weak') return { color: '#be123c', text: 'Practise ' + value }
+  return { color: '#475569', text: r ? 'Limited evidence' : 'Not assessed' }
+}
+
 interface Node { id: string; name: string; status: string }
 interface Edge { id: string; source: string; target: string; relation: string }
 
@@ -7,7 +20,7 @@ interface Edge { id: string; source: string; target: string; relation: string }
 const DEPENDENCY = new Set(['prerequisite_of', 'prerequisite_for', 'requires', 'supports'])
 
 const NODE_W = 168
-const NODE_H = 44
+const NODE_H = 61
 const COL_GAP = 64
 const ROW_GAP = 14
 const PAD = 16
@@ -18,7 +31,7 @@ const shorten = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}�
  * The chapter's concept graph, drawn left to right: a concept sits to the right of everything it builds on.
  * Solid arrows are "learn this first" links; dashed lines are other relationships.
  */
-export default function ConceptGraph({ nodes, edges, selected, onSelect }: { nodes: Node[]; edges: Edge[]; selected: string | null; onSelect: (id: string) => void }) {
+export default function ConceptGraph({ nodes, edges, selected, onSelect, readings }: { readings?: Map<string, Reading> | null; nodes: Node[]; edges: Edge[]; selected: string | null; onSelect: (id: string) => void }) {
   const layout = useMemo(() => {
     const ids = new Set(nodes.map((n) => n.id))
     const inside = edges.filter((e) => ids.has(e.source) && ids.has(e.target) && e.source !== e.target)
@@ -91,14 +104,21 @@ export default function ConceptGraph({ nodes, edges, selected, onSelect }: { nod
           {nodes.map((n) => {
             const p = pos.get(n.id)!
             const on = n.id === selected
+            const result = readings?.get(n.id)
+            const state = readings ? progress(result) : null
+            const caption = [n.name, state?.text, result && new Date(result.date).toLocaleDateString()].filter(Boolean).join(' · ')
             return (
               <g key={n.id} transform={`translate(${p.x},${p.y})`} onClick={() => onSelect(n.id)} onKeyDown={(ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); onSelect(n.id) } }}
-                tabIndex={0} role="button" aria-pressed={on} aria-label={`${n.id} ${n.name}`} className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-[3]">
-                <title>{`${n.id} · ${n.name}`}</title>
+                tabIndex={0} role="button" aria-pressed={on} aria-label={caption} className="cursor-pointer outline-none focus-visible:[&>rect]:stroke-[3]">
+                <title>{caption}</title>
                 <rect width={NODE_W} height={NODE_H} rx={10} fill={on ? 'var(--series-1)' : 'var(--surface-1)'} stroke={on ? 'var(--series-1)' : 'var(--axis)'} strokeWidth={1.2} />
                 <text x={10} y={17} fontSize={10} fontFamily="ui-monospace, monospace" fill={on ? '#ffffff' : 'var(--text-secondary)'} opacity={on ? 0.85 : 1}>{n.id}</text>
                 <text x={10} y={33} fontSize={12} fill={on ? '#ffffff' : 'var(--text-primary)'}>{shorten(n.name, 24)}</text>
-                {n.status === 'verified' && <circle cx={NODE_W - 12} cy={12} r={4} fill={on ? '#ffffff' : 'var(--status-good)'}><title>Verified</title></circle>}
+                {state ? <g>
+                  <rect x={7} y={38} width={NODE_W - 14} height={18} rx={5} fill={state.color} />
+                  <text x={14} y={51} fill="white" fontSize={11} fontWeight={600}>{state.text}</text>
+                </g> : <text x={10} y={50} fontSize={10} fill={on ? '#ffffff' : 'var(--text-secondary)'}>{n.status.replace(/_/g, ' ')}</text>}
+                {!state && n.status === 'verified' && <circle cx={NODE_W - 12} cy={12} r={4} fill={on ? '#ffffff' : 'var(--status-good)'}><title>Verified</title></circle>}
               </g>
             )
           })}
@@ -108,7 +128,7 @@ export default function ConceptGraph({ nodes, edges, selected, onSelect }: { nod
         <span>Left to right: learn first → learn later</span>
         <span>Solid arrow: prerequisite link</span>
         <span>Dashed line: other relationship</span>
-        <span>Green dot: verified</span>
+        {!readings && <span>Green dot: verified</span>}
         {outside > 0 && <span>{outside} link{outside === 1 ? '' : 's'} to other chapters or grades (see “Builds on” and “Unlocks”)</span>}
       </p>
     </div>

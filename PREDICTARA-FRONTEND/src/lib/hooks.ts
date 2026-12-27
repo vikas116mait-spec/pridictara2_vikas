@@ -2,17 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError, get } from './api'
 
 /** Fetches a GET endpoint; keeps the previous data while reloading (no layout flash). */
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, clearOnChange = false) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<ApiError | null>(null)
   const [loading, setLoading] = useState(Boolean(path))
   const seq = useRef(0)
+  const [resolved, setResolved] = useState(path)
 
   const load = useCallback(async () => {
     if (!path) {
       // Nothing to show for "no selection": never leave the previous selection's data on screen.
       seq.current++
       setData(null)
+      setResolved(null)
       setError(null)
       setLoading(false)
       return
@@ -28,7 +30,10 @@ export function useApi<T>(path: string | null) {
     } catch (e) {
       if (id === seq.current) setError(e instanceof ApiError ? e : new ApiError(0, String(e)))
     } finally {
-      if (id === seq.current) setLoading(false)
+      if (id === seq.current) {
+        setResolved(path)
+        setLoading(false)
+      }
     }
   }, [path])
 
@@ -36,7 +41,8 @@ export function useApi<T>(path: string | null) {
     load()
   }, [load])
 
-  return { data, error, loading, reload: load, setData }
+  const changed = clearOnChange && path !== resolved
+  return { data: changed ? null : data, error: changed ? null : error, loading: changed ? Boolean(path) : loading, reload: load, setData }
 }
 
 export function useTheme() {

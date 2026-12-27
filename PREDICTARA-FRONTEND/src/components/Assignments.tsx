@@ -12,7 +12,7 @@ import { Alert, Button, Card, CardHeader, Input, Pill } from './ui'
 /** Where "Start" goes: a skill check opens with the chapter (or topic) already picked; a lesson opens that lesson. */
 function assignmentLink(a: MyAssignment) {
   if (a.kind === 'lesson' && a.concept_id) return `/practice?concept=${encodeURIComponent(a.concept_id)}`
-  return `/diagnostic/new${qs({ grade: a.grade_level, chapter: a.chapter_id, concept: a.concept_id })}`
+  return `/diagnostic/new${qs({ grade: a.grade_level, subject: a.subject, chapters: a.chapter_ids?.join(','), chapter: a.chapter_id, concept: a.concept_id })}`
 }
 
 function dueText(a: MyAssignment) {
@@ -38,11 +38,12 @@ export function MyClassWork() {
   const reload = () => { work.reload(); classes.reload() }
 
   if (!inClass) return <JoinClass onJoined={reload} />
+  const teachers = classes.data.classes.map(c => [c.name, c.teacher_name].filter(Boolean).join(' · ')).join(', ')
   if (all.length === 0) {
     return (
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm animate-fade-up">
         <School className="size-5 text-brand-600 dark:text-brand-300" />
-        <span className="flex-1">{t("You're in {classes}. Work your teacher sets will show up here.", { classes: classes.data.classes.map((c) => c.name).join(', ') })}</span>
+        <span className="flex-1">{t("You're in {classes}. Work your teacher sets will show up here.", { classes: teachers })}</span>
         <JoinClass compact onJoined={reload} />
       </Card>
     )
@@ -54,6 +55,7 @@ export function MyClassWork() {
       <CardHeader icon={CalendarClock} title={t('From your teacher')}
         subtitle={todo.length ? t(todo.length === 1 ? '{n} thing to do' : '{n} things to do', { n: todo.length }) : t('All done. Well done!')}
         action={<JoinClass compact onJoined={reload} />} />
+      <p className="px-5 pb-3 text-sm text-muted">{teachers}</p>
       {shown.length === 0 ? (
         <div className="m-5 mt-3 flex items-center gap-3 rounded-xl bg-emerald-50 p-4 text-sm dark:bg-emerald-500/10"><CheckCircle2 className="size-5 text-[var(--status-good)]" /> {t("You've finished everything your teacher set.")} 🎉</div>
       ) : (

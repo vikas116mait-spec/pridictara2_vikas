@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -12,12 +13,22 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.init_db import seed_database
 from app.core.migrate import run_migrations
+from app.services.weekly_summaries import run as weekly_summaries
 
 logging.basicConfig(
     level=settings.LOG_LEVEL.upper(),
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 logger = logging.getLogger("predictara")
+
+
+async def summary_worker():
+    while True:
+        try:
+            await asyncio.to_thread(weekly_summaries)
+        except Exception:
+            logger.exception("Weekly summaries failed. Retrying in one hour.")
+        await asyncio.sleep(3600)
 
 
 @asynccontextmanager
@@ -28,7 +39,13 @@ async def lifespan(app: FastAPI):
         if settings.AUTO_MIGRATE:
             run_migrations()
         seed_database()
-    yield
+    worker = None if settings.SERVERLESS else asyncio.create_task(summary_worker())
+    try:
+        yield
+    finally:
+        if worker:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
 
 
 app = FastAPI(
@@ -94,3 +111,19 @@ def health():
         logger.exception("Health check: database unreachable")
         return JSONResponse(status_code=503, content={"status": "degraded", "database": "unreachable"})
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/health/assessment")
+def assessment_readiness():
+    """Verify that this API can read the assessment schema without retrieving any records."""
+    try:
+        with engine.connect() as conn:
+            for query in ("SELECT teacher_validation FROM diagnostic_reports WHERE 1=0",
+                          "SELECT chapter_ids FROM assessment_attempts WHERE 1=0",
+                          "SELECT chapter_ids, recipient_ids FROM assignments WHERE 1=0",
+                          "SELECT weekly_since FROM classes WHERE 1=0"):
+                conn.execute(text(query))
+    except Exception:
+        logger.exception("Assessment schema check failed")
+        return JSONResponse(status_code=503, content={"assessment": "unavailable"})
+    return {"assessment": "ready"}

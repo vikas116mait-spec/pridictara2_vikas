@@ -128,6 +128,7 @@ class AssessmentAttemptDB(Base):
     session_id = Column(String(36), nullable=True, index=True)
     assessment_id = Column(String(100), default="diag_class6_math_01")
     diagnostic_mode = Column(String(50), default="chapter")
+    chapter_ids = Column(JSON, nullable=True)
     selected_chapter_id = Column(String(100), nullable=True)
     selected_concept_id = Column(String(100), nullable=True)
     learning_difficulty_note = Column(Text, nullable=True)
@@ -188,6 +189,7 @@ class DiagnosticReportDB(Base):
 
     # Moderator workflow (PRD Section 5)
     moderator_status = Column(String(50), default="PENDING_REVIEW")  # 'PENDING_REVIEW' | 'APPROVED' | 'AUTO_DISPATCHED'
+    teacher_validation = Column(JSON(none_as_null=True), nullable=True)
     teacher_remarks = Column(Text, nullable=True)
     dispatched_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow)
@@ -338,6 +340,7 @@ class ClassDB(Base):
     grade_level = Column(Integer, default=6)
     subject = Column(String(100), default="Mathematics")
     teacher_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    weekly_since = Column(DateTime, nullable=True)
     # Students type this to join the class themselves.
     join_code = Column(String(12), unique=True, nullable=False)
     created_at = Column(DateTime, default=utcnow)
@@ -357,6 +360,9 @@ class AssignmentDB(Base):
     """Work a teacher sets for a class: a skill check on a chapter or topic, or a lesson on one topic."""
 
     __tablename__ = "assignments"
+
+    recipient_ids = Column(JSON, nullable=True)  # None means the entire current roster
+    chapter_ids = Column(JSON, nullable=True)
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     class_id = Column(String(36), ForeignKey("classes.id", ondelete="CASCADE"), nullable=False, index=True)

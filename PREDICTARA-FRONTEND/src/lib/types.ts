@@ -74,6 +74,10 @@ export interface Diagnosis {
   answer_changes: number
   error_patterns: string[]
   supporting_question_ids: string[]
+  independent_question_ids?: string[]
+  evidence_count?: number
+  evidence_sessions?: number
+  evidence_level?: string
   downstream_impact: string[]
   prerequisite_gap: boolean
   priority_rank: number
@@ -108,6 +112,7 @@ export interface Impact {
 }
 
 export interface RiskPrediction {
+  needs_recheck?: boolean
   overall_risk_level: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL'
   risk_score: number
   blocked_future_topics: string[]
@@ -115,6 +120,7 @@ export interface RiskPrediction {
 }
 
 export interface GradedItem {
+  validation_issue?: string | null
   question_id: string
   concept_id: string
   selected_option_id: string
@@ -210,7 +216,7 @@ export interface RetakeTarget {
   concept_id: string | null
 }
 
-export interface ClassComparison { peers: number; enough: boolean; average?: number; above_share?: number | null; concepts?: Record<string, number> }
+export interface ClassComparison { scope: 'class' | 'grade'; label: string; peers: number; enough: boolean; average?: number; above_share?: number | null; concepts?: Record<string, number> }
 
 /** Written by Gemini from the report (POST /report/{id}/focus-plan). Parents get only some fields. */
 export interface FocusPlan {
@@ -225,6 +231,7 @@ export interface FocusPlan {
 export interface Report {
   followups?: FollowupBrief[]
   graded_items?: GradedItem[]
+  chapter_results?: { id: string; name: string; number: number; correct: number; total: number; unsure: number }[]
   class_comparison?: ClassComparison | null
   coverage?: Coverage | null
   cognitive_profile?: Partial<CognitiveProfile>
@@ -358,12 +365,16 @@ export interface AdaptiveView {
     min_questions: number
     max_questions: number
     current_level: string
+    level_count?: number
     level_path: string[]
     done: boolean
   }
 }
 
 export interface QueueItem {
+  validation?: { compared: number; matched: number; skipped: number } | null
+  escalated?: boolean
+  can_validate?: boolean
   id: string
   attempt_id: string
   student_id: string | null
@@ -383,6 +394,7 @@ export interface QueueItem {
 // Classes, assignments and parent messages
 // -------------------------------------------------------------
 export interface ClassInfo {
+  weekly_summaries: boolean | null
   id: string
   name: string
   grade_level: number
@@ -413,6 +425,7 @@ export interface Assignment {
 }
 
 export interface ClassAssignment extends Assignment {
+  targeted: boolean
   done: number
   started: number
   students: number
@@ -420,6 +433,8 @@ export interface ClassAssignment extends Assignment {
 }
 
 export interface MyAssignment extends Assignment {
+  subject: string
+  chapter_ids?: string[] | null
   class_name: string
   grade_level: number
   status: AssignmentStatus
@@ -435,6 +450,7 @@ export interface RosterRow {
   last_active: string | null
   skill_checks: number
   weak_topics: number
+  assignments_total: number
   assignments_done: number
 }
 

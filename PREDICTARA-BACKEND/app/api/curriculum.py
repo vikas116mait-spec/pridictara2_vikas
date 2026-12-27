@@ -25,7 +25,7 @@ from app.models.schemas import (
     ResourceCreateRequest,
 )
 from app.services import ai_content
-from app.services.answer_check import equivalent_options_problem
+from app.services.answer_check import validation_issue
 from app.services.gemini_service import gemini_service
 from app.services.graph import (
     CROSS_SUBJECT_PREFIXES,
@@ -519,9 +519,9 @@ def delete_knowledge_graph_record(record_id: str, _: UserDB = Depends(require_st
     return {"message": f"Record {record_id} deleted.", "record_type": record_type, "removed_edges_count": removed_edges}
 
 
-def _refuse_equivalent_options(payload: CustomQuestionCreateRequest) -> None:
+def _validate_question(payload: CustomQuestionCreateRequest) -> None:
     """A question whose options include the same answer twice (1/2 and 3/6) would mark a right answer wrong."""
-    problem = equivalent_options_problem(payload.prompt, [o.text for o in payload.options])
+    problem = validation_issue(payload)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
 
@@ -531,7 +531,7 @@ def create_custom_question(
     payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)
 ):
     """Saves a teacher-authored question to the question bank and logs an assessment spec."""
-    _refuse_equivalent_options(payload)
+    _validate_question(payload)
     if not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")
     concept_rec = db.query(CurriculumRecordDB).filter_by(id=payload.concept_id).first()
@@ -587,13 +587,16 @@ def _delete_concept_questions(db: Session, concept_ids: List[str]) -> int:
 
 def _question_view(dq: QuestionDB, spec: Optional[CurriculumRecordDB]) -> dict:
     status = spec.status if spec else "verified"
+    question = question_from_db(dq)
+    issue = validation_issue(question)
     return {
-        **question_from_db(dq).model_dump(mode="json"),
+        **question.model_dump(mode="json"),
+        "validation_issue": issue,
         "status": status,
         "source": "ai" if dq.id.startswith(("q_ai_", "q_prac_")) else "sample" if dq.id.startswith("q_smp_")
         else "teacher" if dq.id.startswith("q_custom_") else "seed",
         "use": "practice" if dq.category == PRACTICE_CATEGORY else "test",
-        "in_use": usable_status(status),
+        "in_use": not issue and usable_status(status),
         "review_notes": (spec.verification_notes or "") if spec else "",
         "reviewed_by": (spec.verified_by or "") if spec else "",
     }
@@ -642,7 +645,7 @@ def update_question(
     db: Session = Depends(get_db),
 ):
     """Replaces a bank question's content. A teacher saving an edit counts as approving it."""
-    _refuse_equivalent_options(payload)
+    _validate_question(payload)
     dq = _get_question(db, question_id)
     if payload.concept_id != dq.concept_id and not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")
@@ -682,6 +685,8 @@ def set_question_status(
     """Approve a question (verified), or pull it out of tests and practice (needs_revision)."""
     dq = _get_question(db, question_id)
     spec = _spec_for(db, dq, user)
+    if payload.status == "verified":
+        _validate_question(question_from_db(dq))
     spec.status = payload.status
     spec.verified_by = _author(None, user)
     spec.verification_notes = payload.notes or ""
@@ -781,6 +786,9 @@ def chapter_coverage(chapter_id: str, _: UserDB = Depends(require_staff), db: Se
         for dq in db.query(QuestionDB).filter(QuestionDB.concept_id.in_(ids)).all():
             status = specs[dq.id].status if dq.id in specs else "verified"
             row = stats[dq.concept_id]
+            if validation_issue(question_from_db(dq)):
+                row["needs_revision"] += 1
+                continue
             if status in ("draft", "needs_revision"):
                 row[status] += 1
             if usable_status(status):
@@ -805,8 +813,10 @@ def approve_chapter_drafts(chapter_id: str, user: UserDB = Depends(require_staff
     ids = [c.id for c in _chapter_concepts(db, ch)]
     now = utcnow()
     n = 0
-    for spec in (question_specs(db, ids) if ids else {}).values():
-        if spec.status == "draft":
+    specs = question_specs(db, ids) if ids else {}
+    for dq in db.query(QuestionDB).filter(QuestionDB.concept_id.in_(ids)):
+        spec = specs.get(dq.id)
+        if spec and spec.status == "draft" and not validation_issue(question_from_db(dq)):
             spec.status, spec.verified_by = "verified", _author(None, user)
             spec.verification_notes = "Approved by a teacher (whole chapter)."
             spec.verified_at = spec.updated_at = now

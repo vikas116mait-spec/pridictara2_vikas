@@ -10,6 +10,7 @@ from app.core.config import settings
 from app.data.seed_data import LEARNING_MODULES_DB, QUESTIONS_DB, REASSESSMENT_QUESTIONS_DB
 from app.models.db_models import CurriculumRecordDB, QuestionDB
 from app.models.schemas import PublicQuestion, Question, QuestionOption
+from app.services.answer_check import validation_issue
 from app.services.graph import canonical_id, seed_alias_of
 
 DIFFICULTIES = ("easy", "medium", "hard", "advanced")
@@ -127,7 +128,7 @@ def usable_status(status: Optional[str]) -> bool:
     return not (status == "draft" and settings.AI_QUESTIONS_REQUIRE_REVIEW)
 
 
-def bank_questions(db: Session, concept_ids: List[str], practice: bool = False) -> List[Question]:
+def bank_questions(db: Session, concept_ids: List[str], practice: bool = False, *, verified_only: bool = False) -> List[Question]:
     """Usable bank questions for these concepts: test questions by default, practice ones with practice=True."""
     if not concept_ids:
         return []
@@ -138,8 +139,12 @@ def bank_questions(db: Session, concept_ids: List[str], practice: bool = False) 
         if (dq.category == PRACTICE_CATEGORY) != practice:
             continue
         spec = specs.get(dq.id)
+        if verified_only and (spec is None or spec.status != "verified"):
+            continue
         if usable_status(spec.status if spec else None):
-            out.append(question_from_db(dq))
+            q = question_from_db(dq)
+            if not validation_issue(q):
+                out.append(q)
     return out
 
 

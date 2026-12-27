@@ -13,6 +13,8 @@ interface TutorContextInput {
   question_title?: string
   selected_option_id?: string
   report_id?: string
+  class_help?: boolean
+  class_id?: string
   starter?: string
 }
 
@@ -34,7 +36,14 @@ export function useTutor() {
   return ctx
 }
 
-const SUGGESTIONS = ['Explain this simply', 'Give me a hint', 'Why was my answer wrong?', 'Show me a similar example']
+function suggestions(ctx: TutorContextInput, inTest: boolean) {
+  if (ctx.class_id) return ['Which chapters can I teach?', 'Suggest a short activity for the first chapter', 'How do I set work?']
+  if (ctx.class_help) return ['How do I create a class?', 'Which grades and subjects are available?', 'How do I add students?']
+  if (inTest) return ['Give me a hint']
+  if (ctx.report_id) return ['Why was my answer wrong?', 'Show me a similar example']
+  if (ctx.question_id || ctx.concept_id) return ['Explain this simply', 'Give me a hint', 'Show me a similar example']
+  return ['How do I add 1/2 and 1/3?', 'How are area and perimeter different?']
+}
 
 /**
  * The tutor button for the phone and tablet top bar. The floating button is desktop-only: on a phone it sat on top of
@@ -64,23 +73,28 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
   const { pathname } = useLocation()
   const inTest = isQuietPage(pathname)
 
+  const ctxRef = useRef(ctx)
+  // Bumped whenever the topic changes, so a late reply to the old topic is dropped instead of appended.
+  const conversation = useRef(0)
+
   // A new page is a new conversation: never carry one question's context (or chat) over to another.
   useEffect(() => {
     setOpen(false)
     ctxRef.current = {}
     conversation.current++
+    setBusy(false)
     setCtx({})
     setMessages([])
     setInput('')
   }, [pathname])
 
-  const ctxRef = useRef(ctx)
-  // Bumped whenever the topic changes, so a late reply to the old topic is dropped instead of appended.
-  const conversation = useRef(0)
   const open = useCallback((next: TutorContextInput = {}) => {
     const prev = ctxRef.current
-    if (prev.question_id !== next.question_id || prev.concept_id !== next.concept_id) {
+    if (prev.question_id !== next.question_id || prev.concept_id !== next.concept_id ||
+        prev.report_id !== next.report_id || prev.selected_option_id !== next.selected_option_id ||
+        prev.class_id !== next.class_id || prev.class_help !== next.class_help || prev.question_title !== next.question_title) {
       conversation.current++
+      setBusy(false)
       setMessages([])
     }
     ctxRef.current = next
@@ -109,6 +123,7 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
         question_id: ctx.question_id,
         selected_option_id: ctx.selected_option_id,
         report_id: ctx.report_id,
+        class_id: ctx.class_id,
         history,
       })
       if (asked === conversation.current) setMessages((m) => [...m, { role: 'tutor', content: res.reply, source: res.source }])
@@ -116,7 +131,7 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
       const msg = e instanceof ApiError ? e.message : t('Something went wrong.')
       if (asked === conversation.current) setMessages((m) => [...m, { role: 'tutor', content: `⚠️ ${msg}` }])
     } finally {
-      setBusy(false)
+      if (asked === conversation.current) setBusy(false)
     }
   }
 
@@ -159,7 +174,7 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
               <Bot className="size-5" />
             </span>
             <div className="min-w-0">
-              <p className="font-semibold">{t('Predictara Tutor')}</p>
+              <p className="font-semibold">{ctx.class_help ? 'Ask Gemini' : t('Predictara Tutor')}</p>
               <p className="truncate text-xs text-muted">{topic ? t('About: {topic}', { topic }) : t('Ask anything about your topics')}</p>
             </div>
           </div>
@@ -171,12 +186,14 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
         <div className="flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 py-5" aria-live="polite">
           {messages.length === 0 && (
             <div className="rounded-2xl bg-gradient-to-br from-brand-50 to-violet-50 p-4 text-sm ring-1 ring-inset ring-brand-500/10 dark:from-brand-500/15 dark:to-violet-500/10">
-              <p className="font-semibold">{t("Hi! I'm your study buddy. 👋")}</p>
+              <p className="font-semibold">{ctx.class_help ? 'How can I help with your class?' : t("Hi! I'm your study buddy. 👋")}</p>
               <p className="mt-1 leading-relaxed text-muted">
-                {t("I give hints during tests and full explanations once you've answered. Try one of these:")}
+                {ctx.class_help
+                  ? 'Ask about class setup or teaching ideas. I can give advice only. Leave out student names and personal details.'
+                  : t("I give hints during tests and full explanations once you've answered. Try one of these:")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => (
+                {suggestions(ctx, inTest).map((s) => (
                   <button key={s} onClick={() => send(t(s))} className="min-h-9 rounded-full border border-line-strong bg-surface px-3.5 py-1.5 text-xs font-medium transition hover:border-brand-500 hover:text-brand-700 dark:hover:text-brand-200">
                     {t(s)}
                   </button>
@@ -193,7 +210,9 @@ export function TutorProvider({ children, showLauncher = true }: { children: Rea
                 )}
               >
                 {m.role === 'tutor' ? <Markdown>{m.content}</Markdown> : m.content}
-                {m.source === 'fallback' && <p className="mt-1 text-[10px] uppercase tracking-wide text-muted">{t('offline hint mode')}</p>}
+                {m.source && <p className="mt-1 text-[11px] font-medium text-muted">
+                  {m.source === 'gemini' ? 'Gemini' : m.source === 'saved' ? t('Saved solution') : t('Offline help')}
+                </p>}
               </div>
             </div>
           ))}

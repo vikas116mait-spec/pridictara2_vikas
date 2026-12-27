@@ -45,7 +45,7 @@ export default function StudentDashboard() {
     setStarting(true)
     setStartError(null)
     try {
-      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { mode: target.mode, chapter_id: target.chapter_id, concept_id: target.concept_id, reassessment: true })
+      const view = await post<{ session_id: string }>('/diagnostic/adaptive/start', { mode: target.mode, chapter_id: target.chapter_id, concept_id: target.concept_id, reassessment: true, difficulty: 'mixed' })
       navigate(`/test/adaptive/${view.session_id}`)
     } catch (e) {
       setStartError(e instanceof ApiError ? e.message : t('Could not start the retake'))
@@ -85,8 +85,8 @@ export default function StudentDashboard() {
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <StatTile icon={ClipboardList} label={isSelf ? t('Skill checks') : 'Assessments'} value={d.total_assessments} sub={isSelf ? t(d.reassessment_count === 1 ? '{n} retake' : '{n} retakes', { n: d.reassessment_count }) : `${d.reassessment_count} reassessment${d.reassessment_count === 1 ? '' : 's'}`} />
       <StatTile icon={Target} tone="violet" label={isSelf ? t('Latest score') : 'Latest accuracy'} value={pct(p?.summary.latest_accuracy)}
-        sub={p?.summary.accuracy_change != null ? t('{arrow} {n} pts since first', { arrow: p.summary.accuracy_change >= 0 ? '▲' : '▼', n: Math.abs(Math.round(p.summary.accuracy_change * 100)) }) : t('From the latest result')} />
-      <StatTile icon={Award} tone="aqua" label={isSelf ? t('Topics mastered') : 'Concepts mastered'} value={`${p?.summary.mastered_concepts ?? 0}/${p?.summary.concepts_tracked ?? 0}`} sub={t('Mastered in your latest results')} />
+        sub={p?.summary.accuracy_change != null ? t('{arrow} {n} pts since first comparable test', { arrow: p.summary.accuracy_change >= 0 ? '▲' : '▼', n: Math.abs(Math.round(p.summary.accuracy_change * 100)) }) : t('From the latest result')} />
+      <StatTile icon={Award} tone="aqua" label={isSelf ? t('On track this time') : 'Topics on track'} value={`${p?.summary.mastered_concepts ?? 0}/${p?.summary.concepts_tracked ?? 0}`} sub={t('Mastered in your latest results')} />
       <StatTile icon={Flame} tone="orange" label={t('First-try practice')} value={pct(d.practice_stats.first_attempt_accuracy)} sub={t('{n} practice answers', { n: d.practice_stats.total_practice_attempts })} />
     </div>
   )
@@ -252,6 +252,11 @@ export default function StudentDashboard() {
                   <Button size="lg" variant="accent" className="w-full sm:w-auto" icon={TrendingUp} loading={starting} onClick={() => retake(retakeTarget)}>{t('Take the skill check again')}</Button>
                 ) : (
                   <Link to="/diagnostic/new"><Button size="lg" variant="accent" className="w-full sm:w-auto" icon={Brain}>{t('Start a skill check')}</Button></Link>
+                )}
+                {latest?.report_id && (
+                  <Link to={`/report/${latest.report_id}`} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/50 px-4 text-sm font-semibold text-white hover:bg-white/10">
+                    <FileText className="size-4" aria-hidden /> {t('View latest result')}
+                  </Link>
                 )}
                 {(upNext || retakeTarget) && <Link to="/diagnostic/new" className="inline-flex items-center gap-1 self-center text-sm font-semibold text-white/90 underline-offset-4 hover:underline sm:self-auto">{t('or start a new skill check')} <ArrowRight className="size-4" /></Link>}
               </div>

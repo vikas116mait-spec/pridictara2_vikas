@@ -349,7 +349,7 @@ export function TopicCompare({ items }: { items: { name: string; score: number; 
       {withClass && (
         <div className="mb-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-hidden>
           <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-1)]" /> {t('This student')}</span>
-          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-2)]" /> {t('Class average')}</span>
+          <span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-[var(--series-2)]" /> {t('Peer average')}</span>
           <span className="flex items-center gap-1.5"><span className="h-3 border-l border-dashed border-[var(--axis)]" /> {t('Mastery line')}</span>
         </div>
       )}
@@ -364,11 +364,11 @@ export function TopicCompare({ items }: { items: { name: string; score: number; 
               <ReferenceLine x={0.75} stroke="var(--axis)" strokeDasharray="4 4" />
               <Tooltip cursor={{ fill: 'var(--grid)', opacity: 0.4 }} content={(p) => <ChartTooltip {...p} valueFormatter={(v) => pct(v)} labelFormatter={(l, row) => (row as { full?: string } | undefined)?.full ?? String(l)} />} />
               <Bar animationDuration={600} dataKey="Score" name={t('This student')} fill="var(--series-1)" radius={[0, 4, 4, 0]} maxBarSize={withClass ? 14 : 20} />
-              {withClass && <Bar animationDuration={600} dataKey="Class" name={t('Class average')} fill="var(--series-2)" radius={[0, 4, 4, 0]} maxBarSize={14} />}
+              {withClass && <Bar animationDuration={600} dataKey="Class" name={t('Peer average')} fill="var(--series-2)" radius={[0, 4, 4, 0]} maxBarSize={14} />}
             </BarChart>
           </ResponsiveContainer>
         }
-        table={<SimpleTable head={withClass ? [t('Topic'), t('This student'), t('Class average')] : [t('Topic'), t('Score')]}
+        table={<SimpleTable head={withClass ? [t('Topic'), t('This student'), t('Peer average')] : [t('Topic'), t('Score')]}
           rows={data.map((d) => withClass ? [d.full, pct(d.Score), d.Class == null ? '—' : pct(d.Class)] : [d.full, pct(d.Score)])} />}
       />
     </div>

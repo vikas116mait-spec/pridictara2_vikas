@@ -1,17 +1,20 @@
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye, Hourglass } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Avatar, Button, Card, EmptyState, ErrorState, Modal, ModalActions, PageHeader, Pill, Segmented, Spinner, StatTile, Textarea } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
 import { ClassPicker } from '../../components/ClassPicker'
+import { DiagnosisCheck } from './DiagnosisCheck'
 import type { QueueItem } from '../../lib/types'
 
 export default function ReviewQueue() {
-  const [classId, setClassId] = useState('')
-  const { data, error, loading, reload } = useApi<QueueItem[]>(`/moderator/queue${qs({ class_id: classId || undefined })}`)
+  const [params] = useSearchParams()
+  const [classId, setClassId] = useState(params.get('class_id') ?? '')
+  const { data, error, loading, reload } = useApi<QueueItem[]>(`/moderator/queue${qs({ class_id: classId || undefined })}`, true)
   const [filter, setFilter] = useState<'PENDING' | 'APPROVED'>('PENDING')
+  const [checking, setChecking] = useState<QueueItem | null>(null)
   const [target, setTarget] = useState<QueueItem | null>(null)
   const [remarks, setRemarks] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,6 +25,11 @@ export default function ReviewQueue() {
   const items = data ?? []
   const pending = items.filter((i) => i.status === 'PENDING')
   const overdue = pending.filter((i) => i.sla_remaining.startsWith('Overdue'))
+  const checked = items.filter(i => i.validation)
+  const compared = checked.reduce((n,i) => n + i.validation!.compared, 0)
+  const matched = checked.reduce((n,i) => n + i.validation!.matched, 0)
+  const skipped = checked.reduce((n,i) => n + i.validation!.skipped, 0)
+  const escalated = pending.filter(i => i.escalated).length
   const shown = items.filter((i) => i.status === filter)
 
   async function approve() {
@@ -57,6 +65,14 @@ export default function ReviewQueue() {
         <ClassPicker value={classId} onChange={setClassId} className="w-full sm:w-48" />
       </div>
 
+      <div className="mb-4 space-y-3">
+        {escalated > 0 && filter === 'PENDING' && <Alert tone="warning">{escalated} reports are at least a day past the review deadline. Review the oldest first or ask the school administrator to help.</Alert>}
+        <Card className="p-4 text-sm">
+          <p className="font-semibold">Teacher agreement · {compared ? matched + '/' + compared + ' topic decisions (' + Math.round(100 * matched / compared) + '%)' : 'No comparable decisions yet'}</p>
+          <p className="mt-1 text-muted">{checked.length} reports checked · {skipped} inconclusive topics excluded. Check answers before opening the diagnosis. Agreement measures how often both identified the same gap status.</p>
+        </Card>
+      </div>
+      {checking && <DiagnosisCheck key={checking.id} item={checking} close={() => setChecking(null)} refresh={reload} />}
       {shown.length === 0 ? (
         <Card><EmptyState icon={ClipboardCheck} title={filter === 'PENDING' ? 'All caught up!' : 'Nothing released yet'}>{filter === 'PENDING' ? 'New diagnostics will show up here as students finish them.' : undefined}</EmptyState></Card>
       ) : (
@@ -71,7 +87,10 @@ export default function ReviewQueue() {
                   <Pill>{item.grade} · {item.subject}</Pill>
                   <Pill tone={item.status !== 'PENDING' ? 'success' : item.sla_remaining.startsWith('Overdue') ? 'danger' : 'warning'}>{item.status === 'PENDING' ? item.sla_remaining : `Released ${timeAgo(item.dispatched_at)}`}</Pill>
                 </div>
-                <p className="mt-1 text-sm"><span className="text-muted">Main gap:</span> {item.detected_gap}</p>
+                {item.escalated && <Pill tone="danger">Priority review</Pill>}
+                {item.can_validate ? <Button className="mt-2" variant="soft" size="sm" onClick={() => setChecking(item)}>Check answers first</Button>
+                  : <p className="mt-1 text-sm"><span className="text-muted">Main gap · </span>{item.detected_gap}</p>}
+                {item.validation && <p className="text-sm text-muted">{item.validation.matched}/{item.validation.compared} agreements · {item.validation.skipped} inconclusive</p>}
                 <p className="mt-1 line-clamp-2 text-sm text-muted">{item.ai_summary}</p>
                 {item.teacher_remarks && <p className="mt-1 text-sm italic">“{item.teacher_remarks}”</p>}
               </div>
