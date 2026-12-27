@@ -1,4 +1,7 @@
 export default {
+  'Needs a fresh unaided answer': 'बिना मदद के एक नया उत्तर चाहिए',
+  'Distinct unaided questions this time · {n}': 'इस बार बिना मदद के अलग प्रश्न · {n}',
+  'Correct responses among timed answers at or above the quarter-time threshold. At least three are needed.': 'कम से कम एक चौथाई समय लेने वाले उत्तरों में सही जवाब। ऐसे कम से कम तीन उत्तर चाहिए।',
   '{arrow} {n} pts since first comparable test': 'पहले समान टेस्ट से {arrow} {n} अंक',
   'A question needs teacher review. The original score is unchanged.': 'एक प्रश्न की शिक्षक से जाँच कराएँ। मूल स्कोर नहीं बदला है।',
   'A recheck is needed. Keep this score as a snapshot and try the topics again without hints before drawing conclusions.': 'दोबारा जाँच ज़रूरी है। यह इस टेस्ट का स्कोर है। निष्कर्ष निकालने से पहले बिना संकेत के फिर कोशिश करें।',

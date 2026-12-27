@@ -17,7 +17,7 @@ from app.models.db_models import (
     UserDB,
 )
 from app.services.answer_check import question_problem
-from app.services.cognitive import DEFAULT_SECONDS, cognitive_profile, is_rushed
+from app.services.cognitive import DEFAULT_SECONDS, cognitive_profile, is_rushed, rushed
 from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id, chapter_concepts
 from app.services.measurement import comparison_key
@@ -155,7 +155,9 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
 def _annotate_evidence(db, report, data):
     """Count distinct, unassisted items across recent attempts. Never mutate a stored report."""
     doubtful = data["cognitive_profile"].get("session_quality", {}).get("doubtful", False)
-    if doubtful or any(item.get("validation_issue") for item in data["graded_items"]):
+    graded = {item["question_id"]: item for item in data["graded_items"]}
+    flagged = {qid for qid, item in graded.items() if item.get("validation_issue")}
+    if doubtful or flagged:
         data["risk_prediction"] = {**data["risk_prediction"], "needs_recheck": True,
                                    "longitudinal_trajectory_note": "Check these topics again before interpreting risk."}
     prior = (db.query(DiagnosticReportDB.diagnoses_matrix, DiagnosticReportDB.evidence_summary)
@@ -175,18 +177,32 @@ def _annotate_evidence(db, report, data):
     out = []
     for d in data["diagnoses_matrix"]:
         cid = canonical_id(d["concept_id"])
-        current = set(d.get("independent_question_ids") or [])
+        refs = set(d.get("supporting_question_ids") or [])
+        if "independent_question_ids" in d:
+            current = set(d["independent_question_ids"] or [])
+        else:
+            # Before score v2, the session snapshot is the only record of benchmark, hints and time.
+            current = {qid for qid in refs if (item := graded.get(qid))
+                       and (item.get("benchmark_seconds") or item.get("difficulty") in DEFAULT_SECONDS)
+                       and (item.get("time_spent_seconds") or 0) > 0
+                       and not (item.get("unsure") or item.get("hint_used") or rushed(item))}
+        current -= flagged
         distinct = len(seen.get(cid, set()) | current)
         attempts = sessions.get(cid, 0) + int(bool(current))
         level = "limited"
-        if not doubtful and len(current) >= 2 and d.get("status") != "insufficient_evidence":
+        if not (doubtful or refs & flagged) and len(current) >= 2 and d.get("status") != "insufficient_evidence":
             if distinct >= 8 and attempts >= 2:
                 level = "higher"
             elif distinct >= 5:
                 level = "moderate"
             elif distinct >= 3:
                 level = "preliminary"
-        out.append({**d, "evidence_count": distinct, "evidence_sessions": attempts, "evidence_level": level})
+        view = {**d, "evidence_count": distinct, "evidence_sessions": attempts, "evidence_level": level}
+        if refs & flagged:
+            view["reason"] = "Ask a teacher to check the question before interpreting this topic score."
+        elif "independent_question_ids" not in d and level == "limited":
+            view["reason"] = "This earlier result has limited evidence. Try a fresh question without hints."
+        out.append(view)
     data["diagnoses_matrix"] = out
 
 
@@ -341,7 +357,7 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
     for _, matrix in latest.values():
         for d in matrix:
             if isinstance(d, dict) and d.get("concept_id") and d.get("score") is not None:
-                by_concept.setdefault(canonical_id(d["concept_id"]), []).append(float(d["score"]))
+                by_concept.setdefault(canonical_id(d["concept_id"]), []).append(float(d.get("accuracy", d["score"])))
     return {
         **context, "peers": len(scores),
         "enough": True,

@@ -27,7 +27,7 @@ const MISTAKES: Record<string, { label: string; hint: string }> = {
 /** What each measure means, and what its counts are: "{part} of {whole} ...". */
 const MEASURES: Record<Measure['key'], { label: string; hint: string; counts: string }> = {
   effort: { label: 'Took time to read', hint: 'Answers given with enough time to read the question (a quarter of the expected time or more).', counts: '{part} of {whole} answers' },
-  trying: { label: 'Right when taking time', hint: 'Right answers among the ones given with time to read: closer to what is really known.', counts: '{part} of {whole} right' },
+  trying: { label: 'Right when taking time', hint: 'Correct responses among timed answers at or above the quarter-time threshold. At least three are needed.', counts: '{part} of {whole} right' },
   basics: { label: 'Basics', hint: 'Facts, words, rules and skills from earlier classes.', counts: '{part} of {whole} right' },
   reasoning: { label: 'Using and reasoning', hint: 'Applying a rule, choosing the right reason, many-step problems.', counts: '{part} of {whole} right' },
   harder: { label: 'Harder questions', hint: 'Hard and advanced questions.', counts: '{part} of {whole} right' },

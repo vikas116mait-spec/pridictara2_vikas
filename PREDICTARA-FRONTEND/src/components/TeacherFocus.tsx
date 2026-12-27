@@ -15,7 +15,11 @@ export function EvidenceStrength({ diagnosis: d }: { diagnosis: Diagnosis }) {
   const level = d.evidence_level === 'higher' ? t('Higher confidence') : d.evidence_level === 'moderate'
     ? t('Moderate confidence') : d.evidence_level === 'preliminary' ? t('Preliminary evidence') : t('Limited confidence')
   return <span className="block text-xs font-medium text-muted">{level}
-    {d.evidence_count != null && <span className="block">{t('{n} distinct unaided questions in {s} tests', { n: d.evidence_count, s: d.evidence_sessions ?? 0 })}</span>}
+    {d.evidence_count != null && <span className="block">
+      {d.evidence_count === 0 ? t('Needs a fresh unaided answer') : d.evidence_sessions === 1
+        ? t('Distinct unaided questions this time · {n}', { n: d.evidence_count })
+        : t('{n} distinct unaided questions in {s} tests', { n: d.evidence_count, s: d.evidence_sessions ?? 0 })}
+    </span>}
   </span>
 }
 
@@ -177,7 +181,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
                               </li>
                             ))}
                           </ul>
-                        ) : <p className="mt-1">{d.reason}</p>}
+                        ) : null}
                         <p className="mt-1 text-xs text-muted">{d.reason}</p>
                       </div>
                       <div>
@@ -243,7 +247,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="avoid-break">
           <CardHeader icon={ListOrdered} title={t('Topic scores')} subtitle={cmp ? t('Student and peer averages by topic') : t('Dashed line: mastery')} />
-          <div className="p-5 pt-3"><TopicCompare items={r.diagnoses_matrix.map((d) => ({ name: d.concept_name, score: d.score, classAverage: cmp?.concepts?.[d.concept_id] ?? null }))} /></div>
+          <div className="p-5 pt-3"><TopicCompare items={r.diagnoses_matrix.map((d) => ({ name: d.concept_name, score: d.accuracy, classAverage: cmp?.concepts?.[d.concept_id] ?? null }))} /></div>
         </Card>
         {timeline.length > 0 && (
           <Card className="avoid-break">
