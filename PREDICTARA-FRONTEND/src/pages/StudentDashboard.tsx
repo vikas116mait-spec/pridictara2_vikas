@@ -85,8 +85,8 @@ export default function StudentDashboard() {
     <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <StatTile icon={ClipboardList} label={isSelf ? t('Skill checks') : 'Assessments'} value={d.total_assessments} sub={isSelf ? t(d.reassessment_count === 1 ? '{n} retake' : '{n} retakes', { n: d.reassessment_count }) : `${d.reassessment_count} reassessment${d.reassessment_count === 1 ? '' : 's'}`} />
       <StatTile icon={Target} tone="violet" label={isSelf ? t('Latest score') : 'Latest accuracy'} value={pct(p?.summary.latest_accuracy)}
-        sub={p?.summary.accuracy_change != null ? t('{arrow} {n} pts since first', { arrow: p.summary.accuracy_change >= 0 ? '▲' : '▼', n: Math.abs(Math.round(p.summary.accuracy_change * 100)) }) : t('From the latest result')} />
-      <StatTile icon={Award} tone="aqua" label={isSelf ? t('Topics mastered') : 'Concepts mastered'} value={`${p?.summary.mastered_concepts ?? 0}/${p?.summary.concepts_tracked ?? 0}`} sub={t('Mastered in your latest results')} />
+        sub={p?.summary.accuracy_change != null ? t('{arrow} {n} pts since first comparable test', { arrow: p.summary.accuracy_change >= 0 ? '▲' : '▼', n: Math.abs(Math.round(p.summary.accuracy_change * 100)) }) : t('From the latest result')} />
+      <StatTile icon={Award} tone="aqua" label={isSelf ? t('On track this time') : 'Topics on track'} value={`${p?.summary.mastered_concepts ?? 0}/${p?.summary.concepts_tracked ?? 0}`} sub={t('Mastered in your latest results')} />
       <StatTile icon={Flame} tone="orange" label={t('First-try practice')} value={pct(d.practice_stats.first_attempt_accuracy)} sub={t('{n} practice answers', { n: d.practice_stats.total_practice_attempts })} />
     </div>
   )

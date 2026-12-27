@@ -19,7 +19,7 @@ export default function Today() {
         <option value="">All school students</option>
         {list.map(c => <option key={c.id} value={c.id}>{c.name} · {c.subject}{c.mine && ' (yours)'}</option>)}
       </Select>} />
-    {!list.some(c => c.mine) && <Card className="mb-5 p-4 text-sm">You have no class assigned. These counts cover the school. <Link className="font-semibold underline" to="/teacher/classes">Set up a class or check the directory</Link></Card>}
+    {!selected && !list.some(c => c.mine) && <Card className="mb-5 p-4 text-sm">You have no class assigned. These counts cover the school. <Link className="font-semibold underline" to="/teacher/classes">Set up a class or check the directory</Link></Card>}
     <Priorities key={selected} classId={selected} />
   </>
 }
@@ -55,9 +55,9 @@ function Priorities({ classId }: { classId: string }) {
       <CardHeader title="Review next" subtitle="Overdue reports first, then the oldest waiting reports." />
       {!pending.length && <p className="p-5 text-sm text-muted">No reports awaiting review.</p>}
       <div className="divide-y divide-line px-5">{pending.sort((a, b) => Number(late(b)) - Number(late(a)) || a.submitted_at.localeCompare(b.submitted_at)).slice(0, 5).map(r =>
-        <Link key={r.id} to={'/report/' + r.id} className="flex flex-wrap items-center gap-3 py-4 text-sm hover:underline">
+        <Link key={r.id} to={r.can_validate ? '/teacher' + filter : '/report/' + r.id} className="flex flex-wrap items-center gap-3 py-4 text-sm hover:underline">
           <span className="min-w-40 flex-1"><strong>{r.student_name}</strong><span className="block text-muted">{r.grade} · {r.subject}</span></span>
-          <span className={late(r) ? 'text-amber-700 dark:text-amber-300' : 'text-muted'}>{r.sla_remaining}</span><ArrowRight className="size-4" />
+          <span className={late(r) ? 'text-amber-700 dark:text-amber-300' : 'text-muted'}>{r.escalated && 'Priority · '}{r.sla_remaining}</span><ArrowRight className="size-4" />
         </Link>)}</div>
     </Card>
     <div className="flex flex-wrap gap-5 text-sm font-semibold">

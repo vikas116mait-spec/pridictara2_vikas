@@ -159,7 +159,7 @@ def make_bank_test(db: Session, target: dict, user_id: str, difficulty: Difficul
         def rank(q: Question) -> tuple:
             count = taken[q.concept_id]
             return (bool(preferred) and q.concept_id not in preferred,
-                    0 if count == 1 else 1 if not count else 2, count, q.id in used)
+                    0 if count == 1 or (preferred and count == 2) else 1 if not count else 2, count, q.id in used)
         for _ in range(sum(remaining.values())):
             chosen = min((q for q in candidates if remaining[q.difficulty]), key=rank)
             candidates.remove(chosen)

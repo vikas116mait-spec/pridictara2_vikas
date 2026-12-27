@@ -111,3 +111,19 @@ def health():
         logger.exception("Health check: database unreachable")
         return JSONResponse(status_code=503, content={"status": "degraded", "database": "unreachable"})
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/health/assessment")
+def assessment_readiness():
+    """Verify that this API can read the assessment schema without retrieving any records."""
+    try:
+        with engine.connect() as conn:
+            for query in ("SELECT teacher_validation FROM diagnostic_reports WHERE 1=0",
+                          "SELECT chapter_ids FROM assessment_attempts WHERE 1=0",
+                          "SELECT chapter_ids, recipient_ids FROM assignments WHERE 1=0",
+                          "SELECT weekly_since FROM classes WHERE 1=0"):
+                conn.execute(text(query))
+    except Exception:
+        logger.exception("Assessment schema check failed")
+        return JSONResponse(status_code=503, content={"assessment": "unavailable"})
+    return {"assessment": "ready"}

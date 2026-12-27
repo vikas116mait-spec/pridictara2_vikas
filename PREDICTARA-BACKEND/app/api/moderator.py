@@ -1,7 +1,8 @@
 from datetime import timedelta
-from typing import List, Optional
+from typing import Dict, List, Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import class_reports, in_scope, require_admin, require_staff
@@ -81,6 +82,9 @@ def get_moderator_queue(
             (d["reason"] for d in diagnoses if isinstance(d, dict) and d.get("reason")),
             "Diagnostic evaluation complete.",
         )
+        checked = rep.teacher_validation
+        sample = {key: checked[key] for key in ("matched", "compared", "skipped")} if checked else None
+        eligible = pending and not checked and bool(gap_names)
         queue.append(
             ModeratorQueueItem(
                 id=rep.id,
@@ -92,13 +96,78 @@ def get_moderator_queue(
                 submitted_at=iso(rep.created_at) or "",
                 sla_remaining=_sla_text(rep.created_at, sla_days, pending),
                 status="PENDING" if pending else "APPROVED",
-                ai_summary=ai_summary,
-                detected_gap=detected_gap,
+                validation=sample,
+                can_validate=eligible,
+                escalated=bool(pending and rep.created_at and utcnow() >= rep.created_at + timedelta(days=sla_days + 1)),
+                ai_summary="" if eligible else ai_summary,
+                detected_gap="" if eligible else detected_gap,
                 teacher_remarks=rep.teacher_remarks or "",
                 dispatched_at=iso(rep.dispatched_at),
             )
         )
-    return queue
+    # Surface old pending work first. Released items retain their newest-first order.
+    return sorted(queue, key=lambda item: (0, item.submitted_at) if item.status == "PENDING" else (1, ""))
+
+
+class Judgements(BaseModel):
+    topics: Dict[str, Literal["gap", "ok", "unsure"]] = Field(min_length=1, max_length=100)
+
+
+def _pending(db, user, report_id):
+    rep = class_reports(db, user, None).filter(DiagnosticReportDB.id == report_id).first()
+    if not rep:
+        raise HTTPException(404, "Report not found")
+    if rep.teacher_validation or rep.moderator_status != "PENDING_REVIEW":
+        raise HTTPException(409, "This report was already checked or released. Refresh the queue.")
+    return rep
+
+
+def _review_topics(rep):
+    return {d["concept_id"]: d for d in rep.diagnoses_matrix or [] if isinstance(d, dict) and d.get("concept_id")}
+
+
+@router.get("/moderator/validation/{report_id}")
+def review_evidence(report_id: str, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+    """Show answer evidence without predictions, model ranking, rationales or student photos."""
+    from app.api.reports import _graded_items
+    rep = _pending(db, user, report_id)
+    topics = _review_topics(rep)
+    items = _graded_items(db, rep.attempt)
+    return {"topics": [
+        {"id": cid, "name": d.get("concept_name") or cid,
+         "answers": [{k: a.get(k) for k in ("prompt", "selected_text", "correct_text", "is_correct",
+                                              "unsure", "hint_used", "time_spent_seconds", "validation_issue")}
+                     for a in items if a["question_id"] in (d.get("supporting_question_ids") or [])]}
+        for cid, d in sorted(topics.items())]}
+
+
+@router.post("/moderator/validation/{report_id}")
+def validate_report(report_id: str, payload: Judgements, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+    """One teacher comparison per report, separate from release. Never treat abstention as agreement."""
+    rep = _pending(db, user, report_id)
+    topics = _review_topics(rep)
+    if topics.keys() != payload.topics.keys():
+        raise HTTPException(422, "Judge each topic in this test once.")
+    results = []
+    for cid, d in sorted(topics.items()):
+        status = d.get("status")
+        model = {"weak": "gap", "developing": "ok", "mastered": "ok"}.get(status, "unsure")
+        teacher = payload.topics[cid]
+        agree = None if "unsure" in (model, teacher) else model == teacher
+        results.append({"id": cid, "name": d.get("concept_name") or cid, "teacher": teacher, "model": model, "agree": agree})
+    compared = sum(r["agree"] is not None for r in results)
+    result = {"matched": sum(r["agree"] is True for r in results), "compared": compared,
+              "skipped": len(results) - compared, "results": results}
+    updated = db.query(DiagnosticReportDB).filter(
+        DiagnosticReportDB.id == report_id, DiagnosticReportDB.teacher_validation.is_(None),
+        DiagnosticReportDB.moderator_status == "PENDING_REVIEW").update(
+            {"teacher_validation": {**result, "reviewer_id": user.id, "checked_at": iso(utcnow())}},
+            synchronize_session=False)
+    if not updated:
+        db.rollback()
+        raise HTTPException(409, "Another reviewer has checked or released this report.")
+    db.commit()
+    return result
 
 
 @router.post("/moderator/approve/{report_id}")

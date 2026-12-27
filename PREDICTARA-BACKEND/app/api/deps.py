@@ -118,6 +118,20 @@ def class_topics(db: Session, user: UserDB, class_id: str):
     return db.query(CurriculumRecordDB.id).filter_by(record_type="concept", class_level=k.grade_level, subject=k.subject)
 
 
+def activity_topics(db, staff, class_id, grade, subject, only):
+    """Match the report filters when counting practice, interventions and completions."""
+    if not class_id and grade is None and (not subject or subject.lower() == "all"):
+        return only
+    query = (class_topics(db, staff, class_id) if class_id
+             else db.query(CurriculumRecordDB.id).filter_by(record_type="concept"))
+    if grade is not None:
+        query = query.filter(CurriculumRecordDB.class_level == grade)
+    if subject and subject.lower() != "all":
+        query = query.filter(CurriculumRecordDB.subject.ilike(f"%{subject}%"))
+    ids = {cid for (cid,) in query}
+    return ids if only is None else only & ids
+
+
 def can_manage_class(user: UserDB, klass: ClassDB) -> bool:
     """Admins manage every class in their school; a teacher manages the classes they teach."""
     return user.role == "ADMIN" or klass.teacher_id == user.id

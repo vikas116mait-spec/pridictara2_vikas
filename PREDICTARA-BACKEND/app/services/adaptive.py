@@ -44,6 +44,9 @@ def pick_next(pool: List[dict], state: Dict[str, Any]) -> Optional[dict]:
         return None
     def coverage_rank(concept_id: str) -> int:
         n = per_concept.get(concept_id, 0)
+        if state.get("reassessment"):
+            # On a recheck prefer completing a three-question sample before changing topic.
+            return 0 if 0 < n < 3 else (1 if n == 0 else 2)
         return 0 if n == 1 else (1 if n == 0 else 2)
 
     _, best = min(

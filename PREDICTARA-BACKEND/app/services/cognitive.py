@@ -13,8 +13,6 @@ THINKING_LEVELS = ("prerequisite_understanding", "basic_understanding", "concept
                    "conceptual_reasoning", "higher_order_thinking")
 DIFFICULTIES = ("easy", "medium", "hard", "advanced")
 DEFAULT_SECONDS = {"easy": 75, "medium": 110, "hard": 140, "advanced": 170}
-# A wrong answer given in under this share of the expected time is probably a guess or a rushed read.
-HASTY_SHARE = 0.35
 MIN_FOR_FOCUS = 8
 # An answer in under this share of the expected time leaves little time to read the question at all.
 VERY_FAST_SHARE = 0.25
@@ -43,7 +41,7 @@ def speed_of(item: Dict[str, Any]) -> Optional[str]:
     limit = expected_seconds(item)
     if item.get("is_correct"):
         return "fluent" if spent <= limit else "careful"
-    return "hasty" if spent < limit * HASTY_SHARE else "stuck"
+    return "hasty" if is_rushed(spent, limit) else "stuck"
 
 
 def _tally(items: List[Dict[str, Any]], key: str, order) -> List[Dict[str, Any]]:
@@ -60,7 +58,7 @@ def _accuracy(items: List[Dict[str, Any]]) -> Optional[float]:
 
 
 def _avg_seconds(items: List[Dict[str, Any]]) -> Optional[int]:
-    times = [i["time_spent_seconds"] for i in items if (i.get("time_spent_seconds") or 0) > 0]
+    times = [i["time_spent_seconds"] for i in items if not i.get("unsure") and (i.get("time_spent_seconds") or 0) > 0]
     return round(sum(times) / len(times)) if times else None
 
 
@@ -76,7 +74,7 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         s = speed_of(i)
         if s:
             speed[s] += 1
-    timed = [i for i in items if (i.get("time_spent_seconds") or 0) > 0]
+    timed = [i for i in items if not i.get("unsure") and (i.get("time_spent_seconds") or 0) > 0]
 
     changed = [i for i in items if (i.get("answer_changes") or 0) > 0 or i.get("first_selected_option_id")]
     self_check = {
@@ -112,13 +110,13 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "thinking": _tally(items, "category", THINKING_LEVELS),
         "difficulty": _tally(items, "difficulty", DIFFICULTIES),
         "speed": speed,
-        "pace": {"avg_seconds": _avg_seconds(items),
+        "pace": {"avg_seconds": _avg_seconds(timed),
                  "expected_seconds": round(sum(expected_seconds(i) for i in timed) / len(timed)) if timed else None},
         "self_check": self_check,
         "focus": focus,
         "mistakes": dict(sorted(mistakes.items(), key=lambda kv: -kv[1])),
         "help": help_used,
-        "session_quality": _session_quality(items),
+        "session_quality": session_quality(items),
         "measures": measures(items),
         "foundations": {"right": sum(1 for i in foundations if i.get("is_correct")), "total": len(foundations)}
         if foundations else None,
@@ -128,13 +126,13 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
     }
 
 
-def _session_quality(items: List[Dict[str, Any]]) -> Dict[str, Any]:
+def session_quality(items: List[Dict[str, Any]]) -> Dict[str, Any]:
     """
     Whether the timing suggests the test was really attempted. Only what was measured: how many answers came in
     under a quarter of the expected time. It says nothing about intent; the teacher decides with a short recheck.
     """
-    timed = [i for i in items if (i.get("time_spent_seconds") or 0) > 0]
-    fast = [i for i in timed if i["time_spent_seconds"] < expected_seconds(i) * VERY_FAST_SHARE]
+    timed = [i for i in items if not i.get("unsure") and (i.get("time_spent_seconds") or 0) > 0]
+    fast = [i for i in timed if rushed(i)]
     return {
         "very_fast": len(fast),
         "timed": len(timed),
@@ -189,7 +187,7 @@ def measures(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     pattern. self_correction: changed answers that ended right. honesty: of the answers that were not right, how many
     the student marked "I'm not sure" instead of a confident wrong answer.
     """
-    timed = [i for i in items if (i.get("time_spent_seconds") or 0) > 0]
+    timed = [i for i in items if not i.get("unsure") and (i.get("time_spent_seconds") or 0) > 0]
     read = [i for i in timed if not rushed(i)]
     basics = [i for i in items if i.get("category") in BASIC_LEVELS]
     reasoning = [i for i in items if i.get("category") in REASONING_LEVELS]

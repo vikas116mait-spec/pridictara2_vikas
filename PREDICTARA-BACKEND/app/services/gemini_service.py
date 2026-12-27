@@ -116,10 +116,13 @@ def _clean_findings(raw: Any, wrong_numbers: set, quick_numbers: frozenset = fro
         if not isinstance(f, dict) or f.get("kind") not in ("misconception", "habit", "strength"):
             continue
         text = " ".join(str(f.get("finding") or "").split())[:300]
-        qs = sorted({q for q in f.get("questions") or [] if isinstance(q, int)})
+        refs = f.get("questions")
+        qs = sorted({q for q in refs if type(q) is int}) if isinstance(refs, list) else []
         if f["kind"] != "strength":
             qs = [q for q in qs if q in wrong_numbers]
-            if not qs or (f["kind"] == "misconception" and all(q in quick_numbers for q in qs)):
+            if f["kind"] == "misconception":
+                qs = [q for q in qs if q not in quick_numbers]
+            if len(qs) < 2:
                 continue
         if text:
             out.append({"finding": _no_latex(text), "kind": f["kind"], "questions": qs})
@@ -449,6 +452,17 @@ class GeminiFlashService:
             self._stats["fallbacks_served"] += 1
         weak = ", ".join(weak_concepts)
         gaps = ", ".join(prerequisite_gaps)
+        if risk_level == "RECHECK":
+            focus = gaps or weak or "the topics on this test"
+            return ThreeTierReports(
+                student_report=f"{student_name}, try **{focus}** again without hints. Take time to explain each step.",
+                parent_report=f"{student_name} completed the Grade {grade} {subject} check. A short recheck of "
+                              f"**{focus}** will help the teacher decide what support is useful.",
+                teacher_report=f"Recheck **{focus}** with fresh questions and ask for the working. The current "
+                               "evidence is too limited for a firm conclusion about mastery or risk.",
+                admin_summary=f"Grade {grade} {subject} assessment needs a recheck.",
+                source="fallback",
+            )
         if weak or gaps:
             focus = gaps or weak
             student = (
@@ -515,7 +529,13 @@ class GeminiFlashService:
         prerequisite_gaps = [_prompt_safe(c) for c in prerequisite_gaps][:12]
 
         accuracy = evidence_summary.get("accuracy", 0) or 0
-        avg_seconds = evidence_summary.get("avg_time_per_question", 0) or 0
+        timing = evidence_summary.get("session_quality") or {}
+        # Legacy reports have only an average. Prefer benchmark-relative counts whenever available.
+        avg_seconds = evidence_summary.get("avg_time_per_question") or 0
+        if timing:
+            pace = "recheck" if timing.get("doubtful") else "measured" if timing.get("timed") else "unknown"
+        else:
+            pace = "unknown" if not avg_seconds else "fast" if avg_seconds < 30 else "slow" if avg_seconds > 100 else "typical"
         revisions = evidence_summary.get("total_answer_revisions", 0) or 0
         total_items = evidence_summary.get("total_questions", 0) or 0
         # Everything the model is told about this student. The cache key is built from exactly this, so a
@@ -524,7 +544,10 @@ class GeminiFlashService:
             "total_items": total_items,
             "correct": evidence_summary.get("correct_answers", 0),
             "accuracy": accuracy,
-            "pace": "fast" if avg_seconds < 30 else ("slow" if avg_seconds > 100 else "typical"),
+            "pace": pace,
+            "timed_answers": timing.get("timed", 0),
+            "under_quarter_time": timing.get("very_fast", 0),
+            "needs_recheck": bool(timing.get("doubtful")),
             "answer_revisions": "none" if not revisions else ("few" if revisions <= max(2, total_items // 4) else "many"),
             "error_distribution": evidence_summary.get("error_distribution", {}),
             "not_sure_answers": evidence_summary.get("unsure_count", 0),
@@ -540,12 +563,13 @@ class GeminiFlashService:
                     "what_it_suggests": _prompt_safe(w.get("what_it_suggests"), 140) or None,
                     "seconds": w.get("seconds"),
                     "very_quick": bool(w.get("very_quick")),
+                    "hint_used": bool(w.get("hint_used")),
                 }
                 for w in (wrong_answers or [])[:MAX_WRONG_IN_PROMPT]
             ],
             "student_says_hard": _prompt_safe(student_note, 300) or None,
         }
-        wrong_numbers = {w.get("n") for w in (wrong_answers or []) if isinstance(w.get("n"), int)}
+        wrong_numbers = {w["n"] for w in compact["wrong_answers"] if isinstance(w["n"], int) and not w["hint_used"]}
         quick_numbers = frozenset(w.get("n") for w in (wrong_answers or []) if w.get("very_quick"))
         pattern = {
             "grade": grade, "subject": subject.lower().strip(), "risk": risk_level,
@@ -580,6 +604,8 @@ class GeminiFlashService:
             "they find hard when the answers confirm it, or say gently when they do not. A wrong answer marked "
             "very_quick came too fast to read the question: never use it as evidence of a misconception; when many "
             "are very quick, say the result may not show what the student knows and suggest a calm recheck.\n"
+            "If needs_recheck is true, start with a recheck recommendation. Never infer intent from response "
+            "time or describe a short result as lasting mastery. Exclude hinted answers from claims about errors. "
             "Also return key_findings: at most 3 short sentences, most important first, each with kind "
             "'misconception' (one wrong idea behind several answers), 'habit' (rushing, changing right answers, "
             "guessing) or 'strength', and the question numbers (the n values) it rests on. Only include a "

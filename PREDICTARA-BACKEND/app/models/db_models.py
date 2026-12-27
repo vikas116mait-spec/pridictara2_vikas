@@ -189,6 +189,7 @@ class DiagnosticReportDB(Base):
 
     # Moderator workflow (PRD Section 5)
     moderator_status = Column(String(50), default="PENDING_REVIEW")  # 'PENDING_REVIEW' | 'APPROVED' | 'AUTO_DISPATCHED'
+    teacher_validation = Column(JSON(none_as_null=True), nullable=True)
     teacher_remarks = Column(Text, nullable=True)
     dispatched_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=utcnow)

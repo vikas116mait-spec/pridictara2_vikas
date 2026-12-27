@@ -35,16 +35,18 @@ export default function ClassAnalytics() {
   const [params] = useSearchParams()
   const [classId, setClassId] = useState(params.get('class_id') ?? '')
   // Chapter-wise reports need a grade and subject to list chapters from.
-  const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null)
+  const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null, true)
   const chapter = chapters.data?.chapters.some((c) => c.id === chapterId) ? chapterId : 'all'
   const filters = { subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter, class_id: classId || undefined }
-  const a = useApi<Analytics>(`/teacher/analytics${qs(filters)}`)
-  const hm = useApi<HeatmapData>(`/analytics/class/heatmap${qs(filters)}`)
-  const tr = useApi<Trends>(`/analytics/class/trends${qs({ weeks, class_id: classId || undefined })}`)
+  const a = useApi<Analytics>(`/teacher/analytics${qs(filters)}`, true)
+  const hm = useApi<HeatmapData>(`/analytics/class/heatmap${qs(filters)}`, true)
+  const tr = useApi<Trends>(`/analytics/class/trends${qs({ weeks, ...filters })}`, true)
   const [logFor, setLogFor] = useState<{ student_id: string; student_name: string; report_id: string; concept: string } | null>(null)
 
   if (a.loading && !a.data) return <Spinner />
   if (a.error) return <ErrorState error={a.error} onRetry={a.reload} />
+  if (hm.error) return <ErrorState error={hm.error} onRetry={hm.reload} />
+  if (tr.error) return <ErrorState error={tr.error} onRetry={tr.reload} />
   const d = a.data!
   const conceptName = (id: string) => hm.data?.concepts.find((c) => c.id === id)?.name ?? humanize(id)
   const avgByConcept = hm.data ? hm.data.concepts.map((c) => ({ name: c.name, score: hm.data!.class_average[c.id] ?? 0 })) : []
@@ -58,8 +60,8 @@ export default function ClassAnalytics() {
       {/* Filters: one row above everything they scope */}
       <FilterBar>
         <ClassPicker value={classId} onChange={setClassId} />
-        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
-        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => { setChapterId('all'); setGrade(Number(e.target.value)) }}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>
           {chapters.data?.chapters.map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.name}</option>)}
@@ -79,7 +81,7 @@ export default function ClassAnalytics() {
       ) : (
         <div className="space-y-6">
           <Card>
-            <CardHeader icon={TrendingUp} title="Improvement" subtitle="First diagnostic against the latest, and what retakes after practice measured" />
+            <CardHeader icon={TrendingUp} title="Improvement" subtitle="First and latest tests on the same grade, subject and selection. Gap closure requires a reassessment." />
             <div className="grid grid-cols-2 gap-3 p-5 pt-3 sm:gap-4 lg:grid-cols-4">
               <Figure label="Students with 2+ diagnostics" value={d.improvement.students_with_two_or_more} sub={`${d.improvement.students_improved} improved`} />
               <Figure label="Class accuracy, first → latest" value={d.improvement.avg_first_accuracy == null ? '—' : `${pct(d.improvement.avg_first_accuracy)} → ${pct(d.improvement.avg_latest_accuracy)}`} sub="Average over those students" />
@@ -96,11 +98,11 @@ export default function ClassAnalytics() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
               <CardHeader icon={Activity} title="Diagnostics per week" />
-              <div className="p-5 pt-3">{tr.data && <WeeklyBars data={tr.data.weeks} dataKey="evaluations" name="Diagnostics" />}</div>
+              <div className="p-5 pt-3">{tr.loading ? <Spinner /> : tr.data && <WeeklyBars data={tr.data.weeks} dataKey="evaluations" name="Diagnostics" />}</div>
             </Card>
             <Card>
               <CardHeader icon={Target} title="Average accuracy per week" />
-              <div className="p-5 pt-3">{tr.data && <WeeklyBars data={tr.data.weeks} dataKey="avg_accuracy" name="Avg accuracy" color="var(--series-7)" format={(v) => pct(v)} domain={[0, 1]} />}</div>
+              <div className="p-5 pt-3">{tr.loading ? <Spinner /> : tr.data && <WeeklyBars data={tr.data.weeks} dataKey="avg_accuracy" name="Avg accuracy" color="var(--series-7)" format={(v) => pct(v)} domain={[0, 1]} />}</div>
             </Card>
           </div>
 
@@ -163,7 +165,7 @@ export default function ClassAnalytics() {
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <Card>
-              <CardHeader icon={HeartHandshake} title="Students needing support" subtitle="Based on each student's latest diagnostic" />
+              <CardHeader icon={HeartHandshake} title="Students needing support" subtitle="Open gaps and the latest diagnostic" />
               <ul className="divide-y divide-line p-2">
                 {d.students_requiring_intervention.map((s) => (
                   <li key={s.student_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-3">

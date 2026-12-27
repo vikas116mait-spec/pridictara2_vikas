@@ -2,9 +2,9 @@ from datetime import timedelta
 from typing import Any, Dict, List, Optional, Set
 
 from fastapi import APIRouter, Depends, HTTPException, Query
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
-from app.api.deps import class_reports, class_topics, in_scope, require_staff, school_user_ids, student_ids_in_scope
+from app.api.deps import activity_topics, class_reports, in_scope, require_staff, school_user_ids, student_ids_in_scope
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -17,6 +17,7 @@ from app.models.db_models import (
 )
 from app.models.schemas import TeacherInterventionRequest
 from app.services.graph import canonical_id, chapter_concepts
+from app.services.measurement import comparison_key, gap_state, scoped_accuracy
 
 router = APIRouter(tags=["teacher"])
 
@@ -66,7 +67,7 @@ def _diagnoses(rep: DiagnosticReportDB, only: Optional[Set[str]] = None) -> List
 def _scoped_reports(db: Session, staff: UserDB, subject: Optional[str], grade: Optional[int],
                     class_id: Optional[str] = None) -> List[DiagnosticReportDB]:
     """Reports of the students this staff member covers (optionally one class), newest first."""
-    query = class_reports(db, staff, class_id)
+    query = class_reports(db, staff, class_id).options(joinedload(DiagnosticReportDB.attempt))
     if subject and subject.lower() != "all":
         query = query.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     if grade is not None:
@@ -130,10 +131,12 @@ def _class_improvement(db: Session, reports: List[DiagnosticReportDB], only: Opt
             by_student.setdefault(rep.student_id, []).append(rep)
 
     def accuracy(rep):
-        return (rep.evidence_summary or {}).get("accuracy")
+        return scoped_accuracy(rep, only)
 
     firsts, latests, improved = [], [], 0
     for reps in by_student.values():
+        key = comparison_key(reps[-1])
+        reps = [r for r in reps if comparison_key(r) == key]
         if len(reps) < 2 or accuracy(reps[0]) is None or accuracy(reps[-1]) is None:
             continue
         firsts.append(accuracy(reps[0]))
@@ -145,7 +148,8 @@ def _class_improvement(db: Session, reports: List[DiagnosticReportDB], only: Opt
         .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
         .filter(AssessmentAttemptDB.is_reassessment.is_(True), DiagnosticReportDB.id.in_([r.id for r in reports] or [""]))
     }
-    deltas, closed, persisting = [], 0, 0
+    closed = sum(len(gap_state(history, only)[1]) for history in by_student.values())
+    deltas, persisting = [], 0
     for rep in reports:
         if rep.id not in retake_ids:
             continue
@@ -157,10 +161,7 @@ def _class_improvement(db: Session, reports: List[DiagnosticReportDB], only: Opt
             if cid not in status:
                 continue
             deltas.append(float(imp.get("delta") or 0))
-            before = float(imp.get("mastery_before") or 0)
-            if before < 0.75 and status[cid].get("status") == "mastered":
-                closed += 1
-            elif status[cid].get("persistent_gap"):
+            if status[cid].get("persistent_gap"):
                 persisting += 1
     n = len(firsts)
     return {
@@ -191,10 +192,7 @@ def get_teacher_learning_analytics(
     """
     scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
-    activities = only
-    if class_id:
-        taught = {cid for (cid,) in class_topics(db, staff, class_id)}
-        activities = taught if only is None else taught & only
+    activities = activity_topics(db, staff, class_id, grade, subject, only)
     reports = _scoped_reports(db, staff, subject, grade, class_id)
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
@@ -207,13 +205,18 @@ def get_teacher_learning_analytics(
 
     # A concept's most recent result per student decides whether it is still a gap, so a gap that was
     # closed in a later test stops counting.
-    latest_status: Dict[tuple, str] = {}
+    histories = {}
+    for report in reversed(reports):
+        histories.setdefault(report.student_id or report.student_name, []).append(report)
+    open_by_student = {sid: gap_state(history, only)[0] for sid, history in histories.items()}
+    for sid, gaps in open_by_student.items():
+        for cid in gaps:
+            concept_gap_counts.setdefault(cid, set()).add(sid)
     names: Dict[str, str] = {}
     for rep in reports:
         sid = rep.student_id or rep.student_name
         diagnoses = _diagnoses(rep, only)
         for d in diagnoses:
-            latest_status.setdefault((sid, d["concept_id"]), d.get("status") or "")
             names.setdefault(d["concept_id"], d.get("concept_name") or d["concept_id"])
             for m in d.get("candidate_misconceptions") or []:
                 entry = cig_misconceptions.setdefault(m.get("id"), {
@@ -234,7 +237,7 @@ def get_teacher_learning_analytics(
             continue
         seen_students.add(sid)
         risk = (rep.risk_prediction or {}).get("overall_risk_level", "LOW")
-        weak = [d["concept_id"] for d in diagnoses if d.get("status") == "weak"]
+        weak = sorted(open_by_student.get(sid, set()))
         persistent = [d["concept_id"] for d in diagnoses if d.get("persistent_gap")]
         if (only is None and risk in ("MODERATE", "HIGH", "CRITICAL")) or weak or persistent:
             prescribed = [
@@ -262,10 +265,6 @@ def get_teacher_learning_analytics(
                 ],
                 "created_at": iso(rep.created_at),
             })
-
-    for (sid, cid), status in latest_status.items():
-        if status == "weak":
-            concept_gap_counts.setdefault(cid, set()).add(sid)
 
     completions = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope)).all()
     if activities is not None:
@@ -326,10 +325,7 @@ def get_weekly_progress_report(
     prev_start = start - timedelta(days=7)
     scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
-    activities = only
-    if class_id:
-        taught = {cid for (cid,) in class_topics(db, staff, class_id)}
-        activities = taught if only is None else taught & only
+    activities = activity_topics(db, staff, class_id, grade, subject, only)
     reports = _scoped_reports(db, staff, subject, grade, class_id)  # newest first
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
@@ -342,7 +338,7 @@ def get_weekly_progress_report(
         return round(sum(values) / len(values), 2) if values else None
 
     def accuracy(rep):
-        return (rep.evidence_summary or {}).get("accuracy")
+        return scoped_accuracy(rep, only)
 
     this_week = [r for r in reports if in_week(r.created_at)]
     last_week = [r for r in reports if in_week(r.created_at, prev_start, start)]
@@ -383,28 +379,19 @@ def get_weekly_progress_report(
         tries = [p for p in practice if p.user_id == sid]
         if not mine and not done and not tries:
             continue
-        before: Dict[str, str] = {}
-        for rep in reps:
-            if rep.created_at and rep.created_at < start:
-                for d in _diagnoses(rep, only):
-                    before[d["concept_id"]] = d.get("status") or ""
-        now_status = dict(before)
-        was_weak = {cid for cid, status in before.items() if status == "weak"}
+        previous = [r for r in reps if r.created_at and r.created_at < start]
+        before, _ = gap_state(previous, only)
+        now_open, recovered = gap_state(previous + mine, only, since=start)
         for rep in mine:
             for d in _diagnoses(rep, only):
-                now_status[d["concept_id"]] = d.get("status") or ""
                 names.setdefault(d["concept_id"], d.get("concept_name") or d["concept_id"])
-                if d.get("status") == "weak":
-                    was_weak.add(d["concept_id"])
-        for cid, status in now_status.items():
-            # New: a gap at the end of the week that was not one when the week began.
-            if status == "weak" and before.get(cid) != "weak":
-                opened.setdefault(cid, set()).add(sid)
-            # Closed: a gap before or during the week that a later diagnostic this week no longer shows.
-            if cid in was_weak and status in ("mastered", "developing"):
-                closed.setdefault(cid, set()).add(sid)
+        for cid in now_open - before:
+            opened.setdefault(cid, set()).add(sid)
+        for cid in recovered:
+            closed.setdefault(cid, set()).add(sid)
         latest = mine[-1] if mine else None
-        earlier = [r for r in reps if latest is not None and r.created_at and r.created_at < latest.created_at]
+        earlier = [r for r in reps if latest is not None and r.created_at and r.created_at < latest.created_at
+                   and comparison_key(r) == comparison_key(latest)]
         prev_acc = accuracy(earlier[-1]) if earlier else None
         latest_acc = accuracy(latest) if latest else None
         persistent = [d["concept_id"] for d in _diagnoses(latest, only) if d.get("persistent_gap")] if latest else []
@@ -416,7 +403,7 @@ def get_weekly_progress_report(
             "latest_accuracy": latest_acc,
             "accuracy_change": round(latest_acc - prev_acc, 2) if latest_acc is not None and prev_acc is not None else None,
             "risk_level": (latest.risk_prediction or {}).get("overall_risk_level") if latest else None,
-            "open_gaps": sum(1 for s in now_status.values() if s == "weak"),
+            "open_gaps": len(now_open),
             "persistent_gaps": [names.get(c, c) for c in persistent],
             "modules_completed": len(done),
             "practice_attempts": len(tries),

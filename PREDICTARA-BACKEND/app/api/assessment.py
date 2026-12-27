@@ -146,10 +146,14 @@ def previous_report_for(db: Session, user_id: str, chapter_id: Optional[str], co
         .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
         .filter(AssessmentAttemptDB.user_id == user_id)
     )
-    if chapter_id:
-        q = q.filter(AssessmentAttemptDB.selected_chapter_id == chapter_id)
-    elif concept_id:
+    if concept_id:
         q = q.filter(AssessmentAttemptDB.selected_concept_id == concept_id)
+    elif chapter_id:
+        q = q.filter(AssessmentAttemptDB.selected_chapter_id == chapter_id,
+                     AssessmentAttemptDB.selected_concept_id.is_(None))
+    else:
+        q = q.filter(AssessmentAttemptDB.selected_chapter_id.is_(None),
+                     AssessmentAttemptDB.selected_concept_id.is_(None))
     return q.order_by(DiagnosticReportDB.created_at.desc()).first()
 
 
@@ -331,16 +335,12 @@ def _school_moderation(db: Session, user: UserDB):
 
 
 def _previous_scores(db: Session, user_id: str, chapter_id: Optional[str] = None, concept_id: Optional[str] = None) -> Dict[str, float]:
-    """Scores from the report this retake is compared with: the latest on the same chapter or topic, else the latest."""
-    previous = None
-    if chapter_id or concept_id:
-        previous = previous_report_for(db, user_id, chapter_id, concept_id)
-    if previous is None:
-        previous = previous_report_for(db, user_id, None, None)
+    """Compare retakes only with the same selection. Never substitute an unrelated diagnostic."""
+    previous = previous_report_for(db, user_id, chapter_id, concept_id)
     if not previous:
         return {}
     return {
-        canonical_id(d["concept_id"]): float(d.get("score", 0))
+        canonical_id(d["concept_id"]): float(d.get("accuracy", d.get("score", 0)))
         for d in (previous.diagnoses_matrix or [])
         if isinstance(d, dict) and "concept_id" in d
     }

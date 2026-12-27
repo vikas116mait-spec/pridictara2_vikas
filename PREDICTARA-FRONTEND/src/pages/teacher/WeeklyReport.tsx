@@ -59,9 +59,9 @@ export default function WeeklyReport() {
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
   const [classId, setClassId] = useState('')
-  const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null)
+  const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null, true)
   const chapter = chapters.data?.chapters.some((c) => c.id === chapterId) ? chapterId : 'all'
-  const report = useApi<Weekly>(`/teacher/weekly-report${qs({ week_offset: offset, subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter, class_id: classId || undefined })}`)
+  const report = useApi<Weekly>(`/teacher/weekly-report${qs({ week_offset: offset, subject, grade: grade || undefined, chapter_id: chapter === 'all' ? undefined : chapter, class_id: classId || undefined })}`, true)
   const r = report.data
 
   return (
@@ -76,8 +76,8 @@ export default function WeeklyReport() {
           {[2, 3, 4, 5, 6, 7].map((w) => <option key={w} value={w}>{w} weeks ago</option>)}
         </Select></div>
         <ClassPicker value={classId} onChange={setClassId} className="sm:w-48" />
-        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
-        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => setGrade(Number(e.target.value))}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
+        <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => { setChapterId('all'); setGrade(Number(e.target.value)) }}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>
           {chapters.data?.chapters.map((c) => <option key={c.id} value={c.id}>Ch {c.number}: {c.name}</option>)}
@@ -88,6 +88,7 @@ export default function WeeklyReport() {
         <Card className="print-area space-y-8 p-5 sm:p-8">
           <div>
             <h2 className="text-xl font-semibold">Weekly progress report</h2>
+            <p className="mt-1 text-sm text-muted">Student changes compare the same grade, subject and selection. A gap stays open until a reassessment meets the topic target with at least three independently timed answers without hints.</p>
             <p className="mt-1 text-sm text-muted">
               {dateShort(r.week_start)} – {dateShort(r.week_end)}
               {r.subject && ` · ${r.subject}`}{r.grade ? ` · Grade ${r.grade}` : ''}{r.chapter && ` · ${r.chapter.name}`}

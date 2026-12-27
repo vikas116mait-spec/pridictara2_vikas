@@ -12,9 +12,11 @@ import type { Diagnosis, FocusPlan, FollowupActivity, KeyFinding, Report } from 
 
 export function EvidenceStrength({ diagnosis: d }: { diagnosis: Diagnosis }) {
   const { t } = useT()
-  const level = d.status === 'insufficient_evidence' || d.supporting_question_ids.length < 3 || !(d.confidence >= 0.65)
-    ? t('Limited confidence') : d.confidence >= 0.85 ? t('Higher confidence') : t('Moderate confidence')
-  return <span className="block text-xs font-medium text-muted">{level}</span>
+  const level = d.evidence_level === 'higher' ? t('Higher confidence') : d.evidence_level === 'moderate'
+    ? t('Moderate confidence') : d.evidence_level === 'preliminary' ? t('Preliminary evidence') : t('Limited confidence')
+  return <span className="block text-xs font-medium text-muted">{level}
+    {d.evidence_count != null && <span className="block">{t('{n} distinct unaided questions in {s} tests', { n: d.evidence_count, s: d.evidence_sessions ?? 0 })}</span>}
+  </span>
 }
 
 const MAX_FOCUS = 3
@@ -103,7 +105,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
         <div className="space-y-5 p-5 pt-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Stat value={pct(ev.accuracy ?? 0)} label={t('Score')} sub={cmp?.average != null ? t('Peer average {v}', { v: pct(cmp.average) }) : t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })} />
-            <Stat value={`${mastered}/${r.diagnoses_matrix.length}`} label={t('Topics mastered')} sub={t('{n} to work on', { n: ordered.length })} />
+            <Stat value={`${mastered}/${r.diagnoses_matrix.length}`} label={t('On track this time')} sub={t('{n} to work on', { n: ordered.length })} />
             <Stat value={firstTry != null ? pct(firstTry) : '—'} label={t('Right first time')} sub={(ev.changed_to_incorrect ?? 0) > 0 ? t('{n} changed away from the right answer', { n: ev.changed_to_incorrect ?? 0 }) : t('Before any change of mind')} />
             {cmp?.above_share != null
               ? <Stat value={`${cmp.above_share}%`} label={t('Percentile')} sub={t('Compared with {n} peers', { n: cmp.peers })} />
@@ -134,7 +136,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
           )}
 
           {focus.length === 0 ? (
-            <Alert tone="success">{t('Every topic in this test is mastered. Ready for the next chapter or harder questions.')}</Alert>
+            <Alert tone="success">{t('Targets met on this test. Recheck later to confirm retention.')}</Alert>
           ) : (
             <ol className="space-y-3">
               {focus.map((d, i) => {
@@ -161,7 +163,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
                         <p className="text-xl font-bold tabular">{t('{right} of {n} right', { right: rightOf(d), n: d.supporting_question_ids.length })}</p>
                         <ProgressBar value={d.accuracy} className="mt-1" label={t('{name}: answers right', { name: d.concept_name })} />
                         <EvidenceStrength diagnosis={d} />
-                        <p className="mt-1 text-xs text-muted">{t('Mastery estimate {v}', { v: pct(d.score) })}{avg != null ? ` · ${t('Peer average {v}', { v: pct(avg) })}` : ''}</p>
+                        <p className="mt-1 text-xs text-muted">{t('{n}% correct', { n: Math.round(100 * d.accuracy) })}{avg != null ? ` · ${t('Peer average {v}', { v: pct(avg) })}` : ''}</p>
                       </div>
                     </div>
                     <div className={clsx('mt-3 grid grid-cols-1 gap-4 text-sm', isStaff ? 'md:grid-cols-3' : 'md:grid-cols-2')}>

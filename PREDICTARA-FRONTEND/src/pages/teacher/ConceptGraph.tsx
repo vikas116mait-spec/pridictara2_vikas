@@ -1,12 +1,13 @@
 import { useMemo } from 'react'
 
 export interface Reading {
-  student_id: string; concept_id: string; status: string; date: string; score: number
+  evidence?: string; student_id: string; concept_id: string; status: string; date: string; score: number
 }
 
 function progress(r?: Reading) {
   const value = r && Math.round(100 * r.score) + '%'
-  if (r?.status === 'mastered') return { color: '#047857', text: 'Mastered ' + value }
+  if (r?.evidence === 'limited') return { color: '#475569', text: 'Recheck ' + value }
+  if (r?.status === 'mastered') return { color: '#047857', text: 'On track ' + value }
   if (r?.status === 'developing') return { color: '#92400e', text: 'Developing ' + value }
   if (r?.status === 'weak') return { color: '#be123c', text: 'Practise ' + value }
   return { color: '#475569', text: r ? 'Limited evidence' : 'Not assessed' }

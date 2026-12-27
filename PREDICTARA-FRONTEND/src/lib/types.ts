@@ -74,6 +74,10 @@ export interface Diagnosis {
   answer_changes: number
   error_patterns: string[]
   supporting_question_ids: string[]
+  independent_question_ids?: string[]
+  evidence_count?: number
+  evidence_sessions?: number
+  evidence_level?: string
   downstream_impact: string[]
   prerequisite_gap: boolean
   priority_rank: number
@@ -108,6 +112,7 @@ export interface Impact {
 }
 
 export interface RiskPrediction {
+  needs_recheck?: boolean
   overall_risk_level: 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL'
   risk_score: number
   blocked_future_topics: string[]
@@ -115,6 +120,7 @@ export interface RiskPrediction {
 }
 
 export interface GradedItem {
+  validation_issue?: string | null
   question_id: string
   concept_id: string
   selected_option_id: string
@@ -366,6 +372,9 @@ export interface AdaptiveView {
 }
 
 export interface QueueItem {
+  validation?: { compared: number; matched: number; skipped: number } | null
+  escalated?: boolean
+  can_validate?: boolean
   id: string
   attempt_id: string
   student_id: string | null

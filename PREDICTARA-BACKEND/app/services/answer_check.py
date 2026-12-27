@@ -74,3 +74,87 @@ def equivalent_options_problem(prompt: str, options: List[str]) -> Optional[str]
                         "so a student could be marked wrong for a right answer. Change one of them.")
         seen.append((i, parsed))
     return None
+
+
+# Only solve complete, unambiguous prompts. Unsupported word problems still require teacher review.
+_NUM = r"\d{1,10}(?:\.\d{1,6})?"
+_LENGTH = rf"({_NUM})\s*(km|cm|mm|m)\b"
+_ARITH = re.compile(rf"(?:what is |calculate |evaluate |find (?:the value of )?)?({_NUM})\s*([+×*÷/−-])\s*({_NUM})\s*(?:=\s*)?[?.]?")
+_SHAPE = re.compile(r"(?:a |the )?(triangle|rectangle|square) (?:has |with |is )(.+?)[.?]\s*(?:what is|find|calculate) (?:its |the )?(area|perimeter)(?: of (?:the|this) \1)?[?.]?")
+
+
+def _unit(text: str) -> str:
+    return re.sub(r"\b(?:sq\.?|square)\s*(km|cm|mm|m)\b", r"\1²",
+                  re.sub(r"\b(km|cm|mm|m)\s*\^?2\b", r"\1²", text.lower()))
+
+
+def _math_problem(prompt: str, key: str) -> Optional[str]:
+    text = " ".join(prompt.lower().split())
+    expr = _ARITH.fullmatch(text)
+    shape = _SHAPE.fullmatch(text)
+    unit = ""
+    if expr:
+        a, op, b = expr.groups()
+        x, y = Fraction(a), Fraction(b)
+        if op in "/÷" and not y:
+            return "Division by zero has no numeric result. Review the question."
+        result = x + y if op == "+" else x - y if op in "-−" else x * y if op in "*×" else x / y
+    elif shape:
+        name, data, task = shape.groups()
+        pairs = re.findall(_LENGTH, data)
+        if not pairs or len({u for _, u in pairs}) != 1:
+            return None
+        # Skip composite figures, changes to a dimension, and questions about mistakes.
+        rest = re.sub(_LENGTH, "", data)
+        allowed = set("a an the of and length lengths width breadth base perpendicular height two slanted other sides side long wide high measuring".split())
+        if set(re.findall(r"\w+", rest)) - allowed or re.search(r"[^a-z\s,]", rest):
+            return None
+        dims = [Fraction(n) for n, _ in pairs]
+        unit = pairs[0][1] + ("²" if task == "area" else "")
+        if name == "triangle" and len(dims) in (2, 4) and "base" in data and "height" in data:
+            if not data.index("base") < data.index("height") or task != "area":
+                return None
+            base, height = dims[:2]
+            result = base * height / 2
+            if len(dims) == 4:
+                if not re.search(r"(?:slanted|other) side", data):
+                    return None
+                a, b = dims[2:]
+                s = (base + a + b) / 2
+                if max(base, a, b) >= s or s * (s - base) * (s - a) * (s - b) != result**2:
+                    return "The side lengths and perpendicular height cannot describe the same triangle. Correct the dimensions."
+        elif name == "rectangle" and len(dims) == 2 and "height" not in data:
+            result = dims[0] * dims[1] if task == "area" else 2 * sum(dims)
+        elif name == "square" and len(dims) == 1 and "side" in data:
+            result = dims[0]**2 if task == "area" else 4 * dims[0]
+        else:
+            return None
+        if min(dims) <= 0:
+            return "Lengths must be positive."
+    else:
+        return None
+    parsed = numeric_value(_unit(key))
+    if parsed:
+        value, given = parsed
+        if given and given != unit:
+            if unit and given.rstrip("²") == unit.rstrip("²"):
+                return f"Check the answer unit. Expected {unit}."
+            return None
+        if value != result:
+            return f"Check the answer key. The exact result is {result} {unit}.".replace(" .", ".")
+    return None
+
+
+def question_problem(prompt: str, options: List[str], correct: List[int]) -> Optional[str]:
+    """Return a blocking, explainable issue. Absence of an issue is not proof of correctness."""
+    if len(correct) != 1 or not 0 <= correct[0] < len(options):
+        return "Choose exactly one correct answer."
+    if any(not o.strip() for o in options) or len({" ".join(o.lower().split()) for o in options}) != len(options):
+        return "Give every option a distinct, non-empty answer."
+    return (equivalent_options_problem(prompt, [_unit(o) for o in options])
+            or _math_problem(prompt, options[correct[0]]))
+
+
+def validation_issue(question) -> Optional[str]:
+    return question_problem(question.prompt, [o.text for o in question.options],
+                            [i for i, o in enumerate(question.options) if o.is_correct])

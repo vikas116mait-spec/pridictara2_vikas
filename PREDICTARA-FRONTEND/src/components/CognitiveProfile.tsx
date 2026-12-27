@@ -125,14 +125,14 @@ export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>[
   }
   const m = Object.fromEntries((p.measures ?? []).map((x) => [x.key, x]))
   if (m.effort?.band === 'low' && m.trying?.value != null) {
-    out.push([0, t('Many answers came too fast to read the question. When they took time, {part} of {whole} were right: that is a fairer picture.', { part: m.trying.part, whole: m.trying.whole })])
+    out.push([0, t('Of the answers that took at least a quarter of the expected time, {part} of {whole} were right.', { part: m.trying.part, whole: m.trying.whole })])
   }
   if (m.consistency?.band === 'low') out.push([3, t('Some harder questions were right while easier ones were wrong: patchy basics or guessing. A short talk through the easy ones will show which.')])
   const h = (p.history ?? []).filter((x) => x.accuracy != null)
   if (h.length >= 2) {
     const diff = Math.round(((h[h.length - 1].accuracy ?? 0) - (h[h.length - 2].accuracy ?? 0)) * 100)
-    if (diff >= 5) out.push([4, t('Up {n} points since the last test in this subject.', { n: diff })])
-    else if (diff <= -5) out.push([4, t('Down {n} points since the last test in this subject.', { n: -diff })])
+    if (diff >= 5) out.push([4, t('Up {n} points since the last comparable test.', { n: diff })])
+    else if (diff <= -5) out.push([4, t('Down {n} points since the last comparable test.', { n: -diff })])
   }
   // The most useful first; five at most, so the list stays readable.
   return out.sort((a, b) => a[0] - b[0]).slice(0, MAX_INSIGHTS).map((x) => x[1])
@@ -212,8 +212,8 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <Tile value={p.speed.fluent} label={t('Quick and right')} sub={t('Within the expected time')} color="var(--status-good)" />
             <Tile value={p.speed.careful} label={t('Longer, right')} sub={t('Over the expected time')} color="var(--series-1)" />
-            <Tile value={p.speed.hasty} label={t('Very quick, wrong')} sub={t('Under a third of the expected time')} color="var(--status-serious)" />
-            <Tile value={p.speed.stuck} label={t('Longer, wrong')} sub={t('A third of the expected time or more')} color="var(--status-critical)" />
+            <Tile value={p.speed.hasty} label={t('Very quick, wrong')} sub={t('Under a quarter of the expected time')} color="var(--status-serious)" />
+            <Tile value={p.speed.stuck} label={t('Longer, wrong')} sub={t('A quarter of the expected time or more')} color="var(--status-critical)" />
           </div>
           <p className="mt-3 text-xs text-muted">{t('The expected time is set for each question from its difficulty (about 75 s easy, 110 s medium, 140 s hard). Timing shows speed only, not effort or intent.')}</p>
           {p.pace?.avg_seconds != null && p.pace.expected_seconds != null && (
@@ -276,7 +276,7 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
         </Panel>
 
         {history.length >= 2 && (
-          <Panel icon={History} title={t('Progress over time')}>
+          <Panel icon={History} title={t('Progress on the same topics')}>
             <AccuracyTrend points={history.map((h) => ({ date: h.date ?? '', accuracy: h.accuracy }))} />
           </Panel>
         )}

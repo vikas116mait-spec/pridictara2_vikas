@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional, Tuple
 
 from app.models.schemas import ErrorCategory, Question, QuestionOption
-from app.services.answer_check import equivalent_options_problem, numeric_value
+from app.services.answer_check import numeric_value, question_problem
 from app.services.gemini_service import gemini_service
 
 logger = logging.getLogger("predictara.ai_content")
@@ -183,7 +183,8 @@ def _valid_item(item: Any) -> Optional[Dict[str, Any]]:
     if len({_same_key(_clean(o.get("text"), 300)) for o in options}) != 4:
         return None
     # Two options that are the same answer (1/2 and 3/6) would mark a right answer wrong.
-    if equivalent_options_problem(prompt, [_clean(o.get("text"), 300) for o in options]):
+    if question_problem(prompt, [_clean(o.get("text"), 300) for o in options],
+                        [i for i, o in enumerate(options) if o.get("is_correct") is True]):
         return None
     difficulty = item.get("difficulty") if item.get("difficulty") in DIFFICULTIES else "medium"
     use = "practice" if item.get("use") == "practice" else "test"

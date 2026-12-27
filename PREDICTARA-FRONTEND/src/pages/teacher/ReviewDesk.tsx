@@ -5,6 +5,7 @@ import type { Chapter } from '../../lib/types'
 import type { BankQuestion } from './CurriculumEditor'
 
 export type ReviewQuestion = BankQuestion & {
+  validation_issue?: string | null
   chapter_id: string
   concept_name: string
   reviewed_by: string
@@ -23,7 +24,7 @@ interface DeskProps {
 
 // Pre-checked sample answers still need a teacher's eyes, even when already in use.
 function group(q: ReviewQuestion) {
-  if (q.status === 'needs_revision') return 'held'
+  if (q.validation_issue || q.status === 'needs_revision') return 'held'
   if (q.status === 'draft') return 'draft'
   if (!q.checked_at && (!q.reviewed_by || /^(Sample set \(|AI draft \()/.test(q.reviewed_by))) return 'auto'
   return 'approved'
@@ -205,6 +206,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
                 {match ? 'Your answer matches the key.' : 'The answer needs a second look. Hold this question back or try again.'}
                 <button type="button" disabled={saving} className="mt-2 block underline underline-offset-2" onClick={() => { setPick(''); setError('') }}>Clear my choice</button>
               </div> : <p className="text-sm leading-relaxed text-muted">Solve first. Check that exactly one option is correct, the explanation works and the level suits the class.</p>}
+              {q.validation_issue && <Alert tone="error">{q.validation_issue} Edit before approving.</Alert>}
               {q.reviewed_by && <div className="space-y-1 border-l-2 border-line-strong pl-3 text-xs leading-relaxed text-muted [overflow-wrap:anywhere]">
                 <p className="font-semibold">{q.reviewed_by}{q.checked_at ? ' · '+new Date(q.checked_at).toLocaleDateString('en-IN') : ''}</p>
                 {q.review_notes && <p>{q.review_notes}</p>}
@@ -212,7 +214,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
               <Textarea label="Review note" value={notes} disabled={saving} onChange={e => { setNotes(e.target.value); setError('') }} maxLength={1000} className="min-h-24" placeholder="What should change? Include a correction if needed." />
               {error && <Alert tone="error">{error}</Alert>}
               <div className="grid gap-2">
-                <Button icon={Check} size="lg" disabled={!match || saving} onClick={() => decide('verified')}>Approve</Button>
+                <Button icon={Check} size="lg" disabled={!match || saving || !!q.validation_issue} onClick={() => decide('verified')}>Approve</Button>
                 <Button icon={Flag} variant="secondary" disabled={saving} onClick={() => decide('needs_revision')}>Hold back</Button>
                 {edit && <Button icon={Pencil} variant="soft" disabled={saving} onClick={() => { if (leave()) { resetQuestion(q.id); edit(q) } }}>Edit and approve</Button>}
                 <Button icon={ChevronRight} variant="ghost" disabled={saving || index===visible.length-1} onClick={() => go(index+1)}>Skip</Button>

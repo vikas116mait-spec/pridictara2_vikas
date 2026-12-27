@@ -336,7 +336,7 @@ export function ClassDetailPage() {
       {codeFor && <FamilyCodeModal studentId={codeFor} staff onClose={() => setCodeFor(null)} />}
       {dialog === 'edit' && <ClassForm existing={k} onClose={close} onSaved={() => done('Class updated.')} />}
       {dialog === 'delete' && <DeleteClass k={k} onClose={close} onDeleted={() => navigate('/teacher/classes')} />}
-      {dialog === 'add' && <AddStudents classId={k.id} onClose={close} onDone={done} />}
+      {dialog === 'add' && <AddStudents schoolClass={k} onClose={close} onDone={done} />}
       {dialog === 'assign' && <AssignForm k={k} students={data.students} onClose={close} onDone={done} />}
       {dialog === 'message' && <ClassMessage k={k} count={data.students.length} onClose={close} onDone={done} />}
       {dialog === 'progress' && <ProgressUpdate k={k} count={data.students.length} onClose={close} onDone={done} />}
@@ -414,14 +414,18 @@ function DeleteClass({ k, onClose, onDeleted }: { k: ClassInfo; onClose: () => v
   )
 }
 
-function AddStudents({ classId, onClose, onDone }: { classId: string; onClose: () => void; onDone: (msg: string) => void }) {
+function AddStudents({ schoolClass, onClose, onDone }: { schoolClass: ClassInfo; onClose: () => void; onDone: (msg: string) => void }) {
+  const classId = schoolClass.id
+  const [section, setSection] = useState('')
+  const [sameGrade, setSameGrade] = useState(true)
   const { data, error, loading } = useApi<{ students: UserSummary[] }>(`/classes/${classId}/candidates`)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [filter, setFilter] = useState('')
   const [busy, setBusy] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
   const all = data?.students ?? []
-  const shown = all.filter((s) => `${s.full_name} ${s.email} ${s.section ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
+  const sections = [...new Set(all.map(s => s.section).filter(Boolean) as string[])].sort()
+  const shown = all.filter(s => (!sameGrade || s.grade_level === schoolClass.grade_level) && (!section || s.section === section)).filter((s) => `${s.full_name} ${s.email} ${s.section ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   async function save() {
@@ -438,11 +442,19 @@ function AddStudents({ classId, onClose, onDone }: { classId: string; onClose: (
         <p className="text-sm text-muted">Every student in your school is already in this class.</p>
       ) : (
         <>
+          <p className="mb-2 text-sm">{schoolClass.name} · {schoolClass.subject} · {schoolClass.teacher_name || 'No teacher assigned'}</p>
+          <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={sameGrade} onChange={e => setSameGrade(e.target.checked)} />Show Grade {schoolClass.grade_level} only</label>
+          <Select label="Section" value={section} onChange={e => setSection(e.target.value)}>
+            <option value="">All sections</option>{sections.map(s => <option key={s}>{s}</option>)}
+          </Select>
           <Input placeholder="Search by name or section" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Search students" />
           <div className="mt-2 flex justify-between text-xs text-muted">
             <span>{picked.size} chosen</span>
-            <button className="font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set(shown.map((s) => s.id)))}>Choose all shown</button>
+            {picked.size > 0 && <button onClick={() => setPicked(new Set())}>Clear selection</button>}
+            <button className="font-medium text-brand-700 hover:underline dark:text-brand-300" onClick={() => setPicked(new Set([...picked, ...shown.map((s) => s.id)]))}>Choose all shown</button>
           </div>
+          {picked.size > 0 && <p className="mt-2 max-h-20 overflow-auto text-sm">Adding {all.filter(s => picked.has(s.id)).map(s => s.full_name).join(', ')}</p>}
+          {!shown.length && <p className="mt-2 text-sm text-muted">No students match these filters.</p>}
           <ul className="mt-2 max-h-72 space-y-1 overflow-y-auto">
             {shown.map((s) => (
               <li key={s.id}>

@@ -196,6 +196,9 @@ class ConceptMasteryScore(BaseModel):
     status: str  # 'mastered' | 'developing' | 'weak' | 'insufficient_evidence'
     mastery_label: Optional[str] = None
     evidence_status: str = "sufficient"
+    independent_question_ids: List[str] = []
+    independent_correct: int = 0
+    mastery_threshold: float = 0.75
     confidence: float
     accuracy: float
     avg_time_seconds: int
@@ -220,6 +223,7 @@ class ConceptMasteryScore(BaseModel):
 
 
 class RiskPrediction(BaseModel):
+    needs_recheck: bool = False
     overall_risk_level: str  # 'LOW' | 'MODERATE' | 'HIGH' | 'CRITICAL'
     risk_score: float
     blocked_future_topics: List[str]
@@ -415,6 +419,9 @@ class ModeratorSettingsRequest(BaseModel):
 
 
 class ModeratorQueueItem(BaseModel):
+    validation: Optional[Dict[str, int]] = None
+    escalated: bool = False
+    can_validate: bool = False
     id: str
     attempt_id: str
     student_id: Optional[str] = None
