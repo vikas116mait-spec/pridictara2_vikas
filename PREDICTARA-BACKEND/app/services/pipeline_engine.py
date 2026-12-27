@@ -155,7 +155,8 @@ class IntelligencePipelineEngine:
 
             n = len(items)
             n_correct = sum(1 for r in items if r.is_correct)
-            n_wrong = n - n_correct
+            substantive = sum(not r.unsure for r in items)
+            n_wrong = substantive - n_correct
             accuracy = n_correct / max(n, 1)
             avg_time = sum(r.time_spent_seconds for r in items) // max(n, 1)
             changes = sum(r.answer_changes for r in items)
@@ -164,7 +165,7 @@ class IntelligencePipelineEngine:
                 {
                     (r.mistake_kind.value if r.mistake_kind else "CONCEPTUAL_MISCONCEPTION")
                     for r in items
-                    if not r.is_correct
+                    if not r.is_correct and not r.unsure
                 }
             )
 
@@ -176,7 +177,7 @@ class IntelligencePipelineEngine:
             score = round(accuracy * (0.70 + time_factor + stability_factor), 2)
             score = max(0.10, min(score, 0.98))
 
-            if n < 2:
+            if substantive < 2:
                 # One response proves nothing either way: a single slip is not a gap and a single
                 # correct answer (25% by guessing) is not mastery.
                 status, label, evidence_status, confidence = "insufficient_evidence", "Insufficient Evidence", "insufficient_evidence", 0.45
@@ -187,16 +188,18 @@ class IntelligencePipelineEngine:
                     else f"Only {n} item assessed for {name} (answered correctly). "
                     "More evidence is needed to confirm mastery."
                 )
+                if substantive < n:
+                    reason = f"Only {substantive} of {n} questions answered without choosing unsure. Check {name} again."
             else:
                 evidence_status = "sufficient"
                 # More answers and answers that agree (all right or all wrong) make the call surer than a split.
-                agreement = abs(accuracy - 0.5) * 2
-                confidence = round(min(0.95, 0.5 + min(n, 6) * 0.05 + agreement * 0.15), 2)
+                agreement = abs(n_correct / substantive - 0.5) * 2
+                confidence = round(min(0.95, 0.5 + min(substantive, 6) * 0.05 + agreement * 0.15), 2)
                 # The kind of mistake actually made most often here, not an assumed one.
                 wrong_kinds = [r.mistake_kind for r in items if r.mistake_kind]
                 err = max(set(wrong_kinds), key=wrong_kinds.count) if wrong_kinds else None
                 # "Confirmed" needs several answers; two answers make a finding likely, not proven.
-                sure = "Confirmed" if n >= 4 else "Likely"
+                sure = "Confirmed" if substantive >= 4 else "Likely"
                 # Status follows the answers first: half or more right is partial understanding, whatever the
                 # speed; speed and steadiness only decide between partial and mastered.
                 if accuracy >= 0.5 and score >= threshold:

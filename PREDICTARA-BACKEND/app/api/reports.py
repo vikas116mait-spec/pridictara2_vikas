@@ -8,6 +8,9 @@ from app.models.db_models import (
     AssessmentAttemptDB,
     AssessmentSessionDB,
     AttemptEvidenceDB,
+    ChapterDB,
+    ClassDB,
+    ClassMemberDB,
     DiagnosticReportDB,
     ModuleCompletionDB,
     PracticeAttemptDB,
@@ -118,6 +121,16 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
     data["graded_items"] = _graded_items(db, attempt)
+    if attempt and attempt.chapter_ids:
+        chapters = db.query(ChapterDB).filter(ChapterDB.id.in_(attempt.chapter_ids)).order_by(ChapterDB.number)
+        data["chapter_results"] = []
+        for chapter in chapters:
+            items = [item for item in data["graded_items"] if item["chapter_id"] == chapter.id]
+            data["chapter_results"].append({
+                "id": chapter.id, "name": chapter.name, "number": chapter.number,
+                "total": len(items), "correct": sum(item["is_correct"] for item in items),
+                "unsure": sum(item["unsure"] for item in items),
+            })
     data["cognitive_profile"] = cognitive_profile(data["graded_items"], _score_history(db, report))
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
@@ -194,6 +207,7 @@ def _graded_items(db: Session, attempt) -> list:
         first = next((o for o in options if o.get("id") == first_choices.get(ev.question_id)), None)
         items.append({
             "question_id": ev.question_id,
+            "chapter_id": q.get("chapter_id"),
             "concept_id": ev.concept_id,
             "concept_name": q.get("concept_name"),
             "selected_option_id": ev.selected_option_id,
@@ -230,8 +244,8 @@ PEER_REPORT_SCAN = 2000
 
 def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
     """
-    How this result compares with classmates: the same school, class level and subject, each classmate's latest
-    report up to this one. Only averages are returned, and only when at least MIN_PEERS classmates count.
+    Match the scope of the assessment and the current roster. Without a roster,
+    label the wider same-school grade benchmark explicitly. Never pool ambiguous classes.
     """
     student = db.query(UserDB.school_id, UserDB.grade_level).filter(UserDB.id == report.student_id).first()
     if not student:
@@ -242,11 +256,28 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
         UserDB.role == "STUDENT", UserDB.id != report.student_id,
         UserDB.school_id == school_id if school_id else UserDB.school_id.is_(None),
     )
-    if grade:
+    matches = db.query(ClassDB).join(ClassMemberDB).filter(
+        ClassMemberDB.student_id == report.student_id, ClassDB.school_id == school_id,
+        ClassDB.grade_level == grade, ClassDB.subject == report.subject).limit(2).all()
+    if len(matches) > 1 or not grade:
+        return None
+    if matches:
+        peers = peers.filter(UserDB.id.in_(db.query(ClassMemberDB.student_id).filter_by(class_id=matches[0].id)))
+        context = {"scope": "class", "label": matches[0].name}
+    else:
         peers = peers.filter(UserDB.grade_level == grade)
+        context = {"scope": "grade", "label": f"School · Grade {grade} · {report.subject}"}
+    attempt = report.attempt
+    if not attempt:
+        return None
     rows = (
-        db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.evidence_summary, DiagnosticReportDB.diagnoses_matrix)
+        db.query(DiagnosticReportDB.student_id, DiagnosticReportDB.evidence_summary,
+                 DiagnosticReportDB.diagnoses_matrix, AssessmentAttemptDB.chapter_ids)
+        .join(AssessmentAttemptDB, AssessmentAttemptDB.id == DiagnosticReportDB.attempt_id)
         .filter(DiagnosticReportDB.student_id.in_(peers),
+                AssessmentAttemptDB.selected_chapter_id == attempt.selected_chapter_id,
+                AssessmentAttemptDB.selected_concept_id == attempt.selected_concept_id,
+                DiagnosticReportDB.grade_level == grade,
                 DiagnosticReportDB.subject == report.subject if report.subject is not None
                 else DiagnosticReportDB.subject.is_(None),
                 DiagnosticReportDB.created_at <= report.created_at)
@@ -255,11 +286,13 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
         .all()
     )
     latest = {}
-    for sid, summary, matrix in rows:
+    for sid, summary, matrix, chapters in rows:
+        if set(chapters or []) != set(attempt.chapter_ids or []):
+            continue
         latest.setdefault(sid, (summary or {}, matrix or []))
     scores = [s.get("accuracy") for s, _ in latest.values() if s.get("accuracy") is not None]
     if len(scores) < MIN_PEERS:
-        return {"peers": len(scores), "enough": False}
+        return {**context, "peers": len(scores), "enough": False}
     mine = (report.evidence_summary or {}).get("accuracy")
     by_concept = {}
     for _, matrix in latest.values():
@@ -267,7 +300,7 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
             if isinstance(d, dict) and d.get("concept_id") and d.get("score") is not None:
                 by_concept.setdefault(canonical_id(d["concept_id"]), []).append(float(d["score"]))
     return {
-        "peers": len(scores),
+        **context, "peers": len(scores),
         "enough": True,
         "average": round(sum(scores) / len(scores), 3),
         # Share of classmates this score is above (ties count half), as a whole percentage.

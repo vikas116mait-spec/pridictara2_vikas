@@ -6,7 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import decode_access_token, password_version
-from app.models.db_models import ClassDB, ClassMemberDB, ParentStudentLinkDB, UserDB
+from app.models.db_models import (
+    ClassDB,
+    ClassMemberDB,
+    CurriculumRecordDB,
+    DiagnosticReportDB,
+    ParentStudentLinkDB,
+    UserDB,
+)
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -94,6 +101,21 @@ def class_in_scope(db: Session, user: UserDB, class_id: str) -> ClassDB:
     if klass is None or not (_is_platform_admin(user) or klass.school_id == user.school_id):
         raise HTTPException(status_code=404, detail="Class not found")
     return klass
+
+
+def class_reports(db: Session, user: UserDB, class_id: Optional[str]):
+    """A class selection narrows reports to the taught grade and subject as well as the roster."""
+    reports = db.query(DiagnosticReportDB).filter(
+        DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, user, class_id)))
+    if class_id:
+        k = class_in_scope(db, user, class_id)
+        reports = reports.filter(DiagnosticReportDB.grade_level == k.grade_level, DiagnosticReportDB.subject == k.subject)
+    return reports
+
+
+def class_topics(db: Session, user: UserDB, class_id: str):
+    k = class_in_scope(db, user, class_id)
+    return db.query(CurriculumRecordDB.id).filter_by(record_type="concept", class_level=k.grade_level, subject=k.subject)
 
 
 def can_manage_class(user: UserDB, klass: ClassDB) -> bool:

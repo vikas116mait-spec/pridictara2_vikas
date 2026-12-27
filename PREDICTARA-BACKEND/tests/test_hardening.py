@@ -191,8 +191,8 @@ def test_admin_can_delete_student_with_activity(client, headers):
         assert client.delete(f"{API}/auth/user/{user['id']}", headers=headers["admin"]).status_code == 200
     finally:
         event.remove(engine, "checkout", enforce)
-        with engine.connect() as conn:
-            conn.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        # The checkout listener affected every pooled SQLite connection. Discard them all.
+        engine.dispose()
     db = SessionLocal()
     for table in ("practice_attempts", "module_completions", "assessment_attempts", "assessment_sessions", "diagnostic_reports"):
         col = "student_id" if table == "diagnostic_reports" else "user_id"

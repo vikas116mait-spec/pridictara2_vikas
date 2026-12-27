@@ -1,6 +1,6 @@
 import { Activity, BarChart3, CircleAlert, FileText, Grid3x3, HeartHandshake, Layers, Target, TrendingUp, Users } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Heatmap, MasteryBars, WeeklyBars } from '../../components/charts'
 import { Alert, Avatar, Button, Card, CardHeader, EmptyState, ErrorState, FilterBar, Input, Modal, ModalActions, PageHeader, Pill, RiskBadge, Select, Spinner, StatTile, Textarea } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
@@ -19,7 +19,7 @@ interface Analytics {
   recurring_misconceptions: { misconception: string; occurrences: number }[]
   candidate_misconceptions: { id: string; misconception: string; follow_up: string | null; student_count: number }[]
   students_requiring_intervention: { student_id: string; student_name: string; report_id: string; risk_level: string; weak_concepts: string[]; persistent_gaps: string[]; needs_further_intervention: boolean; recommended_modules: { module_id: string; concept_id: string; concept_name: string }[] }[]
-  recent_interventions: { id: string; student_name: string; teacher_name: string; concept_id: string; observation: string; action_taken: string | null; recommended_module_name: string | null; mastery_before: number | null; mastery_after: number | null; mastery_after_source: string | null; improvement: number | null; created_at: string }[]
+  recent_interventions: { id: string; student_name: string; teacher_name: string; concept_id: string; observation: string; action_taken: string | null; recommended_module_name: string | null; mastery_before: number | null; mastery_after: number | null; mastery_after_source: string | null; measurement?: { score: number; date: string; questions: number; report_id: string } | null; improvement: number | null; created_at: string }[]
   module_effectiveness: { module_id: string; concept_id: string; concept_name: string; students_completed: number; students_measured: number; avg_mastery_before: number | null; avg_mastery_after: number | null; avg_change: number | null; students_improved: number }[]
   improvement: { students_with_two_or_more: number; students_improved: number; avg_first_accuracy: number | null; avg_latest_accuracy: number | null; retakes: number; concepts_remeasured: number; avg_mastery_change_on_retake: number | null; gaps_closed_on_retake: number; gaps_persisting_on_retake: number }
 }
@@ -32,7 +32,8 @@ export default function ClassAnalytics() {
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
   const [weeks, setWeeks] = useState(8)
-  const [classId, setClassId] = useState('')
+  const [params] = useSearchParams()
+  const [classId, setClassId] = useState(params.get('class_id') ?? '')
   // Chapter-wise reports need a grade and subject to list chapters from.
   const chapters = useApi<{ chapters: Chapter[] }>(grade && subject !== 'all' ? `/knowledge-graph/chapters${qs({ class_level: grade, subject })}` : null)
   const chapter = chapters.data?.chapters.some((c) => c.id === chapterId) ? chapterId : 'all'
@@ -182,7 +183,7 @@ export default function ClassAnalytics() {
               </ul>
             </Card>
             <Card>
-              <CardHeader title="Recent interventions" />
+              <CardHeader title="Recent interventions" subtitle="First later skill check with enough evidence on the same topic. A change alone cannot tell us what caused it." />
               <ul className="divide-y divide-line p-2">
                 {d.recent_interventions.length === 0 && <p className="px-3 py-4 text-sm text-muted">No interventions logged yet.</p>}
                 {d.recent_interventions.map((iv) => (
@@ -191,7 +192,14 @@ export default function ClassAnalytics() {
                     <p className="text-muted">{iv.observation}{iv.action_taken ? ` — ${iv.action_taken}` : ''}</p>
                     {iv.recommended_module_name && <p className="text-xs text-muted">Module assigned: {iv.recommended_module_name}</p>}
                     <p className="mt-1 text-xs text-muted">{iv.teacher_name} · {timeAgo(iv.created_at)}{iv.mastery_before != null && <> · mastery at the time {pct(iv.mastery_before)}</>}</p>
-                    <p className="mt-0.5 text-xs">{iv.mastery_after != null ? <span className="font-medium">Since then: {pct(iv.mastery_after)} ({signed(iv.improvement)}{iv.mastery_after_source === 'measured' ? ', measured in a later diagnostic' : ''})</span> : <span className="text-muted">Not re-assessed since.</span>}</p>
+                    <div className="mt-1 space-y-1 text-xs">
+                      <p>{iv.mastery_before == null ? 'No baseline' : 'Baseline ' + pct(iv.mastery_before)}
+                        {iv.mastery_after_source === 'teacher' && ' · Teacher recorded ' + pct(iv.mastery_after)}</p>
+                      {iv.measurement ? <Link className="block font-semibold hover:underline" to={'/report/' + iv.measurement.report_id}>
+                        Measured {pct(iv.measurement.score)}{iv.mastery_before != null && ' (' + signed(iv.measurement.score - iv.mastery_before) + ')'}
+                        {' · '}{new Date(iv.measurement.date).toLocaleDateString()}{iv.measurement.questions > 0 && ' · ' + iv.measurement.questions + ' questions'} · View report
+                      </Link> : <p className="text-muted">Awaiting a same-topic recheck.</p>}
+                    </div>
                   </li>
                 ))}
               </ul>

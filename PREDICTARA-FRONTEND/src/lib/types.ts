@@ -210,7 +210,7 @@ export interface RetakeTarget {
   concept_id: string | null
 }
 
-export interface ClassComparison { peers: number; enough: boolean; average?: number; above_share?: number | null; concepts?: Record<string, number> }
+export interface ClassComparison { scope: 'class' | 'grade'; label: string; peers: number; enough: boolean; average?: number; above_share?: number | null; concepts?: Record<string, number> }
 
 /** Written by Gemini from the report (POST /report/{id}/focus-plan). Parents get only some fields. */
 export interface FocusPlan {
@@ -225,6 +225,7 @@ export interface FocusPlan {
 export interface Report {
   followups?: FollowupBrief[]
   graded_items?: GradedItem[]
+  chapter_results?: { id: string; name: string; number: number; correct: number; total: number; unsure: number }[]
   class_comparison?: ClassComparison | null
   coverage?: Coverage | null
   cognitive_profile?: Partial<CognitiveProfile>
@@ -384,6 +385,7 @@ export interface QueueItem {
 // Classes, assignments and parent messages
 // -------------------------------------------------------------
 export interface ClassInfo {
+  weekly_summaries: boolean | null
   id: string
   name: string
   grade_level: number
@@ -414,6 +416,7 @@ export interface Assignment {
 }
 
 export interface ClassAssignment extends Assignment {
+  targeted: boolean
   done: number
   started: number
   students: number
@@ -421,6 +424,8 @@ export interface ClassAssignment extends Assignment {
 }
 
 export interface MyAssignment extends Assignment {
+  subject: string
+  chapter_ids?: string[] | null
   class_name: string
   grade_level: number
   status: AssignmentStatus
@@ -436,6 +441,7 @@ export interface RosterRow {
   last_active: string | null
   skill_checks: number
   weak_topics: number
+  assignments_total: number
   assignments_done: number
 }
 

@@ -10,6 +10,13 @@ import { ERROR_LABELS, humanize, pct } from '../lib/format'
 import { useT } from '../lib/i18n'
 import type { Diagnosis, FocusPlan, FollowupActivity, KeyFinding, Report } from '../lib/types'
 
+export function EvidenceStrength({ diagnosis: d }: { diagnosis: Diagnosis }) {
+  const { t } = useT()
+  const level = d.status === 'insufficient_evidence' || d.supporting_question_ids.length < 3 || !(d.confidence >= 0.65)
+    ? t('Limited confidence') : d.confidence >= 0.85 ? t('Higher confidence') : t('Moderate confidence')
+  return <span className="block text-xs font-medium text-muted">{level}</span>
+}
+
 const MAX_FOCUS = 3
 
 /** A first classroom move for each kind of mistake, used until (or without) the AI plan. */
@@ -95,14 +102,17 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
         <CardHeader icon={Crosshair} title={t('Where to focus')} subtitle={t('The topics to work on first, with the evidence behind each')} />
         <div className="space-y-5 p-5 pt-4">
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <Stat value={pct(ev.accuracy ?? 0)} label={t('Score')} sub={cmp?.average != null ? t('Class average {v}', { v: pct(cmp.average) }) : t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })} />
+            <Stat value={pct(ev.accuracy ?? 0)} label={t('Score')} sub={cmp?.average != null ? t('Peer average {v}', { v: pct(cmp.average) }) : t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })} />
             <Stat value={`${mastered}/${r.diagnoses_matrix.length}`} label={t('Topics mastered')} sub={t('{n} to work on', { n: ordered.length })} />
             <Stat value={firstTry != null ? pct(firstTry) : '—'} label={t('Right first time')} sub={(ev.changed_to_incorrect ?? 0) > 0 ? t('{n} changed away from the right answer', { n: ev.changed_to_incorrect ?? 0 }) : t('Before any change of mind')} />
             {cmp?.above_share != null
-              ? <Stat value={`${cmp.above_share}%`} label={t('Of the class scored lower')} sub={t('Compared with {n} classmates', { n: cmp.peers })} />
+              ? <Stat value={`${cmp.above_share}%`} label={t('Percentile')} sub={t('Compared with {n} peers', { n: cmp.peers })} />
               : <Stat value={pace?.avg_seconds != null ? `${pace.avg_seconds}s` : '—'} label={t('Time per question')} sub={pace?.expected_seconds != null ? t('about {s}s expected', { s: pace.expected_seconds }) : ''} />}
           </div>
 
+          {r.class_comparison && <p className="text-xs text-muted">
+            {r.class_comparison.label} · {cmp ? t('Same test scope. Ties count halfway in the percentile.') : t('At least three matching peers are needed for a comparison.')}
+          </p>}
           {(isStaff || !r.awaiting_review) && <Findings items={ev.key_findings ?? []} />}
 
           {p?.session_quality?.doubtful && (
@@ -150,7 +160,8 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
                       <div className="w-full shrink-0 sm:w-44 sm:text-right">
                         <p className="text-xl font-bold tabular">{t('{right} of {n} right', { right: rightOf(d), n: d.supporting_question_ids.length })}</p>
                         <ProgressBar value={d.accuracy} className="mt-1" label={t('{name}: answers right', { name: d.concept_name })} />
-                        <p className="mt-1 text-xs text-muted">{t('Mastery estimate {v}', { v: pct(d.score) })}{avg != null ? ` · ${t('Class average {v}', { v: pct(avg) })}` : ''}</p>
+                        <EvidenceStrength diagnosis={d} />
+                        <p className="mt-1 text-xs text-muted">{t('Mastery estimate {v}', { v: pct(d.score) })}{avg != null ? ` · ${t('Peer average {v}', { v: pct(avg) })}` : ''}</p>
                       </div>
                     </div>
                     <div className={clsx('mt-3 grid grid-cols-1 gap-4 text-sm', isStaff ? 'md:grid-cols-3' : 'md:grid-cols-2')}>
@@ -229,7 +240,7 @@ export function TeacherFocus({ report: r, isStaff, onChanged }: { report: Report
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card className="avoid-break">
-          <CardHeader icon={ListOrdered} title={t('Topic scores')} subtitle={cmp ? t('This student against the class average (dashed line: mastery)') : t('Dashed line: mastery')} />
+          <CardHeader icon={ListOrdered} title={t('Topic scores')} subtitle={cmp ? t('Student and peer averages by topic') : t('Dashed line: mastery')} />
           <div className="p-5 pt-3"><TopicCompare items={r.diagnoses_matrix.map((d) => ({ name: d.concept_name, score: d.score, classAverage: cmp?.concepts?.[d.concept_id] ?? null }))} /></div>
         </Card>
         {timeline.length > 0 && (

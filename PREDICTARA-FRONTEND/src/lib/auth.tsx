@@ -81,6 +81,6 @@ export function useAuth() {
 export const HOME_BY_ROLE: Record<string, string> = {
   STUDENT: '/student',
   PARENT: '/parent',
-  TEACHER: '/teacher',
+  TEACHER: '/teacher/today',
   ADMIN: '/admin',
 }

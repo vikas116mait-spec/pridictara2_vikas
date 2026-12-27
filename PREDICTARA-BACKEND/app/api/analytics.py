@@ -7,6 +7,8 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
+    class_reports,
+    class_topics,
     ensure_can_view_student,
     get_current_user,
     require_admin,
@@ -107,16 +109,14 @@ def class_heatmap(
     only = None
     if chapter_id and chapter_id.lower() != "all":
         only = {c.id for c in chapter_concepts(db, chapter_id)}
-    q = db.query(DiagnosticReportDB)
-    scope = student_ids_in_scope(db, staff, class_id)
-    if scope is not None:
-        q = q.filter(DiagnosticReportDB.student_id.in_(scope))
+    q = class_reports(db, staff, class_id)
     if subject and subject.lower() != "all":
         q = q.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     if grade is not None:
         q = q.filter(DiagnosticReportDB.grade_level == grade)
 
     # Latest score per (student, concept), walking reports newest first.
+    measured = {}
     latest: Dict[str, Dict[str, float]] = defaultdict(dict)
     names: Dict[str, str] = {}
     students: Dict[str, str] = {}
@@ -129,6 +129,7 @@ def class_heatmap(
         students.setdefault(rep.student_id, rep.student_name or "Student")
         for cid, info in scores.items():
             names.setdefault(cid, info["name"])
+            measured.setdefault((rep.student_id, cid), {"status": info["status"], "date": iso(rep.created_at)})
             latest[rep.student_id].setdefault(cid, info["score"])
 
     concept_ids = sorted(names, key=lambda c: sum(latest[s].get(c, 1) for s in students) / max(len(students), 1))
@@ -136,7 +137,7 @@ def class_heatmap(
         "students": [{"id": sid, "name": students[sid]} for sid in sorted(students, key=lambda s: students[s])],
         "concepts": [{"id": cid, "name": names[cid]} for cid in concept_ids],
         "cells": [
-            {"student_id": sid, "concept_id": cid, "score": score}
+            {"student_id": sid, "concept_id": cid, "score": score, **measured[sid, cid]}
             for sid, row in latest.items()
             for cid, score in row.items()
         ],
@@ -162,11 +163,14 @@ def class_trends(
     start = tomorrow - timedelta(weeks=weeks)
     scope = student_ids_in_scope(db, staff, class_id)
 
-    rq = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.created_at >= start)
+    rq = class_reports(db, staff, class_id).filter(DiagnosticReportDB.created_at >= start)
     pq = db.query(PracticeAttemptDB).filter(PracticeAttemptDB.created_at >= start)
     mq = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.completed_at >= start)
     if scope is not None:
-        rq = rq.filter(DiagnosticReportDB.student_id.in_(scope))
+        if class_id:
+            taught = class_topics(db, staff, class_id)
+            pq = pq.filter(PracticeAttemptDB.concept_id.in_(taught))
+            mq = mq.filter(ModuleCompletionDB.concept_id.in_(taught))
         pq = pq.filter(PracticeAttemptDB.user_id.in_(scope))
         mq = mq.filter(ModuleCompletionDB.user_id.in_(scope))
 

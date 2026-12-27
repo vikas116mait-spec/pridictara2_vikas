@@ -20,13 +20,13 @@ from app.models.db_models import (
     UserDB,
 )
 from app.models.schemas import AssessmentSubmission, OCRRequest, PipelineResponse, Question, QuestionTelemetry
-from app.services.bank_tests import Difficulty, bank_options, make_bank_test
+from app.services.bank_tests import Difficulty, bank_options, bank_target, make_bank_test
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.gemini_service import gemini_service
 from app.services.graph import canonical_id, chapter_order, concept_metadata, curriculum_for, offered_chapters
 from app.services.pipeline_engine import GradedResponse, PipelineInput, pipeline_engine
 from app.services.question_bank import canonical, grade, to_public
-from app.services.sessions import abandon_open_sessions, claim_for_submission, is_live, release_claim, resolve_target
+from app.services.sessions import abandon_open_sessions, claim_for_submission, is_live, release_claim
 
 logger = logging.getLogger("predictara.assessment")
 
@@ -166,16 +166,17 @@ def retake_concept_ids(db: Session, user_id: str, reassessment: bool, target: di
 @router.get("/diagnostic/bank-options")
 def diagnostic_bank_options(
     mode: str = "chapter", chapter_id: Optional[str] = None, concept_id: Optional[str] = None,
-    grade: int = Query(6, ge=1, le=12), subject: str = "Mathematics",
+    grade: int = Query(6, ge=1, le=12), subject: str = "Mathematics", chapter_ids: Optional[str] = Query(None, max_length=2100),
     user: UserDB = Depends(get_current_user), db: Session = Depends(get_db),
 ):
     """Counts only. Starting the test rechecks eligibility in case a teacher has edited the bank."""
-    return bank_options(db, resolve_target(db, mode, grade, subject, chapter_id, concept_id))
+    return bank_options(db, bank_target(db, mode, grade, subject, chapter_id, concept_id, chapter_ids))
 
 
 @router.get("/diagnostic/generate")
 def generate_diagnostic_assessment(
     mode: str = Query("chapter"),
+    chapter_ids: Optional[str] = Query(None, max_length=2100),
     grade: int = Query(6, ge=1, le=12),
     subject: str = Query("Mathematics"),
     chapter_id: Optional[str] = Query(None),
@@ -192,10 +193,14 @@ def generate_diagnostic_assessment(
     Start a bank test or legacy diagnostic and store its questions in a private assessment session.
     Submit answers to /pipeline/evaluate with the returned session_id.
     """
-    target = resolve_target(db, mode, grade, subject, chapter_id, concept_id)
+    target = bank_target(db, mode, grade, subject, chapter_id, concept_id, chapter_ids)
     mode, grade, subject = target["mode"], target["grade"], target["subject"]
     chapter_id, concept_id = target["chapter_id"], target["concept_id"]
     preferred = retake_concept_ids(db, user.id, reassessment, target)
+    if target.get("chapter_ids"):
+        if reassessment:
+            raise HTTPException(422, "Use a chapter or topic for a reassessment.")
+        difficulty = difficulty or "mixed"
     if difficulty is not None:
         result = make_bank_test(db, target, user.id, difficulty, preferred)
     else:
@@ -465,8 +470,9 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
             session_id=session.id if session else None,
             assessment_id=submission.assessment_id,
             diagnostic_mode=(session.mode if session else None) or submission.diagnostic_mode or "chapter",
-            selected_chapter_id=(session.chapter_id if session else None) or submission.chapter_id,
-            selected_concept_id=(session.concept_id if session else None) or submission.concept_id,
+            chapter_ids=sorted({q["chapter_id"] for q in session.questions}) if session.mode in ("subject", "chapters") else None,
+            selected_chapter_id=session.chapter_id,
+            selected_concept_id=session.concept_id,
             learning_difficulty_note=(submission.learning_difficulty_note or (session.state or {}).get("note") or None),
             is_reassessment=is_reassessment,
             status="COMPLETED",

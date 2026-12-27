@@ -1,6 +1,6 @@
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye, Hourglass } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Alert, Avatar, Button, Card, EmptyState, ErrorState, Modal, ModalActions, PageHeader, Pill, Segmented, Spinner, StatTile, Textarea } from '../../components/ui'
 import { ApiError, post, qs } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
@@ -9,7 +9,8 @@ import { ClassPicker } from '../../components/ClassPicker'
 import type { QueueItem } from '../../lib/types'
 
 export default function ReviewQueue() {
-  const [classId, setClassId] = useState('')
+  const [params] = useSearchParams()
+  const [classId, setClassId] = useState(params.get('class_id') ?? '')
   const { data, error, loading, reload } = useApi<QueueItem[]>(`/moderator/queue${qs({ class_id: classId || undefined })}`)
   const [filter, setFilter] = useState<'PENDING' | 'APPROVED'>('PENDING')
   const [target, setTarget] = useState<QueueItem | null>(null)

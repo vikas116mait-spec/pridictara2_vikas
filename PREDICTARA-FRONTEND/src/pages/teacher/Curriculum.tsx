@@ -6,7 +6,8 @@ import { ApiError, post, qs } from '../../lib/api'
 import { CLASS_LEVELS } from '../../lib/classes'
 import { useApi } from '../../lib/hooks'
 import type { Chapter } from '../../lib/types'
-import ConceptGraph from './ConceptGraph'
+import ConceptGraph, { type Reading } from './ConceptGraph'
+import { ClassPicker } from '../../components/ClassPicker'
 import { AddLink, ChapterContent, ChapterTools, ConceptDialog, DeleteConceptDialog, QuestionBank, removeLink } from './CurriculumEditor'
 
 interface CigRecord { id: string; name: string; description: string; source_or_target: string; relation: string; status: string; evidence_or_trigger: string; intervention_or_followup: string; verified_by?: string | null }
@@ -32,6 +33,12 @@ export default function Curriculum() {
     })
   }, [chapters.data])
   const graph = useApi<ChapterGraph>(chapterId ? `/knowledge-graph/chapter/${chapterId}` : null)
+  const [classId, setClassId] = useState('')
+  const [student, setStudent] = useState('')
+  const heatmap = useApi<{ students: { id: string; name: string }[]; cells: Reading[] }>(
+    chapterId ? '/analytics/class/heatmap' + qs({ grade, subject, chapter_id: chapterId, class_id: classId || undefined }) : null)
+  const results = !heatmap.loading && !heatmap.error ? heatmap.data : null
+  const readings = student && results ? new Map(results.cells.filter(c => c.student_id === student).map(c => [c.concept_id, c])) : null
   const [selected, setSelected] = useState<string | null>(null)
   const [verifyError, setVerifyError] = useState<string | null>(null)
   const [conceptDialog, setConceptDialog] = useState<'new' | 'edit' | 'delete' | null>(null)
@@ -123,7 +130,20 @@ export default function Curriculum() {
           {view === 'graph' && (
             <Card className="mb-6">
               <CardHeader icon={Network} title="Concept graph" subtitle={`${g.concepts.length} concepts · ${g.edges.length} links · select a concept to see its details below`} action={<Button size="sm" variant="secondary" icon={Plus} onClick={() => setConceptDialog('new')}>Add concept</Button>} />
-              <ConceptGraph
+              <div className="flex flex-wrap items-end gap-3 px-5 pb-2">
+                <ClassPicker value={classId} onChange={v => { setClassId(v); setStudent('') }} />
+                <div className="min-w-0 flex-1 basis-52">
+                  <Select label="Student progress" value={student} onChange={e => setStudent(e.target.value)} disabled={!results}>
+                    <option value="">Curriculum only</option>
+                    {student && !results?.students.some(s => s.id === student) && <option value={student}>No scores in this chapter</option>}
+                    {results?.students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </Select>
+                </div>
+                {heatmap.error && <button className="text-sm underline" onClick={heatmap.reload}>Retry student scores</button>}
+              </div>
+              {results && !results.students.length && <p className="px-5 py-2 text-sm text-muted">No student results in this chapter yet.</p>}
+              {readings && <p className="px-5 py-2 text-sm text-muted">Latest result for each topic. Green means mastered, amber means developing, red means needs practice and grey means limited or missing evidence.</p>}
+              <ConceptGraph readings={readings}
                 nodes={g.concepts.map((c) => ({ id: c.id, name: c.name, status: c.status }))}
                 edges={links.filter((l) => l.parts.length === 2).map((l) => ({ id: l.e.id, source: l.parts[0], target: l.parts[1], relation: l.e.relation }))}
                 selected={focus} onSelect={setSelected}

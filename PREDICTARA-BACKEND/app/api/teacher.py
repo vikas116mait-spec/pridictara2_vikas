@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional, Set
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import in_scope, require_staff, school_user_ids, student_ids_in_scope
+from app.api.deps import class_reports, class_topics, in_scope, require_staff, school_user_ids, student_ids_in_scope
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -24,12 +24,12 @@ router = APIRouter(tags=["teacher"])
 RISK_ORDER = {"CRITICAL": 0, "HIGH": 1, "MODERATE": 2, "LOW": 3}
 
 
-def _intervention_dict(iv: TeacherInterventionDB, measured_after: Optional[float] = None, names: Optional[Dict[str, str]] = None) -> dict:
+def _intervention_dict(iv: TeacherInterventionDB, measurement: Optional[dict] = None, names: Optional[Dict[str, str]] = None) -> dict:
     """
     An intervention with its outcome. "mastery_after" is what the teacher recorded, or failing that the student's
     first measured score for the concept after the intervention, so improvement is tracked without extra typing.
     """
-    after = iv.mastery_after if iv.mastery_after is not None else measured_after
+    after = iv.mastery_after if iv.mastery_after is not None else (measurement or {}).get("score")
     concept = canonical_id(iv.recommended_module_id[4:]) if (iv.recommended_module_id or "").startswith("mod_") else None
     return {
         "id": iv.id,
@@ -43,6 +43,7 @@ def _intervention_dict(iv: TeacherInterventionDB, measured_after: Optional[float
         "action_taken": iv.action_taken,
         "recommended_module_id": iv.recommended_module_id,
         "recommended_module_name": (names or {}).get(concept) if concept else None,
+        "measurement": measurement,
         "mastery_before": iv.mastery_before,
         "mastery_after": after,
         "mastery_after_source": "teacher" if iv.mastery_after is not None else ("measured" if after is not None else None),
@@ -65,7 +66,7 @@ def _diagnoses(rep: DiagnosticReportDB, only: Optional[Set[str]] = None) -> List
 def _scoped_reports(db: Session, staff: UserDB, subject: Optional[str], grade: Optional[int],
                     class_id: Optional[str] = None) -> List[DiagnosticReportDB]:
     """Reports of the students this staff member covers (optionally one class), newest first."""
-    query = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, staff, class_id)))
+    query = class_reports(db, staff, class_id)
     if subject and subject.lower() != "all":
         query = query.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     if grade is not None:
@@ -190,6 +191,10 @@ def get_teacher_learning_analytics(
     """
     scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
+    activities = only
+    if class_id:
+        taught = {cid for (cid,) in class_topics(db, staff, class_id)}
+        activities = taught if only is None else taught & only
     reports = _scoped_reports(db, staff, subject, grade, class_id)
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
@@ -263,14 +268,14 @@ def get_teacher_learning_analytics(
             concept_gap_counts.setdefault(cid, set()).add(sid)
 
     completions = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope)).all()
-    if only is not None:
-        completions = [c for c in completions if canonical_id(c.concept_id) in only]
+    if activities is not None:
+        completions = [c for c in completions if canonical_id(c.concept_id) in activities]
     completed = sum(1 for c in completions if c.status == "completed")
     week_ago = utcnow() - timedelta(days=7)
     iv_q = db.query(TeacherInterventionDB).filter(TeacherInterventionDB.student_id.in_(scope))
+    if activities is not None:
+        iv_q = iv_q.filter(TeacherInterventionDB.concept_id.in_(activities))
     interventions = iv_q.order_by(TeacherInterventionDB.created_at.desc()).limit(20).all()
-    if only is not None:
-        interventions = [iv for iv in interventions if canonical_id(iv.concept_id) in only]
     needing.sort(key=lambda s: (not s["needs_further_intervention"], RISK_ORDER.get(s["risk_level"], 4)))
 
     return {
@@ -321,6 +326,10 @@ def get_weekly_progress_report(
     prev_start = start - timedelta(days=7)
     scope = student_ids_in_scope(db, staff, class_id)
     only = _chapter_scope(db, chapter_id)
+    activities = only
+    if class_id:
+        taught = {cid for (cid,) in class_topics(db, staff, class_id)}
+        activities = taught if only is None else taught & only
     reports = _scoped_reports(db, staff, subject, grade, class_id)  # newest first
     if only is not None:
         reports = [r for r in reports if _diagnoses(r, only)]
@@ -351,18 +360,18 @@ def get_weekly_progress_report(
 
     completions = [
         c for c in db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope), ModuleCompletionDB.status == "completed")
-        if in_week(c.completed_at) and (only is None or canonical_id(c.concept_id) in only)
+        if in_week(c.completed_at) and (activities is None or canonical_id(c.concept_id) in activities)
     ]
     practice = [
         p for p in db.query(PracticeAttemptDB).filter(
             PracticeAttemptDB.user_id.in_(scope), PracticeAttemptDB.created_at >= start, PracticeAttemptDB.created_at < end)
-        if only is None or canonical_id(p.concept_id) in only
+        if activities is None or canonical_id(p.concept_id) in activities
     ]
     interventions = [
         iv for iv in db.query(TeacherInterventionDB).filter(
             TeacherInterventionDB.student_id.in_(scope), TeacherInterventionDB.created_at >= start,
             TeacherInterventionDB.created_at < end).order_by(TeacherInterventionDB.created_at.desc())
-        if only is None or canonical_id(iv.concept_id) in only
+        if activities is None or canonical_id(iv.concept_id) in activities
     ]
 
     opened: Dict[str, set] = {}
@@ -448,36 +457,31 @@ def get_weekly_progress_report(
     }
 
 
-def _mastery_since(db: Session, iv: TeacherInterventionDB) -> Optional[float]:
-    """The student's first measured score for the concept after the intervention was logged, if any."""
-    if not iv.created_at:
-        return None
-    rows = (
-        db.query(DiagnosticReportDB.diagnoses_matrix)
-        .filter(DiagnosticReportDB.student_id == iv.student_id, DiagnosticReportDB.created_at > iv.created_at)
-        .order_by(DiagnosticReportDB.created_at.asc())
-        .limit(20)
-    )
-    wanted = canonical_id(iv.concept_id)
-    for (matrix,) in rows:
+def _measurement(db, student_id, concept_id, after=None):
+    """Use the nearest report with enough evidence for this exact topic.
+    Keep the report link even if the teacher separately recorded an outcome."""
+    rows = db.query(DiagnosticReportDB.id, DiagnosticReportDB.diagnoses_matrix, DiagnosticReportDB.created_at).filter(
+        DiagnosticReportDB.student_id == student_id)
+    if after:
+        rows = rows.filter(DiagnosticReportDB.created_at > after).order_by(DiagnosticReportDB.created_at)
+    else:
+        rows = rows.order_by(DiagnosticReportDB.created_at.desc())
+    wanted = canonical_id(concept_id)
+    for rid, matrix, when in rows.yield_per(25):
         for d in matrix or []:
-            if isinstance(d, dict) and canonical_id(d.get("concept_id")) == wanted and d.get("score") is not None:
-                return float(d["score"])
+            if (isinstance(d, dict) and canonical_id(d.get("concept_id")) == wanted
+                    and d.get("status") != "insufficient_evidence" and d.get("score") is not None):
+                return {"score": float(d["score"]), "report_id": rid, "date": iso(when),
+                        "questions": len(d.get("supporting_question_ids") or [])}
     return None
 
 
-def _latest_mastery(db: Session, student_id: str, concept_id: str) -> Optional[float]:
-    """The student's most recent measured score for the concept, or None when it was never assessed."""
-    for (matrix,) in (
-        db.query(DiagnosticReportDB.diagnoses_matrix)
-        .filter(DiagnosticReportDB.student_id == student_id)
-        .order_by(DiagnosticReportDB.created_at.desc())
-        .limit(20)
-    ):
-        for d in matrix or []:
-            if isinstance(d, dict) and canonical_id(d.get("concept_id")) == canonical_id(concept_id) and d.get("score") is not None:
-                return float(d["score"])
-    return None
+def _mastery_since(db, iv):
+    return _measurement(db, iv.student_id, iv.concept_id, iv.created_at) if iv.created_at else None
+
+
+def _latest_mastery(db, student_id, concept_id):
+    return (_measurement(db, student_id, concept_id) or {}).get("score")
 
 
 @router.post("/teacher/interventions", status_code=201)

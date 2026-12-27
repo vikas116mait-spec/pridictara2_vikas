@@ -1,6 +1,6 @@
 import { CheckCircle2, ClipboardCheck, Hourglass, Inbox, Repeat2, Search, Send } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ClassPicker } from '../../components/ClassPicker'
 import { FollowupCard } from '../../components/Followups'
 import { Alert, Button, Card, CardHeader, EmptyState, ErrorState, MasteryBadge, PageHeader, Spinner } from '../../components/ui'
@@ -13,14 +13,15 @@ import type { FollowupBrief, FollowupQueue } from '../../lib/types'
 /** The teacher's list of follow-ups: who to check, whose check to judge, rechecks due, loops to close. */
 export default function FollowupsPage() {
   const { t } = useT()
-  const [classId, setClassId] = useState('')
+  const [params] = useSearchParams()
+  const [classId, setClassId] = useState(params.get('class_id') ?? '')
   const { data, error, loading, reload } = useApi<FollowupQueue>(`/followups/queue${qs({ class_id: classId || undefined })}`)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
 
-  if (loading && !data) return <Spinner />
-  if (error && !data) return <ErrorState error={error} onRetry={reload} />
+  if (loading) return <Spinner />
+  if (error) return <ErrorState error={error} onRetry={reload} />
   const q = data!
   const key = (n: FollowupQueue['needs_check'][number]) => `${n.student_id}|${n.activity_id}|${n.report_id}`
 
@@ -58,7 +59,7 @@ export default function FollowupsPage() {
       <PageHeader
         title={t('Follow-ups')}
         subtitle={t('Check a report finding with the student, teach it, and recheck a week later')}
-        action={<ClassPicker value={classId} onChange={setClassId} className="w-full sm:w-48" />}
+        action={<ClassPicker value={classId} onChange={id => { setPicked(new Set()); setClassId(id) }} className="w-full sm:w-48" />}
       />
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {empty && <Card><EmptyState icon={Inbox} title={t('Nothing to follow up yet')}>{t('When a report shows a finding an activity can check (for now: perimeter or area), the student appears here.')}</EmptyState></Card>}

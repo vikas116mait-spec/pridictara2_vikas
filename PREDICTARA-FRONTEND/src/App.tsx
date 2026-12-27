@@ -20,6 +20,8 @@ const FollowupsQueue = lazy(() => import('./pages/teacher/Followups'))
 const StartDiagnostic = lazy(() => import('./pages/StartDiagnostic'))
 const StudentDashboard = lazy(() => import('./pages/StudentDashboard'))
 const ClassAnalytics = lazy(() => import('./pages/teacher/ClassAnalytics'))
+const Today = lazy(() => import('./pages/teacher/Today'))
+const TeacherQuestions = lazy(() => import('./pages/teacher/TeacherQuestions'))
 const Curriculum = lazy(() => import('./pages/teacher/Curriculum'))
 const ReviewQueue = lazy(() => import('./pages/teacher/ReviewQueue'))
 const WeeklyReport = lazy(() => import('./pages/teacher/WeeklyReport'))
@@ -66,12 +68,14 @@ export default function App() {
           <Route path="/teacher/followups" element={<Protected roles={STAFF}><FollowupsQueue /></Protected>} />
           <Route path="/students/:studentId" element={<StudentDashboard />} />
           <Route path="/parent" element={<Protected roles={['PARENT']}><ParentPage /></Protected>} />
+          <Route path="/teacher/today" element={<Protected roles={STAFF}><Today /></Protected>} />
           <Route path="/teacher" element={<Protected roles={STAFF}><ReviewQueue /></Protected>} />
           <Route path="/teacher/classes" element={<Protected roles={STAFF}><ClassesPage /></Protected>} />
           <Route path="/teacher/classes/:classId" element={<Protected roles={STAFF}><ClassDetailPage /></Protected>} />
           <Route path="/messages" element={<Protected roles={['PARENT', ...STAFF]}><MessagesPage /></Protected>} />
           <Route path="/teacher/analytics" element={<Protected roles={STAFF}><ClassAnalytics /></Protected>} />
           <Route path="/teacher/weekly" element={<Protected roles={STAFF}><WeeklyReport /></Protected>} />
+          <Route path="/teacher/questions" element={<Protected roles={STAFF}><TeacherQuestions /></Protected>} />
           <Route path="/teacher/curriculum" element={<Protected roles={STAFF}><Curriculum /></Protected>} />
           <Route path="/admin" element={<Protected roles={['ADMIN']}><AdminHome /></Protected>} />
           <Route path="/admin/import" element={<Protected roles={['ADMIN']}><ImportStudents /></Protected>} />

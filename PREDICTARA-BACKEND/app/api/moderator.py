@@ -4,7 +4,7 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session
 
-from app.api.deps import in_scope, require_admin, require_staff, student_ids_in_scope
+from app.api.deps import class_reports, in_scope, require_admin, require_staff
 from app.core.config import settings
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import DiagnosticReportDB, SchoolDB, UserDB
@@ -67,10 +67,7 @@ def get_moderator_queue(
     """Diagnostic reports awaiting (or past) teacher review."""
     school = _school(db, user)
     sla_days = school.moderator_sla_days if school else settings.MODERATOR_SLA_DAYS
-    q = db.query(DiagnosticReportDB)
-    scope = student_ids_in_scope(db, user, class_id)
-    if scope is not None:
-        q = q.filter(DiagnosticReportDB.student_id.in_(scope))
+    q = class_reports(db, user, class_id)
     reports = q.order_by(DiagnosticReportDB.created_at.desc()).all()
 
     queue: List[ModeratorQueueItem] = []

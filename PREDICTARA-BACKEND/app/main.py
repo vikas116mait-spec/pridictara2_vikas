@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -12,12 +13,22 @@ from app.core.config import settings
 from app.core.database import engine
 from app.core.init_db import seed_database
 from app.core.migrate import run_migrations
+from app.services.weekly_summaries import run as weekly_summaries
 
 logging.basicConfig(
     level=settings.LOG_LEVEL.upper(),
     format="%(asctime)s %(levelname)s [%(name)s] %(message)s",
 )
 logger = logging.getLogger("predictara")
+
+
+async def summary_worker():
+    while True:
+        try:
+            await asyncio.to_thread(weekly_summaries)
+        except Exception:
+            logger.exception("Weekly summaries failed. Retrying in one hour.")
+        await asyncio.sleep(3600)
 
 
 @asynccontextmanager
@@ -28,7 +39,13 @@ async def lifespan(app: FastAPI):
         if settings.AUTO_MIGRATE:
             run_migrations()
         seed_database()
-    yield
+    worker = None if settings.SERVERLESS else asyncio.create_task(summary_worker())
+    try:
+        yield
+    finally:
+        if worker:
+            worker.cancel()
+            await asyncio.gather(worker, return_exceptions=True)
 
 
 app = FastAPI(

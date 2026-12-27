@@ -9,7 +9,7 @@ import type { Chapter } from '../../lib/types'
 export interface ConceptRef { id: string; name: string; description: string; status: string }
 
 interface BankOption { id: string; key: string; text: string; is_correct: boolean; error_category?: string | null; error_code?: string | null; rationale?: string | null }
-interface BankQuestion {
+export interface BankQuestion {
   id: string; concept_id: string; title: string; prompt: string; difficulty: string; category: string
   options: BankOption[]; solution_steps: string[]
   status: 'verified' | 'draft' | 'needs_revision'; source: 'ai' | 'sample' | 'teacher' | 'seed'; use: 'test' | 'practice'; in_use: boolean; review_notes: string
@@ -612,7 +612,7 @@ export function QuestionBank({ concept, chapterId, aiVersion, onChanged }: { con
 
 interface DraftOption { id: string; text: string; is_correct: boolean; error_category: string; rationale: string }
 
-function QuestionDialog({ concept, chapterId, question, onClose, onSaved }: { concept: ConceptRef; chapterId: string; question: BankQuestion | null; onClose: () => void; onSaved: () => void }) {
+export function QuestionDialog({ concept, chapterId, question, onClose, onSaved }: { concept: ConceptRef; chapterId: string; question: BankQuestion | null; onClose: () => void; onSaved: () => void }) {
   const [prompt, setPrompt] = useState(question?.prompt ?? '')
   const [use, setUse] = useState<'test' | 'practice'>(question?.use ?? 'test')
   const [difficulty, setDifficulty] = useState(question?.difficulty ?? 'medium')

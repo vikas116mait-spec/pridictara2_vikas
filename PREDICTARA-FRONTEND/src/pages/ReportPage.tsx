@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
 import { CognitiveProfile } from '../components/CognitiveProfile'
-import { Findings, TeacherFocus } from '../components/TeacherFocus'
+import { Findings, TeacherFocus, EvidenceStrength } from '../components/TeacherFocus'
 import { ReportFollowups } from '../components/Followups'
 import { useTutor } from '../components/Tutor'
 import { ConfettiLayer } from '../components/fun'
@@ -135,7 +135,7 @@ export default function ReportPage() {
         {isOwner ? (
           <div className="relative space-y-2 text-center md:text-left">
             <p className="text-2xl font-bold tabular sm:text-3xl">{t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })}</p>
-            <p className="text-sm text-muted">{r.prescription.length > 0 ? t(r.prescription.length === 1 ? 'Your path below shows the {n} topic to practise next, in order.' : 'Your path below shows the {n} topics to practise next, in order.', { n: r.prescription.length }) : t('You know everything in this skill check. Try a new chapter!')}</p>
+            <p className="text-sm text-muted">{r.prescription.length > 0 ? t(r.prescription.length === 1 ? 'Your path below shows the {n} topic to practise next, in order.' : 'Your path below shows the {n} topics to practise next, in order.', { n: r.prescription.length }) : t('Review your answers or try another skill check.')}</p>
             {(ev.changed_to_correct ?? 0) > 0 && <p className="text-sm text-muted">{t(ev.changed_to_correct === 1 ? 'You fixed {n} answer by checking your work. Nice!' : 'You fixed {n} answers by checking your work. Nice!', { n: ev.changed_to_correct ?? 0 })}</p>}
           </div>
         ) : (
@@ -164,6 +164,18 @@ export default function ReportPage() {
         </div>
         )}
       </Card>
+
+      {!!r.chapter_results?.length && <Card className="p-5">
+        <h2 className="font-semibold">{t('Results by chapter')}</h2>
+        <p className="mt-1 text-sm text-muted">{t('Each score covers only the questions in this test.')}</p>
+        <ul className="mt-3 divide-y divide-line">
+          {r.chapter_results.map(c => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm">
+            <span className="min-w-40 flex-1">{c.number}. {c.name}</span>
+            <span className="text-right"><strong>{c.total ? t('{right} of {total} right', { right: c.correct, total: c.total }) : t('No answers')}</strong>
+              {c.unsure > 0 && <span className="block text-xs text-muted">{t('{n} unsure', { n: c.unsure })}</span>}</span>
+          </li>)}
+        </ul>
+      </Card>}
 
       {!isOwner && <TeacherFocus report={r} isStaff={isStaff} onChanged={reload} />}
 
@@ -199,6 +211,7 @@ export default function ReportPage() {
           {isOwner ? t('See topic by topic') : t('Concept by concept')}
           {isOwner && <ChevronDown className="size-4 text-muted transition group-open:rotate-180" />}
         </summary>
+        <p className="mb-4 text-sm text-muted">{t('Confidence reflects how many answers support the finding and how consistent they are. It is not a probability.')}</p>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {r.diagnoses_matrix.map((d) => (
             <Card key={d.concept_id} className="avoid-break p-5 animate-fade-up">
@@ -209,6 +222,7 @@ export default function ReportPage() {
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-lg font-bold tabular sm:text-xl">{t('{right} of {n} right', { right: Math.round(d.accuracy * d.supporting_question_ids.length), n: d.supporting_question_ids.length })}</p>
+                  <EvidenceStrength diagnosis={d} />
                   <p className="text-xs text-muted">{t('Mastery estimate {v}', { v: pct(d.score) })}</p>
                 </div>
               </div>

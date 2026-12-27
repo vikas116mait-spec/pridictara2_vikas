@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   Menu,
   LibraryBig,
+  ListChecks,
   LogOut,
   MessageSquare,
   Moon,
@@ -55,7 +56,8 @@ const NAV: Record<Role, NavGroup[]> = {
     ],
   }],
   TEACHER: [
-    { label: 'Today', items: [
+    { label: 'Teaching', items: [
+      { to: '/teacher/today', label: 'Today', icon: Home },
       { to: '/teacher', label: 'Review queue', icon: ClipboardCheck, tab: 'Review' },
       { to: '/teacher/followups', label: 'Follow-ups', icon: Repeat2 },
       { to: '/messages', label: 'Messages', icon: MessageSquare },
@@ -65,7 +67,7 @@ const NAV: Record<Role, NavGroup[]> = {
       { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
       { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
     ] },
-    { label: 'Content', items: [{ to: '/teacher/curriculum', label: 'Curriculum graph', icon: Network }] },
+    { label: 'Content', items: [{ to: '/teacher/questions', label: 'Question bank', icon: ListChecks }, { to: '/teacher/curriculum', label: 'Curriculum graph', icon: Network }] },
   ],
   ADMIN: [
     { label: 'School', items: [
@@ -74,6 +76,7 @@ const NAV: Record<Role, NavGroup[]> = {
       { to: '/admin/import', label: 'Add from Excel', icon: FileSpreadsheet },
     ] },
     { label: 'Teaching', items: [
+      { to: '/teacher/today', label: 'Today', icon: Home },
       { to: '/teacher', label: 'Review queue', icon: ClipboardCheck, tab: 'Review' },
       { to: '/teacher/followups', label: 'Follow-ups', icon: Repeat2 },
       { to: '/teacher/classes', label: 'Classes', icon: School },
@@ -82,7 +85,7 @@ const NAV: Record<Role, NavGroup[]> = {
     { label: 'Insights', items: [
       { to: '/teacher/analytics', label: 'Class analytics', icon: BarChart3 },
       { to: '/teacher/weekly', label: 'Weekly report', icon: CalendarRange },
-      { to: '/teacher/curriculum', label: 'Curriculum graph', icon: LibraryBig },
+      { to: '/teacher/questions', label: 'Question bank', icon: ListChecks }, { to: '/teacher/curriculum', label: 'Curriculum graph', icon: LibraryBig },
     ] },
   ],
 }
@@ -91,7 +94,7 @@ const NAV: Record<Role, NavGroup[]> = {
 const TABS: Record<Role, string[]> = {
   STUDENT: ['/student', '/diagnostic/new', '/practice'],
   PARENT: ['/parent', '/messages'],
-  TEACHER: ['/teacher', '/teacher/followups', '/teacher/classes', '/messages'],
+  TEACHER: ['/teacher/today', '/teacher', '/teacher/classes', '/messages'],
   ADMIN: ['/admin', '/admin/users', '/teacher', '/messages'],
 }
 

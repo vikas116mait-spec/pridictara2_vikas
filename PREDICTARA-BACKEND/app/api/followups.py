@@ -19,6 +19,8 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import (
     STAFF_ROLES,
+    class_reports,
+    class_topics,
     ensure_can_view_student,
     get_current_user,
     request_language,
@@ -227,11 +229,15 @@ def queue(request: Request, class_id: Optional[str] = None, db: Session = Depend
     """
     lang, now = request_language(request), utcnow()
     in_scope = student_ids_in_scope(db, user, class_id)
-    followups = (db.query(FollowupDB).filter(FollowupDB.student_id.in_(in_scope))
-                 .order_by(FollowupDB.created_at.desc()).limit(2000).all())
+    active = db.query(FollowupDB).filter(FollowupDB.student_id.in_(in_scope))
+    reports = class_reports(db, user, class_id)
+    if class_id:
+        active = active.filter(FollowupDB.report_id.in_(reports.with_entities(DiagnosticReportDB.id)) |
+                               (FollowupDB.report_id.is_(None) &
+                                FollowupDB.concept_id.in_(class_topics(db, user, class_id))))
+    followups = active.order_by(FollowupDB.created_at.desc()).limit(2000).all()
     latest: Dict[str, DiagnosticReportDB] = {}
-    for r in (db.query(DiagnosticReportDB).filter(DiagnosticReportDB.student_id.in_(in_scope))
-              .order_by(DiagnosticReportDB.created_at.desc()).limit(QUEUE_REPORT_SCAN)):
+    for r in reports.order_by(DiagnosticReportDB.created_at.desc()).limit(QUEUE_REPORT_SCAN):
         latest.setdefault(r.student_id, r)
     names = _names(db, list(latest) + [f.student_id for f in followups])
 
