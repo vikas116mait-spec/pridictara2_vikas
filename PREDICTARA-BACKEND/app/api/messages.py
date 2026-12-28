@@ -142,15 +142,15 @@ def _send_later(background: BackgroundTasks, db: Session, messages: List[Message
 # -------------------------------------------------------------
 # Progress update text
 # -------------------------------------------------------------
-def progress_text(db: Session, student: UserDB, user: UserDB) -> str:
+def progress_text(db: Session, student: UserDB, user: UserDB, klass: Optional[ClassDB] = None) -> str:
     """A short, plain progress update built from what the parent may see. No AI, so it is instant and free."""
     first = student.full_name.split(" ")[0]
     week_ago = utcnow() - timedelta(days=7)
     practised = db.query(func.count(PracticeAttemptDB.id)).filter(
-        activity_visible(db, user, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id),
+        activity_visible(db, user, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id, klass),
         PracticeAttemptDB.user_id == student.id, PracticeAttemptDB.created_at >= week_ago).scalar() or 0
     lessons = db.query(func.count(ModuleCompletionDB.id)).filter(
-        activity_visible(db, user, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id),
+        activity_visible(db, user, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id, klass),
         ModuleCompletionDB.user_id == student.id, ModuleCompletionDB.status == "completed",
         ModuleCompletionDB.completed_at >= week_ago).scalar() or 0
     parts = []
@@ -164,9 +164,13 @@ def progress_text(db: Session, student: UserDB, user: UserDB) -> str:
     else:
         parts.append(f"{first} did not practise on Predictara this week.")
 
-    rep = db.query(DiagnosticReportDB).filter(
+    reports = db.query(DiagnosticReportDB).filter(
         report_visible(db, user), DiagnosticReportDB.student_id == student.id, DiagnosticReportDB.moderator_status.in_(PARENT_VISIBLE),
-    ).order_by(DiagnosticReportDB.created_at.desc()).first()
+    )
+    if klass:
+        reports = reports.filter_by(grade_level=klass.grade_level, subject=klass.subject)
+        parts.insert(0, f"{klass.name} · {klass.subject}")
+    rep = reports.order_by(DiagnosticReportDB.created_at.desc()).first()
     if rep:
         acc = (rep.evidence_summary or {}).get("accuracy")
         matrix = [d for d in (rep.diagnoses_matrix or []) if isinstance(d, dict)]
@@ -181,7 +185,9 @@ def progress_text(db: Session, student: UserDB, user: UserDB) -> str:
             parts.append(f"Needs practice in: {', '.join(weak[:3])}.")
 
     memberships = db.query(ClassMemberDB.class_id).filter_by(student_id=student.id)
-    if user.role == "TEACHER":
+    if klass:
+        memberships = memberships.filter_by(class_id=klass.id)
+    elif user.role == "TEACHER":
         memberships = memberships.filter(ClassMemberDB.class_id.in_(teacher_classes(db, user).with_entities(ClassDB.id)))
     class_ids = [c for (c,) in memberships]
     if class_ids:
@@ -288,6 +294,7 @@ def send_progress(payload: ProgressRequest, background: BackgroundTasks,
     """Sends each student's parents a progress update written from their latest results (one student or a class)."""
     if user.role not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
+    klass = None
     if payload.class_id:
         klass = class_in_scope(db, user, payload.class_id)
         ids = [s for (s,) in student_ids_in_scope(db, user, klass.id)]
@@ -299,7 +306,7 @@ def send_progress(payload: ProgressRequest, background: BackgroundTasks,
     if not ids:
         raise HTTPException(status_code=409, detail="This class has no students yet")
     students = db.query(UserDB).filter(UserDB.id.in_(ids)).all()
-    sent = [_post(db, user, s.id, progress_text(db, s, user), "progress") for s in students]
+    sent = [_post(db, user, s.id, progress_text(db, s, user, klass), "progress") for s in students]
     db.commit()
     _send_later(background, db, sent)
     return {"message": f"Progress update sent for {len(sent)} student{'' if len(sent) == 1 else 's'}.",

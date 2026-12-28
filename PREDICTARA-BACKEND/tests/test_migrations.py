@@ -40,7 +40,7 @@ def test_legacy_database_is_adopted_and_upgraded(tmp_path):
 
     con = sqlite3.connect(db_path)
     assert "teacher_validation" in {c[1] for c in con.execute("PRAGMA table_info(diagnostic_reports)")}
-    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0012_teacher_validation"
+    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0013_teacher_subject"
     indexes = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     assert {"ix_assessment_attempts_user_id", "ix_attempt_evidence_attempt_id", "ix_users_school_id"} <= indexes
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -68,3 +68,31 @@ def test_single_school_backfill(tmp_path):
     con = sqlite3.connect(db_path)
     assert con.execute("SELECT school_id FROM users WHERE id='u1'").fetchone()[0] == "s1"
     con.close()
+
+
+def test_subject_revision_preserves_existing_roster_and_legacy_data(tmp_path):
+    db_path = tmp_path / "subject.db"
+    _run("""
+from alembic import command
+from app.core.migrate import alembic_config
+command.upgrade(alembic_config(), "0012_teacher_validation")
+""", db_path)
+    with sqlite3.connect(db_path) as con:
+        con.executescript("""
+        INSERT INTO users (id, full_name, email, role) VALUES
+            ('t', 'Teacher', 't@example.org', 'TEACHER'), ('s', 'Student', 's@example.org', 'STUDENT');
+        INSERT INTO classes (id, name, grade_level, subject, teacher_id, join_code)
+            VALUES ('c', 'Grade 6', 6, 'Science', 't', 'TEST99');
+        INSERT INTO class_members (id, class_id, student_id) VALUES ('m', 'c', 's');
+        """)
+    _run(UPGRADE, db_path)
+    with sqlite3.connect(db_path) as con:
+        assert con.execute("SELECT version_num FROM alembic_version").fetchone() == ("0013_teacher_subject",)
+        # Simulate an installation that already carries a legacy value.
+        con.execute("ALTER TABLE users ADD COLUMN teacher_subject TEXT")
+        con.execute("UPDATE users SET teacher_subject = 'Mathematics' WHERE id = 't'")
+    _run(UPGRADE, db_path)
+    with sqlite3.connect(db_path) as con:
+        assert con.execute("SELECT teacher_subject FROM users WHERE id = 't'").fetchone() == ("Mathematics",)
+        assert con.execute("SELECT teacher_id, subject, student_id FROM classes JOIN class_members "
+                           "ON class_members.class_id = classes.id").fetchall() == [("t", "Science", "s")]

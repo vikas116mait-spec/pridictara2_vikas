@@ -66,7 +66,7 @@ export function ClassesPage() {
       {classes.length === 0 ? (
         <Card><EmptyState icon={School} title={isAdmin ? 'No classes yet' : 'No classes assigned'}
           action={isAdmin ? <Button icon={Plus} onClick={() => setCreating(true)}>Create your first class</Button> : undefined}>
-          {isAdmin ? 'Create a Mathematics or Science class and choose its teacher.' : 'Ask your admin to assign you a Mathematics or Science class. Its enrolled students will appear here.'}
+          {isAdmin ? 'Create a class for each subject and choose its teacher.' : 'Ask your admin to assign you a class for each subject you teach. Its enrolled students will appear here.'}
         </EmptyState></Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -112,9 +112,7 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
     curricula?: { class_level: number; subject: string; chapters_count: number }[]
     default?: { class_level: number; subject: string }
   }>('/curriculum/classes-and-subjects')
-  const options = subjects.data?.classes.map(c => ({
-    ...c, subjects: c.subjects.filter(s => ['Mathematics', 'Science'].includes(s)),
-  })).filter(c => c.subjects.length) ?? []
+  const options = subjects.data?.classes.filter(c => c.subjects.length) ?? []
   // Preserve an existing class even if its curriculum has since been retired.
   const grades = options.map((c) => c.class_level)
   if (existing && !grades.includes(existing.grade_level)) grades.unshift(existing.grade_level)
@@ -125,8 +123,7 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
   const preferredSubject = chosenSubject ?? preferred?.subject ?? 'Mathematics'
   const subject = subjectList.includes(preferredSubject) ? preferredSubject : subjectList[0]
   const teachers = (staff.data ?? []).filter(u => u.role === 'TEACHER'
-    && (!existing || u.school_id === existing.school_id)
-    && (u.teaching_subjects ?? []).every(s => s === subject))
+    && (!existing || u.school_id === existing.school_id))
   const hasTeacher = teachers.some(t => t.id === teacherId)
   const ready = Boolean(grade && subject && !subjects.loading && !subjects.error)
   const name = customName ?? (ready ? `Grade ${grade} ${subject}` : '')
@@ -184,7 +181,7 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
           <p className="text-sm text-muted">
             {existing && hasTeacher && existing.teacher_id !== teacherId
               ? 'Saving transfers access to the new teacher and changes the join code.'
-              : 'Each teacher teaches one subject and can manage several classes.'}
+              : 'A teacher can teach several subjects. Create a separate class for each subject and section.'}
             {!staff.loading && teachers.length === 0 && <> <Link to="/admin/users" className="font-semibold underline">Add a teacher in Users</Link></>}
           </p>
         </>}

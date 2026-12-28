@@ -80,12 +80,9 @@ def school_user_ids(db: Session, user: UserDB):
     return db.query(UserDB.id).filter(UserDB.school_id == user.school_id)
 
 
-SUBJECTS = ("Mathematics", "Science")
-
-
 def teacher_classes(db: Session, user: UserDB):
     return db.query(ClassDB).filter(
-        ClassDB.teacher_id == user.id, ClassDB.school_id == user.school_id, ClassDB.subject.in_(SUBJECTS))
+        ClassDB.teacher_id == user.id, ClassDB.school_id == user.school_id)
 
 
 def _enrolments(db, user):
@@ -103,15 +100,18 @@ def report_visible(db, viewer):
     return (r.student_id == viewer.id) | tuple_(r.student_id, r.grade_level, r.subject).in_(_enrolments(db, viewer))
 
 
-def activity_visible(db, viewer, student, topic):
+def activity_visible(db, viewer, student, topic, klass=None):
     """Filter individual learning records through the student's actual subject enrolments."""
+    c = CurriculumRecordDB
+    canonical = case(SEED_ALIASES, value=topic, else_=topic)
+    if klass is not None:
+        return canonical.in_(db.query(c.id).filter_by(
+            class_level=klass.grade_level, subject=klass.subject, record_type="concept").correlate(None))
     if viewer.role != "TEACHER":
         return True
-    c = CurriculumRecordDB
     topics = _enrolments(db, viewer).join(c, and_(
         c.class_level == ClassDB.grade_level, c.subject == ClassDB.subject, c.record_type == "concept",
     )).with_entities(ClassMemberDB.student_id, c.id).correlate(None)
-    canonical = case(SEED_ALIASES, value=topic, else_=topic)
     return (student == viewer.id) | tuple_(student, canonical).in_(topics)
 
 
@@ -158,6 +158,13 @@ def class_reports(db: Session, user: UserDB, class_id: Optional[str]):
         k = class_in_scope(db, user, class_id)
         reports = reports.filter(DiagnosticReportDB.grade_level == k.grade_level, DiagnosticReportDB.subject == k.subject)
     return reports
+
+
+def reports_for_topic(db, viewer, topic):
+    """A multi-subject teacher must link a follow-up to the matching course."""
+    c, r = CurriculumRecordDB, DiagnosticReportDB
+    course = db.query(c.class_level, c.subject).filter_by(id=canonical_id(topic), record_type="concept")
+    return class_reports(db, viewer, None).filter(tuple_(r.grade_level, r.subject).in_(course))
 
 
 def class_topics(db: Session, user: UserDB, class_id: str):

@@ -140,7 +140,7 @@ def _fallback_reply(concept_name, concept_desc, question: Optional[Question], ma
 
 
 CLASS_GUIDE = (
-    "An admin creates a Mathematics or Science class with New class, selects its teacher and chooses "
+    "An admin uses New class for each grade, section and subject. A teacher can teach several subjects. Select the teacher and choose "
     "Create class. The admin can use Add students. Teachers open their assigned class in Classes "
     "and share its join code. Set work assigns a skill check or lesson "
     "to the class. Choose a chapter and, for a lesson, a topic."

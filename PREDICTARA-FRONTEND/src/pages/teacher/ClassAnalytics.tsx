@@ -1,3 +1,4 @@
+import { useSubjectOptions } from '../../lib/useSubjectOptions'
 import { Activity, BarChart3, CircleAlert, FileText, Grid3x3, HeartHandshake, Layers, Target, TrendingUp, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -28,6 +29,7 @@ interface HeatmapData { students: { id: string; name: string }[]; concepts: { id
 interface Trends { weeks: { week_start: string; evaluations: number; avg_accuracy: number | null; practice_attempts: number; practice_accuracy: number | null; modules_completed: number }[] }
 
 export default function ClassAnalytics() {
+  const { subjects } = useSubjectOptions()
   const [subject, setSubject] = useState('all')
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
@@ -60,7 +62,7 @@ export default function ClassAnalytics() {
       {/* Filters: one row above everything they scope */}
       <FilterBar>
         <ClassPicker value={classId} onChange={setClassId} />
-        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option>{subjects.map(s => <option key={s}>{s}</option>)}</Select></div>
         <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => { setChapterId('all'); setGrade(Number(e.target.value)) }}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>

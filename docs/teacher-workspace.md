@@ -10,10 +10,10 @@
 ## Admin setup and enrolment
 
 1. In **Admin → Users**, create teacher and student accounts. Creating an account or matching a grade and section grants no teacher access.
-2. In **Classes → New class**, create a separate class for each subject and section. For example, use **6A Mathematics** and **6A Science**. Select a teacher for each. A teacher can take several classes in one subject. Their first class establishes that subject. Reassign all of their classes before switching subjects.
-3. Open each class and use **Add students**. Students in the same school and grade can also enter the join code on **Home**. Enrol a student separately in each subject. Excel imports match a unique class name. A new class created by an import starts as unassigned Mathematics. Create Science classes before importing.
+2. In **Classes → New class**, create a separate class for each subject and section. For example, use **6A Mathematics** and **6A Science**. Select a teacher for each. The same teacher can take several subjects or sections. Select that teacher in each applicable class. Subject options come from the chapters available for the chosen grade.
+3. Open each class and use **Add students**. Students in the same school and grade can also enter the join code on **Home**. Enrol a student separately in each subject. Excel imports match a unique class name. A new class created by an import starts as unassigned Mathematics. Create classes for other subjects before importing.
 4. In **Classes → Student and teacher directory**, check **No Maths teacher** and **No Science teacher**. Review existing assignments, especially legacy mixed-subject teachers or unassigned classes. Use **Edit** to transfer a class. Existing membership and work stay with the class. Transferring a class or removing a student changes its join code.
-5. These permissions use existing records and require no new migration. No existing student is enrolled automatically. Access follows current membership, including past reports for that grade and subject. A teacher losing their last matching enrolment loses that access immediately.
+5. Revision `0013_teacher_subject` recognises an existing database version without changing accounts or rosters. Access is derived from class assignments, regardless of any legacy teacher subject field. No existing student is enrolled automatically. Access follows current membership, including past reports for that grade and subject. A teacher losing their last matching enrolment loses that access immediately.
 
 ## Teacher workflow
 

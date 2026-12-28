@@ -1,3 +1,4 @@
+import { useSubjectOptions } from '../../lib/useSubjectOptions'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, ErrorState, Input, Select, Spinner } from '../../components/ui'
@@ -11,13 +12,15 @@ type Row = {
 
 export default function Roster() {
   const admin = useAuth().user?.role === 'ADMIN'
+  const { subjects, offered } = useSubjectOptions(admin)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const { data, error, reload } = useApi<{ students: Row[] }>('/teacher/roster')
   if (error) return <ErrorState error={error} onRetry={reload} />
   if (!data) return <Spinner />
   const visible = data.students.filter(s => {
-    if (s.classes.some(c => c.subject === filter && c.teacher_name)) return false
+    if (subjects.includes(filter) && (!offered(s.grade_level, filter)
+      || s.classes.some(c => c.subject === filter && c.teacher_name))) return false
     if (filter === 'missing' && s.classes.some(c => c.teacher_name)) return false
     return [s.full_name, ...s.classes.flatMap(c => [c.name, c.teacher_name, c.subject])]
       .join(' ').toLowerCase().includes(search.trim().toLowerCase())
@@ -28,7 +31,8 @@ export default function Roster() {
     <div className="my-4 grid gap-3 sm:grid-cols-2">
       <Input label="Search by student, class, teacher or subject" value={search} onChange={e => setSearch(e.target.value)} />
       {admin && <Select label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="all">All students</option><option value="Mathematics">No Maths teacher</option><option value="Science">No Science teacher</option><option value="missing">No teacher assigned</option>
+        <option value="all">All students</option>{subjects.map(s =>
+          <option key={s} value={s}>No {s === 'Mathematics' ? 'Maths' : s} teacher</option>)}<option value="missing">No teacher assigned</option>
       </Select>}
     </div>
     <div className="max-h-96 divide-y divide-line overflow-auto text-sm">
