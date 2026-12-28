@@ -1,9 +1,10 @@
 from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import literal
 from sqlalchemy.orm import Session
 
-from app.api.deps import STAFF_ROLES, ensure_can_view_student, get_current_user
+from app.api.deps import STAFF_ROLES, activity_visible, ensure_can_view_student, get_current_user
 from app.core.database import get_db, iso, utcnow
 from app.data.seed_data import LEARNING_MODULES_DB
 from app.models.db_models import (
@@ -219,6 +220,12 @@ def get_modules_catalog(
     raw = [c.strip() for c in concept_ids.split(",") if c.strip()] if concept_ids else list(LEARNING_MODULES_DB)
     requested = list(dict.fromkeys(canonical_id(c) for c in raw))[:40]
 
+    allowed = None
+    if current.role == "TEACHER" and current.id != target_user:
+        allowed = {cid for (cid,) in db.query(CurriculumRecordDB.id).filter(
+            activity_visible(db, current, literal(target_user), CurriculumRecordDB.id))}
+        requested = [cid for cid in requested if cid in allowed]
+
     # Extra prerequisite modules for concepts the student keeps struggling with.
     struggling = _struggling(db, target_user, requested)
     upstream = upstream_map(db, list(struggling))
@@ -227,6 +234,8 @@ def get_modules_catalog(
     extras = 0
     for cid in requested:
         for pid in upstream.get(cid, []):
+            if allowed is not None and pid not in allowed:
+                continue
             if pid not in placed and pid not in requested and extras < MAX_EXTRA_MODULES:
                 extras += 1
                 placed.add(pid)

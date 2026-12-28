@@ -1,7 +1,7 @@
 """
 Parent messages: one conversation per student between the student's parents and school staff.
 
-Staff in the student's school can write to the parents, send a progress update, or message a whole class at once.
+Assigned teachers and school admins can write to the parents, send a progress update, or message a whole class at once.
 Parents can reply. Students do not see these conversations. Every message stays in the app; WhatsApp delivery to
 parents who opted in is coded but on hold (see app/services/notify.py).
 """
@@ -15,10 +15,20 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.api.classes import assignment_statuses
-from app.api.deps import STAFF_ROLES, class_in_scope, get_current_user, in_scope, student_ids_in_scope
+from app.api.deps import (
+    STAFF_ROLES,
+    activity_visible,
+    class_in_scope,
+    get_current_user,
+    in_scope,
+    report_visible,
+    student_ids_in_scope,
+    teacher_classes,
+)
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
     AssignmentDB,
+    ClassDB,
     ClassMemberDB,
     ContactChannelDB,
     DiagnosticReportDB,
@@ -85,6 +95,13 @@ def _view(m: MessageDB, me: UserDB) -> dict:
     }
 
 
+def _visible_messages(user):
+    # Parents write to the school. Each teacher sees their own replies and progress notes.
+    if user.role == "TEACHER":
+        return (MessageDB.sender_id == user.id) | (MessageDB.sender_role == "PARENT")
+    return True
+
+
 def _unread(db: Session, user: UserDB, student_ids: List[str]) -> Dict[str, int]:
     if not student_ids:
         return {}
@@ -92,7 +109,7 @@ def _unread(db: Session, user: UserDB, student_ids: List[str]) -> Dict[str, int]
         MessageReadDB.user_id == user.id, MessageReadDB.student_id.in_(student_ids))}
     out = {sid: 0 for sid in student_ids}
     rows = db.query(MessageDB.student_id, MessageDB.created_at, MessageDB.sender_id).filter(
-        MessageDB.student_id.in_(student_ids))
+        MessageDB.student_id.in_(student_ids), _visible_messages(user))
     for sid, when, sender in rows:
         if sender != user.id and (sid not in reads or when > reads[sid]):
             out[sid] += 1
@@ -125,13 +142,15 @@ def _send_later(background: BackgroundTasks, db: Session, messages: List[Message
 # -------------------------------------------------------------
 # Progress update text
 # -------------------------------------------------------------
-def progress_text(db: Session, student: UserDB) -> str:
+def progress_text(db: Session, student: UserDB, user: UserDB) -> str:
     """A short, plain progress update built from what the parent may see. No AI, so it is instant and free."""
     first = student.full_name.split(" ")[0]
     week_ago = utcnow() - timedelta(days=7)
     practised = db.query(func.count(PracticeAttemptDB.id)).filter(
+        activity_visible(db, user, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id),
         PracticeAttemptDB.user_id == student.id, PracticeAttemptDB.created_at >= week_ago).scalar() or 0
     lessons = db.query(func.count(ModuleCompletionDB.id)).filter(
+        activity_visible(db, user, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id),
         ModuleCompletionDB.user_id == student.id, ModuleCompletionDB.status == "completed",
         ModuleCompletionDB.completed_at >= week_ago).scalar() or 0
     parts = []
@@ -146,7 +165,7 @@ def progress_text(db: Session, student: UserDB) -> str:
         parts.append(f"{first} did not practise on Predictara this week.")
 
     rep = db.query(DiagnosticReportDB).filter(
-        DiagnosticReportDB.student_id == student.id, DiagnosticReportDB.moderator_status.in_(PARENT_VISIBLE),
+        report_visible(db, user), DiagnosticReportDB.student_id == student.id, DiagnosticReportDB.moderator_status.in_(PARENT_VISIBLE),
     ).order_by(DiagnosticReportDB.created_at.desc()).first()
     if rep:
         acc = (rep.evidence_summary or {}).get("accuracy")
@@ -161,7 +180,10 @@ def progress_text(db: Session, student: UserDB) -> str:
         if weak:
             parts.append(f"Needs practice in: {', '.join(weak[:3])}.")
 
-    class_ids = [c for (c,) in db.query(ClassMemberDB.class_id).filter_by(student_id=student.id)]
+    memberships = db.query(ClassMemberDB.class_id).filter_by(student_id=student.id)
+    if user.role == "TEACHER":
+        memberships = memberships.filter(ClassMemberDB.class_id.in_(teacher_classes(db, user).with_entities(ClassDB.id)))
+    class_ids = [c for (c,) in memberships]
     if class_ids:
         assignments = db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)).all()
         statuses = assignment_statuses(db, assignments, [student.id])
@@ -186,7 +208,7 @@ def list_threads(user: UserDB = Depends(get_current_user), db: Session = Depends
         ids = [s for (s,) in db.query(ParentStudentLinkDB.student_id).filter_by(parent_id=user.id)]
     elif user.role in STAFF_ROLES:
         scope = student_ids_in_scope(db, user)
-        ids = list({s for (s,) in db.query(MessageDB.student_id).filter(MessageDB.student_id.in_(scope))})
+        ids = list({s for (s,) in db.query(MessageDB.student_id).filter(MessageDB.student_id.in_(scope), _visible_messages(user))})
     else:
         return {"threads": [], "unread_total": 0}
     if not ids:
@@ -194,7 +216,7 @@ def list_threads(user: UserDB = Depends(get_current_user), db: Session = Depends
     names = {u.id: u.full_name for u in db.query(UserDB).filter(UserDB.id.in_(ids))}
     unread = _unread(db, user, ids)
     last: Dict[str, MessageDB] = {}
-    for m in db.query(MessageDB).filter(MessageDB.student_id.in_(ids)).order_by(MessageDB.created_at.desc()):
+    for m in db.query(MessageDB).filter(MessageDB.student_id.in_(ids), _visible_messages(user)).order_by(MessageDB.created_at.desc()):
         last.setdefault(m.student_id, m)
     threads = [{
         "student_id": sid, "student_name": names.get(sid, "Student"), "unread": unread.get(sid, 0),
@@ -210,7 +232,7 @@ def unread_count(user: UserDB = Depends(get_current_user), db: Session = Depends
         ids = [s for (s,) in db.query(ParentStudentLinkDB.student_id).filter_by(parent_id=user.id)]
     elif user.role in STAFF_ROLES:
         scope = student_ids_in_scope(db, user)
-        ids = list({s for (s,) in db.query(MessageDB.student_id).filter(MessageDB.student_id.in_(scope))})
+        ids = list({s for (s,) in db.query(MessageDB.student_id).filter(MessageDB.student_id.in_(scope), _visible_messages(user))})
     else:
         ids = []
     return {"unread": sum(_unread(db, user, ids).values())}
@@ -219,7 +241,7 @@ def unread_count(user: UserDB = Depends(get_current_user), db: Session = Depends
 @router.get("/messages/thread/{student_id}")
 def read_thread(student_id: str, user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     student = _thread_student(db, user, student_id)
-    messages = db.query(MessageDB).filter_by(student_id=student_id).order_by(MessageDB.created_at).all()
+    messages = db.query(MessageDB).filter_by(student_id=student_id).filter(_visible_messages(user)).order_by(MessageDB.created_at).all()
     # Built before the commit: committing expires every loaded row, and reading one afterwards fetches it again.
     body = {"student_id": student_id, "student_name": student.full_name,
             "has_parent": db.query(ParentStudentLinkDB.id).filter_by(student_id=student_id).first() is not None,
@@ -248,7 +270,7 @@ def message_class(class_id: str, payload: MessageCreate, background: BackgroundT
     if user.role not in STAFF_ROLES:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     klass = class_in_scope(db, user, class_id)
-    ids = [s for (s,) in db.query(ClassMemberDB.student_id).filter_by(class_id=klass.id)]
+    ids = [s for (s,) in student_ids_in_scope(db, user, klass.id)]
     if not ids:
         raise HTTPException(status_code=409, detail="This class has no students yet")
     sent = [_post(db, user, sid, payload.body, "note") for sid in ids]
@@ -268,7 +290,7 @@ def send_progress(payload: ProgressRequest, background: BackgroundTasks,
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     if payload.class_id:
         klass = class_in_scope(db, user, payload.class_id)
-        ids = [s for (s,) in db.query(ClassMemberDB.student_id).filter_by(class_id=klass.id)]
+        ids = [s for (s,) in student_ids_in_scope(db, user, klass.id)]
     elif payload.student_id:
         _thread_student(db, user, payload.student_id)
         ids = [payload.student_id]
@@ -277,7 +299,7 @@ def send_progress(payload: ProgressRequest, background: BackgroundTasks,
     if not ids:
         raise HTTPException(status_code=409, detail="This class has no students yet")
     students = db.query(UserDB).filter(UserDB.id.in_(ids)).all()
-    sent = [_post(db, user, s.id, progress_text(db, s), "progress") for s in students]
+    sent = [_post(db, user, s.id, progress_text(db, s, user), "progress") for s in students]
     db.commit()
     _send_later(background, db, sent)
     return {"message": f"Progress update sent for {len(sent)} student{'' if len(sent) == 1 else 's'}.",

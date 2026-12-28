@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Card, ErrorState, Input, Select, Spinner } from '../../components/ui'
+import { useAuth } from '../../lib/auth'
 import { useApi } from '../../lib/hooks'
 
 type Row = {
@@ -9,25 +10,26 @@ type Row = {
 }
 
 export default function Roster() {
+  const admin = useAuth().user?.role === 'ADMIN'
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const { data, error, reload } = useApi<{ students: Row[] }>('/teacher/roster')
   if (error) return <ErrorState error={error} onRetry={reload} />
   if (!data) return <Spinner />
   const visible = data.students.filter(s => {
-    if (filter === 'mine' && !s.classes.some(c => c.mine)) return false
+    if (s.classes.some(c => c.subject === filter && c.teacher_name)) return false
     if (filter === 'missing' && s.classes.some(c => c.teacher_name)) return false
     return [s.full_name, ...s.classes.flatMap(c => [c.name, c.teacher_name, c.subject])]
       .join(' ').toLowerCase().includes(search.trim().toLowerCase())
   })
   return <Card className="mt-6 p-5">
-    <h2 className="text-lg font-semibold">Student and teacher directory</h2>
-    <p className="mt-1 text-sm text-muted">Open a class to manage its roster. Grade and section alone do not assign a teacher.</p>
+    <h2 className="text-lg font-semibold">{admin ? 'Student and teacher directory' : 'My students'}</h2>
+    <p className="mt-1 text-sm text-muted">{admin ? 'Open a class to enrol students. Use the filters to find missing subject assignments.' : 'Only students enrolled in your classes appear here.'}</p>
     <div className="my-4 grid gap-3 sm:grid-cols-2">
       <Input label="Search by student, class, teacher or subject" value={search} onChange={e => setSearch(e.target.value)} />
-      <Select label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
-        <option value="all">All students</option><option value="mine">My students</option><option value="missing">No teacher assigned</option>
-      </Select>
+      {admin && <Select label="Show" value={filter} onChange={e => setFilter(e.target.value)}>
+        <option value="all">All students</option><option value="Mathematics">No Maths teacher</option><option value="Science">No Science teacher</option><option value="missing">No teacher assigned</option>
+      </Select>}
     </div>
     <div className="max-h-96 divide-y divide-line overflow-auto text-sm">
       {!visible.length && <p className="py-2 text-muted">No students match this filter.</p>}

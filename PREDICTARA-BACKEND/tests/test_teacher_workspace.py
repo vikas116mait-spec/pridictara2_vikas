@@ -33,8 +33,8 @@ def verified(client):
 
 @pytest.fixture
 def classroom(client, headers, tokens):
-    h = headers["teacher"]
-    k = client.post(API + "/classes", headers=h, json={"name": "Workspace test"}).json()["class"]
+    h = headers["admin"]
+    k = client.post(API + "/classes", headers=h, json={"name": "Workspace test", "teacher_id": tokens["teacher"]["id"]}).json()["class"]
     url = API + "/classes/" + k["id"]
     ids = [tokens[role]["id"] for role in ("student", "student2")]
     assert client.post(url + "/students", headers=h, json={"student_ids": ids}).status_code == 200
@@ -113,6 +113,7 @@ def test_compare_exact_class_and_topic(classroom):
     with SessionLocal() as db:
         now = utcnow()
         school = db.get(UserDB, student).school_id
+        db.query(ClassMemberDB).filter_by(class_id="fixture-maths", student_id=student).delete()
         mine = _report(db, student, now, 0.7)
         for i in range(4):
             peer = UserDB(email=f"match{i}@example.com", school_id=school, full_name="Peer", role="STUDENT")
@@ -170,10 +171,10 @@ def test_recheck_requires_evidence_on_same_topic(classroom):
         start = utcnow() + timedelta(days=1)
         _report(db, student, start, 0.25)
         _report(db, student, start + timedelta(hours=1), 0.9, evidence="insufficient_evidence")
-        assert _measurement(db, student, "PAT-01", start) is None
+        assert _measurement(db, db.get(UserDB, "usr_teacher_01"), student, "PAT-01", start) is None
         measured = _report(db, student, start + timedelta(hours=2), 0.65)
         _report(db, student, start + timedelta(hours=3), 0.98)
-        result = _measurement(db, student, "PAT-01", start)
+        result = _measurement(db, db.get(UserDB, "usr_teacher_01"), student, "PAT-01", start)
         assert result["score"] == 0.65 and result["questions"] == 2 and result["report_id"] == measured.id
 
 

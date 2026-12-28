@@ -1,9 +1,8 @@
 """
 Classes and assignments.
 
-A class (for example 6-A Mathematics) belongs to a school and has one teacher and any number of students. Admins
-manage every class in their school; a teacher manages the classes they teach; other staff in the school can look.
-Students join with the class code or are added by staff. A teacher sets assignments for a class: a skill check on a
+Admins assign a teacher and enrol students in each subject class. Students can join by code.
+A teacher sets assignments for a class: a skill check on a
 chapter or a topic, or a lesson on one topic. Whether a student has done an assignment is worked out from what they
 actually did (a finished skill check after the assignment was set, a completed lesson), so nothing extra is stored.
 """
@@ -19,12 +18,14 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import (
     STAFF_ROLES,
+    SUBJECTS,
     can_manage_class,
     class_in_scope,
     get_current_user,
-    in_scope,
+    require_admin,
     require_staff,
     student_ids_in_scope,
+    teacher_classes,
 )
 from app.core.config import settings
 from app.core.database import get_db, iso, utcnow
@@ -53,12 +54,22 @@ KINDS = ("skill_check", "lesson")
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O or 1/I, which are easy to mix up
 
 
+def _subject(value):
+    if value is None:
+        return None
+    normalized = {"math": "Mathematics", "maths": "Mathematics", **{s.lower(): s for s in SUBJECTS}}
+    if value.strip().lower() not in normalized:
+        raise ValueError("Choose Mathematics or Science")
+    return normalized[value.strip().lower()]
+
+
 class ClassCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
     grade_level: int = 6
     subject: str = Field(default="Mathematics", min_length=1, max_length=100)
     teacher_id: Optional[str] = Field(default=None, max_length=36)
 
+    _subject_name = field_validator("subject")(_subject)
     _class = field_validator("grade_level")(offered_class)
 
     @field_validator("name", "subject")
@@ -77,6 +88,7 @@ class ClassUpdate(BaseModel):
     subject: Optional[str] = Field(default=None, min_length=1, max_length=100)
     teacher_id: Optional[str] = Field(default=None, max_length=36)
 
+    _subject_name = field_validator("subject")(_subject)
     _class = field_validator("grade_level")(offered_class)
 
 
@@ -117,16 +129,22 @@ def _naive_utc(dt: Optional[datetime]) -> Optional[datetime]:
     return dt
 
 
-def _teacher_for(db: Session, actor: UserDB, teacher_id: Optional[str]) -> Optional[str]:
-    """Checks a teacher id: an admin may name any staff member in the school; a teacher only themselves."""
+def _teacher_for(db: Session, school_id, teacher_id, subject, class_id=None):
+    if subject not in SUBJECTS:
+        raise HTTPException(422, "Choose Mathematics or Science.")
     if not teacher_id:
-        return None
-    if actor.role != "ADMIN" and teacher_id != actor.id:
-        raise HTTPException(status_code=403, detail="Only an admin can give a class to another teacher")
-    teacher = db.query(UserDB).filter_by(id=teacher_id).first()
-    if teacher is None or teacher.role not in STAFF_ROLES or not in_scope(db, actor, teacher_id):
-        raise HTTPException(status_code=422, detail="That teacher is not in your school")
-    return teacher_id
+        raise HTTPException(422, "Choose a teacher for this class.")
+    query = db.query(UserDB).filter_by(id=teacher_id, role="TEACHER")
+    if class_id or school_id:
+        query = query.filter_by(school_id=school_id)
+    teacher = query.with_for_update().first()
+    if not teacher:
+        raise HTTPException(422, "Choose a teacher in this school.")
+    if db.query(ClassDB.id).filter(
+        ClassDB.teacher_id == teacher_id, ClassDB.id != class_id, ClassDB.subject != subject,
+    ).first():
+        raise HTTPException(422, "This teacher already teaches another subject. Choose a different teacher.")
+    return teacher
 
 
 def _manageable(db: Session, user: UserDB, class_id: str) -> ClassDB:
@@ -264,10 +282,11 @@ def _class_view(db: Session, klass: ClassDB, user: UserDB, teacher_names: Option
     staff = user.role in STAFF_ROLES
     return {
         "id": klass.id, "name": klass.name, "grade_level": klass.grade_level, "subject": klass.subject,
+        "school_id": klass.school_id if user.role == "ADMIN" else None,
         "teacher_id": klass.teacher_id, "teacher_name": teacher_names.get(klass.teacher_id),
         "student_count": member_counts.get(klass.id, 0),
         # The join code is for staff to hand out; students don't need to see it again.
-        "join_code": klass.join_code if staff else None,
+        "join_code": klass.join_code if staff and klass.teacher_id else None,
         "can_manage": staff and can_manage_class(user, klass),
         "mine": klass.teacher_id == user.id,
         "weekly_summaries": bool(klass.weekly_since) if staff else None,
@@ -279,11 +298,13 @@ def _class_view(db: Session, klass: ClassDB, user: UserDB, teacher_names: Option
 # -------------------------------------------------------------
 @router.get("/classes")
 def list_classes(user: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Staff: the classes of their school (their own first). Students: the classes they are in."""
-    if user.role in STAFF_ROLES:
+    """Admins see their school, teachers their assigned classes and students their enrolments."""
+    if user.role == "TEACHER":
+        classes = teacher_classes(db, user).order_by(ClassDB.grade_level, ClassDB.name).all()
+    elif user.role == "ADMIN":
         q = db.query(ClassDB)
-        if not (user.role == "ADMIN" and not user.school_id):
-            q = q.filter(ClassDB.school_id == user.school_id) if user.school_id else q.filter(ClassDB.school_id.is_(None))
+        if user.school_id:
+            q = q.filter(ClassDB.school_id == user.school_id)
         classes = q.order_by(ClassDB.grade_level, ClassDB.name).all()
     elif user.role == "STUDENT":
         ids = db.query(ClassMemberDB.class_id).filter_by(student_id=user.id)
@@ -299,13 +320,15 @@ def list_classes(user: UserDB = Depends(get_current_user), db: Session = Depends
 
 @router.get("/teacher/roster")
 def roster(user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
-    """List every student once, even without any class or with multiple subject teachers."""
+    """Only admins see unassigned students or the full list of a student’s teachers."""
     scope = student_ids_in_scope(db, user)
     students = db.query(UserDB.id, UserDB.full_name, UserDB.grade_level, UserDB.section).filter(
         UserDB.id.in_(scope)).order_by(UserDB.full_name, UserDB.id).all()
     result = {s.id: {**s._asdict(), "classes": []} for s in students}
     rows = db.query(ClassMemberDB.student_id, ClassDB).join(ClassDB, ClassDB.id == ClassMemberDB.class_id).filter(
         ClassMemberDB.student_id.in_(scope))
+    if user.role == "TEACHER":
+        rows = rows.filter(ClassDB.teacher_id == user.id, ClassDB.subject.in_(SUBJECTS))
     if user.role != "ADMIN" or user.school_id:
         rows = rows.filter(ClassDB.school_id == user.school_id)
     rows = rows.order_by(ClassDB.name).all()
@@ -318,11 +341,11 @@ def roster(user: UserDB = Depends(require_staff), db: Session = Depends(get_db))
 
 
 @router.post("/classes", status_code=201)
-def create_class(payload: ClassCreate, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
-    teacher_id = _teacher_for(db, user, payload.teacher_id) or (user.id if user.role == "TEACHER" else None)
+def create_class(payload: ClassCreate, user: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
+    teacher = _teacher_for(db, user.school_id, payload.teacher_id, payload.subject)
     klass = ClassDB(
-        name=payload.name, grade_level=payload.grade_level, subject=payload.subject, teacher_id=teacher_id,
-        school_id=user.school_id, join_code=_new_code(db),
+        name=payload.name, grade_level=payload.grade_level, subject=payload.subject, teacher_id=teacher.id,
+        school_id=teacher.school_id, join_code=_new_code(db),
     )
     db.add(klass)
     db.commit()
@@ -336,21 +359,24 @@ def update_class(class_id: str, payload: ClassUpdate, user: UserDB = Depends(req
     if payload.weekly_summaries is not None:
         klass.weekly_since = (klass.weekly_since or utcnow()) if payload.weekly_summaries else None
     if payload.name is not None:
+        if user.role != "ADMIN":
+            raise HTTPException(403, "Only an admin can rename classes.")
         klass.name = payload.name.strip() or klass.name
-    if payload.grade_level is not None:
-        klass.grade_level = payload.grade_level
-    if payload.subject is not None:
-        klass.subject = payload.subject.strip() or klass.subject
+    if payload.grade_level not in (None, klass.grade_level) or payload.subject not in (None, klass.subject):
+        raise HTTPException(422, "Create a new class for another grade or subject.")
     if "teacher_id" in payload.model_fields_set:
         if user.role != "ADMIN":
-            raise HTTPException(status_code=403, detail="Only an admin can change a class's teacher")
-        klass.teacher_id = _teacher_for(db, user, payload.teacher_id)
+            raise HTTPException(403, "Only an admin can assign teachers")
+        next_teacher = _teacher_for(db, klass.school_id, payload.teacher_id, klass.subject, klass.id)
+        if next_teacher.id != klass.teacher_id:
+            klass.teacher_id = next_teacher.id
+            klass.join_code = _new_code(db)
     db.commit()
     return {"message": "Class updated.", "class": _class_view(db, klass, user)}
 
 
 @router.delete("/classes/{class_id}")
-def delete_class(class_id: str, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def delete_class(class_id: str, user: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
     klass = _manageable(db, user, class_id)
     db.query(AssignmentDB).filter_by(class_id=class_id).delete(synchronize_session=False)
     db.query(ClassMemberDB).filter_by(class_id=class_id).delete(synchronize_session=False)
@@ -385,7 +411,7 @@ def class_detail(class_id: str, user: UserDB = Depends(get_current_user), db: Se
         raise HTTPException(status_code=404, detail="Class not found")
 
     klass = class_in_scope(db, user, class_id)
-    members = _member_ids(db, class_id)
+    members = [sid for (sid,) in student_ids_in_scope(db, user, class_id)]
     users = {u.id: u for u in db.query(UserDB).filter(UserDB.id.in_(members))} if members else {}
     latest: Dict[str, object] = {}
     counts: Dict[str, int] = {}
@@ -429,14 +455,14 @@ def class_detail(class_id: str, user: UserDB = Depends(get_current_user), db: Se
 
 
 @router.post("/classes/{class_id}/students")
-def add_students(class_id: str, payload: StudentsRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
-    _manageable(db, user, class_id)
+def add_students(class_id: str, payload: StudentsRequest, user: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
+    klass = _manageable(db, user, class_id)
     current = set(_member_ids(db, class_id))
     added = 0
     for sid in dict.fromkeys(payload.student_ids):
         student = db.query(UserDB).filter_by(id=sid).first()
-        if student is None or student.role != "STUDENT" or not in_scope(db, user, sid):
-            raise HTTPException(status_code=422, detail="Only students of your school can be added")
+        if student is None or student.role != "STUDENT" or student.school_id != klass.school_id or student.grade_level != klass.grade_level:
+            raise HTTPException(status_code=422, detail="Choose students in the same school and grade")
         if sid not in current:
             db.add(ClassMemberDB(class_id=class_id, student_id=sid))
             current.add(sid)
@@ -446,11 +472,11 @@ def add_students(class_id: str, payload: StudentsRequest, user: UserDB = Depends
 
 
 @router.get("/classes/{class_id}/candidates")
-def class_candidates(class_id: str, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def class_candidates(class_id: str, user: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
     """Students of the school who are not in this class yet, for the 'add students' picker."""
     klass = class_in_scope(db, user, class_id)
     members = set(_member_ids(db, class_id))
-    q = db.query(UserDB).filter(UserDB.role == "STUDENT")
+    q = db.query(UserDB).filter_by(role="STUDENT", grade_level=klass.grade_level)
     q = q.filter(UserDB.school_id == klass.school_id) if klass.school_id else q.filter(UserDB.school_id.is_(None))
     return {"students": [
         {"id": u.id, "full_name": u.full_name, "email": u.email, "grade_level": u.grade_level, "section": u.section}
@@ -459,13 +485,14 @@ def class_candidates(class_id: str, user: UserDB = Depends(require_staff), db: S
 
 
 @router.delete("/classes/{class_id}/students/{student_id}")
-def remove_student(class_id: str, student_id: str, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
-    _manageable(db, user, class_id)
+def remove_student(class_id: str, student_id: str, user: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
+    klass = _manageable(db, user, class_id)
     n = db.query(ClassMemberDB).filter_by(class_id=class_id, student_id=student_id).delete(synchronize_session=False)
-    db.commit()
     if not n:
         raise HTTPException(status_code=404, detail="That student is not in this class")
-    return {"message": "Student removed from the class."}
+    klass.join_code = _new_code(db)
+    db.commit()
+    return {"message": "Student removed. The class now has a new join code."}
 
 
 @router.post("/classes/join")
@@ -478,7 +505,8 @@ def join_class(payload: JoinRequest, user: UserDB = Depends(get_current_user), d
                             headers={"Retry-After": str(max(join_code_limiter.retry_after(user.id), 1))})
     klass = db.query(ClassDB).filter_by(join_code=payload.code.strip().upper()).first()
     # Same message for a wrong code and another school's code, so codes can't be probed across schools.
-    if klass is None or klass.school_id != user.school_id:
+    if (klass is None or klass.school_id != user.school_id or klass.grade_level != user.grade_level
+            or not klass.teacher_id or klass.subject not in SUBJECTS):
         join_code_limiter.hit(user.id)
         raise HTTPException(status_code=404, detail="No class with that code. Check it with your teacher.")
     if not db.query(ClassMemberDB).filter_by(class_id=klass.id, student_id=user.id).first():
@@ -524,8 +552,8 @@ def create_assignment(class_id: str, payload: AssignmentCreate, user: UserDB = D
             raise HTTPException(status_code=422, detail="Unknown chapter")
         if not level_offered(chapter.class_level):
             raise HTTPException(status_code=422, detail=not_offered)
-        if chapter.class_level != klass.grade_level:
-            raise HTTPException(422, "Choose a chapter for this grade.")
+        if chapter.class_level != klass.grade_level or chapter.subject != klass.subject:
+            raise HTTPException(422, "Choose a chapter for this grade and subject.")
         chapter_id = chapter.id
     if concept_id:
         rec = db.query(CurriculumRecordDB.chapter_id, CurriculumRecordDB.class_level, CurriculumRecordDB.subject).filter_by(id=concept_id).first()

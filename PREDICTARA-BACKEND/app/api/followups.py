@@ -6,8 +6,7 @@ worked example and guided questions (skipped when the check shows no mix-up), on
 a short reflection, and a week later one new question without hints. Answers are marked on the server; the rubric
 fills itself in from the options chosen, and the teacher records whether the check confirmed the finding.
 
-Students see and answer only their own follow-ups. Parents see a summary for their children. Staff see and act on
-students in their school.
+Students see and answer only their own follow-ups. Parents see a summary for their children. Teachers manage their own follow-ups for enrolled students.
 """
 
 from datetime import datetime
@@ -19,9 +18,11 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import (
     STAFF_ROLES,
+    activity_visible,
     class_reports,
     class_topics,
     ensure_can_view_student,
+    ensure_teaches_topic,
     get_current_user,
     request_language,
     require_staff,
@@ -79,8 +80,20 @@ def _activity(f: FollowupDB) -> dict:
     return activity
 
 
+def _visible_followups(db, viewer):
+    q = db.query(FollowupDB)
+    if viewer.role == "TEACHER":
+        reports = class_reports(db, viewer, None).with_entities(DiagnosticReportDB.id)
+        q = q.filter(FollowupDB.teacher_id == viewer.id,
+                     FollowupDB.student_id.in_(student_ids_in_scope(db, viewer)),
+                     FollowupDB.report_id.is_(None) | FollowupDB.report_id.in_(reports),
+                     FollowupDB.concept_id.is_(None) | activity_visible(
+                         db, viewer, FollowupDB.student_id, FollowupDB.concept_id))
+    return q
+
+
 def _load(db: Session, user: UserDB, followup_id: str) -> FollowupDB:
-    f = db.query(FollowupDB).filter_by(id=followup_id).first()
+    f = _visible_followups(db, user).filter_by(id=followup_id).first()
     if f is None:
         raise HTTPException(status_code=404, detail="Not found")
     ensure_can_view_student(db, user, f.student_id)
@@ -147,7 +160,7 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
         raise HTTPException(status_code=422, detail="This activity does not check that topic")
     report = None
     if body.report_id:
-        report = db.query(DiagnosticReportDB).filter_by(id=body.report_id).first()
+        report = class_reports(db, user, None).filter_by(id=body.report_id).first()
         if report is None or len(body.student_ids) != 1 or report.student_id != body.student_ids[0]:
             raise HTTPException(status_code=422, detail="The report must belong to the student")
     created, skipped = [], []
@@ -156,15 +169,17 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
         student = db.query(UserDB.role).filter_by(id=sid).first()
         if not student or student[0] != "STUDENT":
             raise HTTPException(status_code=404, detail="Not found")
-        open_one = (db.query(FollowupDB.id)
+        topic = concept_id or next(iter(activity.get("applies_to", [])), None)
+        ensure_teaches_topic(db, user, sid, topic)
+        open_one = (_visible_followups(db, user).with_entities(FollowupDB.id)
                     .filter(FollowupDB.student_id == sid, FollowupDB.activity_id == activity["id"],
                             FollowupDB.stage.in_(OPEN_STAGES))
                     .first())
         if open_one:
             skipped.append({"student_id": sid, "followup_id": open_one[0], "reason": "already_open"})
             continue
-        f = FollowupDB(student_id=sid, teacher_id=user.id, activity_id=activity["id"], concept_id=concept_id,
-                       report_id=report.id if report else _latest_report_id(db, sid), stage="verify", answers={})
+        f = FollowupDB(student_id=sid, teacher_id=user.id, activity_id=activity["id"], concept_id=topic,
+                       report_id=report.id if report else _latest_report_id(db, user, sid), stage="verify", answers={})
         db.add(f)
         db.flush()
         created.append(f.id)
@@ -172,8 +187,8 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
     return {"created": created, "skipped": skipped}
 
 
-def _latest_report_id(db: Session, student_id: str) -> Optional[str]:
-    row = (db.query(DiagnosticReportDB.id).filter(DiagnosticReportDB.student_id == student_id)
+def _latest_report_id(db: Session, user: UserDB, student_id: str) -> Optional[str]:
+    row = (class_reports(db, user, None).with_entities(DiagnosticReportDB.id).filter(DiagnosticReportDB.student_id == student_id)
            .order_by(DiagnosticReportDB.created_at.desc()).first())
     return row[0] if row else None
 
@@ -229,7 +244,7 @@ def queue(request: Request, class_id: Optional[str] = None, db: Session = Depend
     """
     lang, now = request_language(request), utcnow()
     in_scope = student_ids_in_scope(db, user, class_id)
-    active = db.query(FollowupDB).filter(FollowupDB.student_id.in_(in_scope))
+    active = _visible_followups(db, user).filter(FollowupDB.student_id.in_(in_scope))
     reports = class_reports(db, user, class_id)
     if class_id:
         active = active.filter(FollowupDB.report_id.in_(reports.with_entities(DiagnosticReportDB.id)) |
@@ -297,14 +312,14 @@ def student_followups(student_id: str, request: Request, db: Session = Depends(g
     """A student's follow-ups, newest first: the concept history for their teachers and parents."""
     ensure_can_view_student(db, user, student_id)
     lang, now = request_language(request), utcnow()
-    rows = db.query(FollowupDB).filter_by(student_id=student_id).order_by(FollowupDB.created_at.desc()).limit(50).all()
+    rows = _visible_followups(db, user).filter_by(student_id=student_id).order_by(FollowupDB.created_at.desc()).limit(50).all()
     staff = user.role in STAFF_ROLES
     return [_brief(f, act.get(f.activity_id), lang, now, staff) for f in rows]
 
 
 def followups_for_report(db: Session, report: DiagnosticReportDB, viewer: UserDB, lang: str) -> list:
     """Follow-ups started from this report, for the report page (staff and parents)."""
-    rows = (db.query(FollowupDB).filter_by(report_id=report.id).order_by(FollowupDB.created_at.desc()).limit(10).all())
+    rows = (_visible_followups(db, viewer).filter_by(report_id=report.id).order_by(FollowupDB.created_at.desc()).limit(10).all())
     now = utcnow()
     return [_brief(f, act.get(f.activity_id), lang, now, viewer.role in STAFF_ROLES) for f in rows]
 

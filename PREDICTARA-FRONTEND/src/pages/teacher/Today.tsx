@@ -3,10 +3,12 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarClock, ClipboardCheck, ListChecks, Repeat2, School } from 'lucide-react'
 import { Card, CardHeader, ErrorState, PageHeader, Select, Spinner } from '../../components/ui'
 import { qs } from '../../lib/api'
+import { useAuth } from '../../lib/auth'
 import { useApi } from '../../lib/hooks'
 import type { ClassDetail, ClassInfo, FollowupQueue, QueueItem } from '../../lib/types'
 
 export default function Today() {
+  const admin = useAuth().user?.role === 'ADMIN'
   const classes = useApi<{ classes: ClassInfo[] }>('/classes')
   const [picked, setPicked] = useState<string | null>(null)
   if (classes.error) return <ErrorState error={classes.error} onRetry={classes.reload} />
@@ -16,10 +18,12 @@ export default function Today() {
   return <>
     <PageHeader eyebrow="Teacher" title="Today" subtitle="Review reports, check progress and plan the next lesson."
       action={<Select label="Students" value={selected} onChange={e => setPicked(e.target.value)}>
-        <option value="">All school students</option>
+        <option value="">{admin ? 'All school students' : 'All my classes'}</option>
         {list.map(c => <option key={c.id} value={c.id}>{c.name} · {c.subject}{c.mine && ' (yours)'}</option>)}
       </Select>} />
-    {!selected && !list.some(c => c.mine) && <Card className="mb-5 p-4 text-sm">You have no class assigned. These counts cover the school. <Link className="font-semibold underline" to="/teacher/classes">Set up a class or check the directory</Link></Card>}
+    {!list.length && <Card className="mb-5 p-4 text-sm">{admin
+      ? <Link className="font-semibold underline" to="/teacher/classes">Assign teachers and students in Classes</Link>
+      : 'Ask your admin to assign you a class. Reviews and results will appear here once students are enrolled.'}</Card>}
     <Priorities key={selected} classId={selected} />
   </>
 }

@@ -8,9 +8,11 @@ from sqlalchemy.orm import Session, contains_eager
 
 from app.api.deps import (
     activity_topics,
+    activity_visible,
     class_reports,
     ensure_can_view_student,
     get_current_user,
+    report_visible,
     require_admin,
     require_staff,
     school_user_ids,
@@ -50,7 +52,7 @@ def student_progress(student_id: str, viewer: UserDB = Depends(get_current_user)
         db.query(DiagnosticReportDB, AssessmentAttemptDB.is_reassessment)
         .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
         .options(contains_eager(DiagnosticReportDB.attempt))
-        .filter(DiagnosticReportDB.student_id == student_id)
+        .filter(DiagnosticReportDB.student_id == student_id, report_visible(db, viewer))
         .order_by(DiagnosticReportDB.created_at.asc())
         .all()
     )
@@ -180,8 +182,8 @@ def class_trends(
     if subject and subject.lower() != "all":
         rq = rq.filter(DiagnosticReportDB.subject.ilike(f"%{subject}%"))
     topics = activity_topics(db, staff, class_id, grade, subject, only)
-    pq = pq.filter(PracticeAttemptDB.user_id.in_(scope))
-    mq = mq.filter(ModuleCompletionDB.user_id.in_(scope))
+    pq = pq.filter(PracticeAttemptDB.user_id.in_(scope), activity_visible(db, staff, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id))
+    mq = mq.filter(ModuleCompletionDB.user_id.in_(scope), activity_visible(db, staff, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id))
 
     buckets = []
     for i in range(weeks):

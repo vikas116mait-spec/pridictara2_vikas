@@ -178,7 +178,7 @@ def approve_moderator_report(
     db: Session = Depends(get_db),
 ):
     """Approves a report, records teacher remarks and dispatches it to student and parent."""
-    report = db.query(DiagnosticReportDB).filter_by(id=report_id).first()
+    report = class_reports(db, reviewer, None).filter_by(id=report_id).first()
     if not report or not report.student_id or not in_scope(db, reviewer, report.student_id):
         raise HTTPException(status_code=404, detail="Report not found")
     report.moderator_status = "APPROVED"

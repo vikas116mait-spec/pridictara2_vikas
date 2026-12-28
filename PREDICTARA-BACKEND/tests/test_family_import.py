@@ -47,6 +47,8 @@ def fresh_limiter(monkeypatch):
 # -------------------------------------------------------------
 def test_student_and_staff_see_the_family_code_but_parents_and_other_schools_do_not(client, headers):
     sid, sh = _student(client, "Ira Menon")
+    from tests.conftest import enrol_in_maths
+    enrol_in_maths(sid)
     mine = client.get(f"{API}/family/code/{sid}", headers=sh).json()
     assert len(mine["code"]) == 9 and mine["code"][4] == "-" and mine["parents"] == []
     assert client.get(f"{API}/family/code/{sid}", headers=headers["teacher"]).json()["code"] == mine["code"]  # stable
@@ -98,6 +100,8 @@ def test_wrong_codes_are_refused_and_then_throttled(client, monkeypatch):
 
 def test_new_code_stops_the_old_one_and_keeps_parents_linked(client, headers):
     sid, sh = _student(client, "Meera Iyer")
+    from tests.conftest import enrol_in_maths
+    enrol_in_maths(sid)
     old = client.get(f"{API}/family/code/{sid}", headers=sh).json()["code"]
     assert _parent_signup(client, old).status_code == 201
     assert client.post(f"{API}/family/code/{sid}/reset", headers=sh).status_code == 403  # students ask a teacher

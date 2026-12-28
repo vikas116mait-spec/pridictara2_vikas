@@ -136,7 +136,7 @@ def test_the_queue_suggests_students_whose_report_shows_the_mix_up(client, heade
         attempt = AssessmentAttemptDB(id=str(uuid.uuid4()), user_id=sid)
         db.add(attempt)
         db.flush()
-        db.add(DiagnosticReportDB(id=str(uuid.uuid4()), attempt_id=attempt.id, student_id=sid, subject="Mathematics",
+        db.add(DiagnosticReportDB(id=str(uuid.uuid4()), attempt_id=attempt.id, student_id=sid, grade_level=6, subject="Mathematics",
                                   diagnoses_matrix=[{"concept_id": "PER-15", "concept_name": "Independence",
                                                      "status": "weak", "score": 0.2}],
                                   created_at=datetime.utcnow() + timedelta(seconds=1)))

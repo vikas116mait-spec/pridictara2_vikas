@@ -49,6 +49,7 @@ function ClassHelp({ info }: { info?: ClassInfo }) {
 }
 
 export function ClassesPage() {
+  const isAdmin = useAuth().user?.role === 'ADMIN'
   const { data, error, loading, reload } = useApi<{ classes: ClassInfo[] }>('/classes')
   const [creating, setCreating] = useState(false)
   const navigate = useNavigate()
@@ -59,11 +60,13 @@ export function ClassesPage() {
 
   return (
     <div>
-      <PageHeader eyebrow="Teacher" title="Classes" subtitle="Group your students, set them work, and keep their parents up to date."
-        action={<><ClassHelp /><Button icon={Plus} onClick={() => setCreating(true)}>New class</Button></>} />
+      <PageHeader eyebrow={isAdmin ? 'Admin' : 'Teacher'} title={isAdmin ? 'Classes' : 'My classes'}
+        subtitle={isAdmin ? 'Assign a subject teacher, then enrol students in each class.' : 'Set work, review results and contact families in your assigned classes.'}
+        action={<><ClassHelp />{isAdmin && <Button icon={Plus} onClick={() => setCreating(true)}>New class</Button>}</>} />
       {classes.length === 0 ? (
-        <Card><EmptyState icon={School} title="No classes yet" action={<Button icon={Plus} onClick={() => setCreating(true)}>Create your first class</Button>}>
-          Make a class, then give students its join code or add them yourself.
+        <Card><EmptyState icon={School} title={isAdmin ? 'No classes yet' : 'No classes assigned'}
+          action={isAdmin ? <Button icon={Plus} onClick={() => setCreating(true)}>Create your first class</Button> : undefined}>
+          {isAdmin ? 'Create a Mathematics or Science class and choose its teacher.' : 'Ask your admin to assign you a Mathematics or Science class. Its enrolled students will appear here.'}
         </EmptyState></Card>
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -88,8 +91,8 @@ export function ClassesPage() {
           ))}
         </div>
       )}
-      <Roster />
-      {creating && <ClassForm onClose={() => setCreating(false)} onSaved={(k) => navigate(`/teacher/classes/${k.id}`)} />}
+      {(isAdmin || classes.length > 0) && <Roster />}
+      {isAdmin && creating && <ClassForm onClose={() => setCreating(false)} onSaved={(k) => navigate(`/teacher/classes/${k.id}`)} />}
     </div>
   )
 }
@@ -104,13 +107,14 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const staff = useApi<UserSummary[]>(isAdmin ? '/auth/users' : null)
-  const teachers = (staff.data ?? []).filter((u) => u.role === 'TEACHER' || u.role === 'ADMIN')
   const subjects = useApi<{
     classes: { class_level: number; subjects: string[] }[]
     curricula?: { class_level: number; subject: string; chapters_count: number }[]
     default?: { class_level: number; subject: string }
   }>('/curriculum/classes-and-subjects')
-  const options = subjects.data?.classes.filter((c) => c.subjects.length) ?? []
+  const options = subjects.data?.classes.map(c => ({
+    ...c, subjects: c.subjects.filter(s => ['Mathematics', 'Science'].includes(s)),
+  })).filter(c => c.subjects.length) ?? []
   // Preserve an existing class even if its curriculum has since been retired.
   const grades = options.map((c) => c.class_level)
   if (existing && !grades.includes(existing.grade_level)) grades.unshift(existing.grade_level)
@@ -120,16 +124,20 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
   if (existing && existing.grade_level === grade && !subjectList.includes(existing.subject)) subjectList.unshift(existing.subject)
   const preferredSubject = chosenSubject ?? preferred?.subject ?? 'Mathematics'
   const subject = subjectList.includes(preferredSubject) ? preferredSubject : subjectList[0]
+  const teachers = (staff.data ?? []).filter(u => u.role === 'TEACHER'
+    && (!existing || u.school_id === existing.school_id)
+    && (u.teaching_subjects ?? []).every(s => s === subject))
+  const hasTeacher = teachers.some(t => t.id === teacherId)
   const ready = Boolean(grade && subject && !subjects.loading && !subjects.error)
   const name = customName ?? (ready ? `Grade ${grade} ${subject}` : '')
   const curriculum = subjects.data?.curricula?.find((c) => c.class_level === grade && c.subject === subject)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
-    if (!ready || !name.trim() || busy) return
+    if (!ready || !hasTeacher || !name.trim() || busy) return
     setBusy(true)
     setError(null)
-    const body = { name: name.trim(), grade_level: grade, subject, ...(isAdmin && teacherId ? { teacher_id: teacherId } : {}) }
+    const body = { name: name.trim(), grade_level: grade, subject, teacher_id: teacherId }
     try {
       const res = existing
         ? await put<{ class: ClassInfo }>(`/classes/${existing.id}`, body)
@@ -150,14 +158,15 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
           : !ready ? <ErrorState error={{ message: 'No curriculum is available. Ask your administrator to enable a grade and subject.' }} onRetry={subjects.reload} />
           : <>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Select label="Grade" value={grade} onChange={(e) => {
+              <Select label="Grade" disabled={!!existing} value={grade} onChange={(e) => {
                 const next = Number(e.target.value)
                 setGrade(next)
+                setTeacherId('')
                 setSubject(options.find((c) => c.class_level === next)?.subjects.includes(subject) ? subject : undefined)
               }}>
                 {grades.map((g) => <option key={g} value={g}>Grade {g}</option>)}
               </Select>
-              <Select label="Subject" value={subject} onChange={(e) => setSubject(e.target.value)}>
+              <Select label="Subject" disabled={!!existing} value={subject} onChange={(e) => { setSubject(e.target.value); setTeacherId('') }}>
                 {subjectList.map((s) => <option key={s}>{s}</option>)}
               </Select>
             </div>
@@ -167,16 +176,22 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
               You can change the name or add a section. You’ll get a join code after creation.
             </p>}
           </>}
-        {isAdmin && (
-          <Select label="Class teacher" value={teacherId} onChange={(e) => setTeacherId(e.target.value)}>
-            <option value="">Me</option>
-            {teachers.filter((t) => t.id !== user?.id).map((t) => <option key={t.id} value={t.id}>{t.full_name}</option>)}
+        {staff.error ? <ErrorState error={staff.error} onRetry={staff.reload} /> : <>
+          <Select label="Class teacher" required value={hasTeacher ? teacherId : ''} onChange={(e) => setTeacherId(e.target.value)}>
+            <option value="">{staff.loading ? 'Loading teachers…' : 'Choose a teacher'}</option>
+            {teachers.map(t => <option key={t.id} value={t.id}>{t.full_name} · {t.teaching_subjects?.join(', ') || 'Unassigned'}</option>)}
           </Select>
-        )}
+          <p className="text-sm text-muted">
+            {existing && hasTeacher && existing.teacher_id !== teacherId
+              ? 'Saving transfers access to the new teacher and changes the join code.'
+              : 'Each teacher teaches one subject and can manage several classes.'}
+            {!staff.loading && teachers.length === 0 && <> <Link to="/admin/users" className="font-semibold underline">Add a teacher in Users</Link></>}
+          </p>
+        </>}
         {error && <Alert tone="error">{error}</Alert>}
         <ModalActions className="mt-2">
           <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={busy} disabled={!ready || !name.trim()}>{existing ? 'Save' : 'Create class'}</Button>
+          <Button type="submit" loading={busy} disabled={!ready || !name.trim() || !hasTeacher}>{existing ? 'Save' : 'Create class'}</Button>
         </ModalActions>
       </form>
     </Modal>
@@ -189,6 +204,7 @@ function ClassForm({ existing, onClose, onSaved }: { existing?: ClassInfo; onClo
 type Dialog = null | 'edit' | 'delete' | 'add' | 'assign' | 'message' | 'progress'
 
 export function ClassDetailPage() {
+  const isAdmin = useAuth().user?.role === 'ADMIN'
   const { classId } = useParams()
   const navigate = useNavigate()
   const { data, error, loading, reload } = useApi<ClassDetail>(`/classes/${classId}`)
@@ -226,7 +242,7 @@ export function ClassDetailPage() {
     setTimeout(() => setCopied(false), 1500)
   }
   async function removeStudent(id: string, name: string) {
-    if (!confirm(`Remove ${name} from ${k.name}? Their account and results stay.`)) return
+    if (!confirm(`Remove ${name} from ${k.name}? Their account and results stay. Other students will need a new join code to join.`)) return
     try { await del(`/classes/${k.id}/students/${id}`); reload() } catch (e) { setNotice(errText(e, 'Could not remove the student')) }
   }
 
@@ -234,13 +250,13 @@ export function ClassDetailPage() {
     <div>
       <Link to="/teacher/classes" className="-ml-2 mb-3 inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-sm font-medium text-muted transition hover:bg-surface-3 hover:text-ink"><ArrowLeft className="size-4" /> All classes</Link>
       <PageHeader eyebrow={`Grade ${k.grade_level} · ${k.subject}`} title={k.name}
-        subtitle={k.teacher_name ? `Class teacher: ${k.teacher_name}` : 'No class teacher set'}
+        subtitle={k.teacher_name ? `Class teacher: ${k.teacher_name}` : 'Use Edit to assign a teacher and enable the join code.'}
         action={
           <>
             <ClassHelp info={k} />
             <Button variant="secondary" icon={MessageSquare} onClick={() => setDialog('message')} disabled={data.students.length === 0}>Message parents</Button>
             <Button variant="secondary" icon={Send} onClick={() => setDialog('progress')} disabled={data.students.length === 0}>Send progress update</Button>
-            {k.can_manage && <Button variant="ghost" icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}
+            {isAdmin && <Button variant="ghost" icon={Pencil} onClick={() => setDialog('edit')}>Edit</Button>}
           </>
         } />
       {notice && <div className="mb-4"><Alert tone="success">{notice}</Alert></div>}
@@ -250,9 +266,9 @@ export function ClassDetailPage() {
           {/* Roster */}
           <Card>
             <CardHeader icon={Users} title={`Students (${data.students.length})`} subtitle="Latest skill-check score and how much of the set work is done."
-              action={k.can_manage ? <Button size="sm" icon={UserPlus} onClick={() => setDialog('add')}>Add students</Button> : undefined} />
+              action={isAdmin ? <Button size="sm" icon={UserPlus} onClick={() => setDialog('add')}>Add students</Button> : undefined} />
             {data.students.length === 0 ? (
-              <EmptyState icon={UserPlus} title="No students yet">Share the join code, or add students from your school.</EmptyState>
+              <EmptyState icon={UserPlus} title="No students yet">{isAdmin ? 'Add students from this grade or share the join code.' : 'Share the join code or ask your admin to enrol students.'}</EmptyState>
             ) : (
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full min-w-[44rem] text-sm">
@@ -278,7 +294,7 @@ export function ClassDetailPage() {
                           <div className="flex justify-end gap-1">
                             <button type="button" onClick={() => setCodeFor(s.id)} title="Family code for parents" aria-label={`Family code for ${s.full_name}'s parents`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><KeyRound className="size-4" /></button>
                             <Link to={`/messages?student=${s.id}`} title="Message parents" aria-label={`Message ${s.full_name}'s parents`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-surface-3 hover:text-ink"><MessageSquare className="size-4" /></Link>
-                            {k.can_manage && <button type="button" onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"><UserMinus className="size-4" /></button>}
+                            {isAdmin && <button type="button" onClick={() => removeStudent(s.id, s.full_name)} title="Remove from class" aria-label={`Remove ${s.full_name}`} className="grid size-9 place-items-center rounded-lg text-muted transition hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-500/10 dark:hover:text-red-300"><UserMinus className="size-4" /></button>}
                           </div>
                         </td>
                       </tr>
@@ -315,7 +331,7 @@ export function ClassDetailPage() {
           {k.join_code && (
             <Card className="p-5">
               <p className="text-sm font-medium">Join code</p>
-              <p className="mt-1 text-sm text-muted">Students in your school type this on their Home page to join.</p>
+              <p className="mt-1 text-sm text-muted">Students in this grade enter the code on Home to join your class.</p>
               <div className="mt-4 flex items-center gap-2">
                 <span className="min-w-0 flex-1 rounded-xl bg-gradient-to-br from-brand-50 to-violet-50 py-3 text-center font-mono text-2xl font-bold tracking-[0.3em] text-brand-800 ring-1 ring-inset ring-brand-500/20 dark:from-brand-500/15 dark:to-violet-500/10 dark:text-brand-100">{k.join_code}</span>
                 <Button variant="secondary" size="sm" icon={Copy} onClick={copyCode}>{copied ? 'Copied' : 'Copy'}</Button>
@@ -323,7 +339,7 @@ export function ClassDetailPage() {
               {k.can_manage && <Button variant="ghost" size="sm" className="mt-2" icon={RefreshCw} loading={codeBusy} onClick={newCode}>Make a new code</Button>}
             </Card>
           )}
-          {k.can_manage && (
+          {isAdmin && (
             <Card className="p-5">
               <p className="text-sm font-medium">Delete class</p>
               <p className="mt-1 text-sm text-muted">Students keep their accounts and results. The set work for this class is removed.</p>
@@ -417,7 +433,6 @@ function DeleteClass({ k, onClose, onDeleted }: { k: ClassInfo; onClose: () => v
 function AddStudents({ schoolClass, onClose, onDone }: { schoolClass: ClassInfo; onClose: () => void; onDone: (msg: string) => void }) {
   const classId = schoolClass.id
   const [section, setSection] = useState('')
-  const [sameGrade, setSameGrade] = useState(true)
   const { data, error, loading } = useApi<{ students: UserSummary[] }>(`/classes/${classId}/candidates`)
   const [picked, setPicked] = useState<Set<string>>(new Set())
   const [filter, setFilter] = useState('')
@@ -425,7 +440,7 @@ function AddStudents({ schoolClass, onClose, onDone }: { schoolClass: ClassInfo;
   const [saveError, setSaveError] = useState<string | null>(null)
   const all = data?.students ?? []
   const sections = [...new Set(all.map(s => s.section).filter(Boolean) as string[])].sort()
-  const shown = all.filter(s => (!sameGrade || s.grade_level === schoolClass.grade_level) && (!section || s.section === section)).filter((s) => `${s.full_name} ${s.email} ${s.section ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
+  const shown = all.filter(s => (!section || s.section === section)).filter((s) => `${s.full_name} ${s.email} ${s.section ?? ''}`.toLowerCase().includes(filter.toLowerCase()))
   const toggle = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n })
 
   async function save() {
@@ -439,11 +454,10 @@ function AddStudents({ schoolClass, onClose, onDone }: { schoolClass: ClassInfo;
   return (
     <Modal open onClose={onClose} title="Add students">
       {loading && !data ? <Spinner /> : error ? <Alert tone="error">{error.message}</Alert> : all.length === 0 ? (
-        <p className="text-sm text-muted">Every student in your school is already in this class.</p>
+        <p className="text-sm text-muted">No other students are available in Grade {schoolClass.grade_level}.</p>
       ) : (
         <>
           <p className="mb-2 text-sm">{schoolClass.name} · {schoolClass.subject} · {schoolClass.teacher_name || 'No teacher assigned'}</p>
-          <label className="mb-2 flex items-center gap-2 text-sm"><input type="checkbox" checked={sameGrade} onChange={e => setSameGrade(e.target.checked)} />Show Grade {schoolClass.grade_level} only</label>
           <Select label="Section" value={section} onChange={e => setSection(e.target.value)}>
             <option value="">All sections</option>{sections.map(s => <option key={s}>{s}</option>)}
           </Select>

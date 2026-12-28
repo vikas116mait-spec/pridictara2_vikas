@@ -330,7 +330,13 @@ def list_all_users(admin: UserDB = Depends(require_admin), db: Session = Depends
     if admin.school_id:
         q = q.filter(UserDB.school_id == admin.school_id)
     users = q.order_by(UserDB.created_at.desc()).all()
-    return [user_summary(u) for u in users]
+    subjects = {}
+    taught = db.query(ClassDB.teacher_id, ClassDB.subject).filter(ClassDB.teacher_id.isnot(None))
+    if admin.school_id:
+        taught = taught.filter(ClassDB.school_id == admin.school_id)
+    for teacher_id, subject in taught.distinct():
+        subjects.setdefault(teacher_id, []).append(subject)
+    return [{**user_summary(u), "teaching_subjects": sorted(subjects.get(u.id, []))} for u in users]
 
 
 @router.post("/auth/user/create", status_code=201)
@@ -400,6 +406,11 @@ def update_user_role(
     user = _scoped_user(db, admin, user_id)
     if user.role == "PARENT" and payload.role != "PARENT":
         db.query(ParentStudentLinkDB).filter(ParentStudentLinkDB.parent_id == user_id).delete(synchronize_session=False)
+    if user.role == "TEACHER" and payload.role != "TEACHER":
+        db.query(ClassDB).filter_by(teacher_id=user_id).update({ClassDB.teacher_id: None}, synchronize_session=False)
+    if user.role == "STUDENT" and payload.role != "STUDENT":
+        db.query(ClassMemberDB).filter_by(student_id=user_id).delete(synchronize_session=False)
+        db.query(ParentStudentLinkDB).filter_by(student_id=user_id).delete(synchronize_session=False)
     user.role = payload.role
     db.commit()
     db.refresh(user)

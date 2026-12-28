@@ -4,7 +4,16 @@ from typing import Any, Dict, List, Optional, Set
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.orm import Session, joinedload
 
-from app.api.deps import activity_topics, class_reports, in_scope, require_staff, school_user_ids, student_ids_in_scope
+from app.api.deps import (
+    activity_topics,
+    activity_visible,
+    class_reports,
+    ensure_teaches_topic,
+    in_scope,
+    report_visible,
+    require_staff,
+    student_ids_in_scope,
+)
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -266,12 +275,15 @@ def get_teacher_learning_analytics(
                 "created_at": iso(rep.created_at),
             })
 
-    completions = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope)).all()
+    completions = db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope),
+        activity_visible(db, staff, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id)).all()
     if activities is not None:
         completions = [c for c in completions if canonical_id(c.concept_id) in activities]
     completed = sum(1 for c in completions if c.status == "completed")
     week_ago = utcnow() - timedelta(days=7)
-    iv_q = db.query(TeacherInterventionDB).filter(TeacherInterventionDB.student_id.in_(scope))
+    iv_q = db.query(TeacherInterventionDB).filter(TeacherInterventionDB.student_id.in_(scope),
+        activity_visible(db, staff, TeacherInterventionDB.student_id, TeacherInterventionDB.concept_id),
+        _own_intervention(staff))
     if activities is not None:
         iv_q = iv_q.filter(TeacherInterventionDB.concept_id.in_(activities))
     interventions = iv_q.order_by(TeacherInterventionDB.created_at.desc()).limit(20).all()
@@ -299,7 +311,7 @@ def get_teacher_learning_analytics(
             key=lambda x: -x["student_count"],
         )[:8],
         "students_requiring_intervention": needing[:15],
-        "recent_interventions": [_intervention_dict(iv, _mastery_since(db, iv), names) for iv in interventions],
+        "recent_interventions": [_intervention_dict(iv, _mastery_since(db, staff, iv), names) for iv in interventions],
         "module_effectiveness": _module_effectiveness(reports, completions, names)[:12],
         "improvement": _class_improvement(db, reports, only),
     }
@@ -355,17 +367,23 @@ def get_weekly_progress_report(
             by_student.setdefault(rep.student_id, []).append(rep)
 
     completions = [
-        c for c in db.query(ModuleCompletionDB).filter(ModuleCompletionDB.user_id.in_(scope), ModuleCompletionDB.status == "completed")
+        c for c in db.query(ModuleCompletionDB).filter(
+            ModuleCompletionDB.user_id.in_(scope), ModuleCompletionDB.status == "completed",
+            activity_visible(db, staff, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id))
         if in_week(c.completed_at) and (activities is None or canonical_id(c.concept_id) in activities)
     ]
     practice = [
         p for p in db.query(PracticeAttemptDB).filter(
-            PracticeAttemptDB.user_id.in_(scope), PracticeAttemptDB.created_at >= start, PracticeAttemptDB.created_at < end)
+            PracticeAttemptDB.user_id.in_(scope),
+            activity_visible(db, staff, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id),
+            PracticeAttemptDB.created_at >= start, PracticeAttemptDB.created_at < end)
         if activities is None or canonical_id(p.concept_id) in activities
     ]
     interventions = [
         iv for iv in db.query(TeacherInterventionDB).filter(
-            TeacherInterventionDB.student_id.in_(scope), TeacherInterventionDB.created_at >= start,
+            TeacherInterventionDB.student_id.in_(scope),
+            activity_visible(db, staff, TeacherInterventionDB.student_id, TeacherInterventionDB.concept_id),
+            _own_intervention(staff), TeacherInterventionDB.created_at >= start,
             TeacherInterventionDB.created_at < end).order_by(TeacherInterventionDB.created_at.desc())
         if activities is None or canonical_id(iv.concept_id) in activities
     ]
@@ -440,15 +458,19 @@ def get_weekly_progress_report(
         "gaps_closed": top(closed),
         "needs_attention": [s for s in students if s["persistent_gaps"] or s["risk_level"] in ("HIGH", "CRITICAL")],
         "students": students,
-        "interventions": [_intervention_dict(iv, _mastery_since(db, iv), names) for iv in interventions],
+        "interventions": [_intervention_dict(iv, _mastery_since(db, staff, iv), names) for iv in interventions],
     }
 
 
-def _measurement(db, student_id, concept_id, after=None):
+def _own_intervention(staff):
+    return TeacherInterventionDB.teacher_id == staff.id if staff.role == "TEACHER" else True
+
+
+def _measurement(db, staff, student_id, concept_id, after=None):
     """Use the nearest report with enough evidence for this exact topic.
     Keep the report link even if the teacher separately recorded an outcome."""
     rows = db.query(DiagnosticReportDB.id, DiagnosticReportDB.diagnoses_matrix, DiagnosticReportDB.created_at).filter(
-        DiagnosticReportDB.student_id == student_id)
+        DiagnosticReportDB.student_id == student_id, report_visible(db, staff))
     if after:
         rows = rows.filter(DiagnosticReportDB.created_at > after).order_by(DiagnosticReportDB.created_at)
     else:
@@ -463,12 +485,12 @@ def _measurement(db, student_id, concept_id, after=None):
     return None
 
 
-def _mastery_since(db, iv):
-    return _measurement(db, iv.student_id, iv.concept_id, iv.created_at) if iv.created_at else None
+def _mastery_since(db, staff, iv):
+    return _measurement(db, staff, iv.student_id, iv.concept_id, iv.created_at) if iv.created_at else None
 
 
-def _latest_mastery(db, student_id, concept_id):
-    return (_measurement(db, student_id, concept_id) or {}).get("score")
+def _latest_mastery(db, staff, student_id, concept_id):
+    return (_measurement(db, staff, student_id, concept_id) or {}).get("score")
 
 
 @router.post("/teacher/interventions", status_code=201)
@@ -478,9 +500,13 @@ def create_teacher_intervention(
     student = db.query(UserDB).filter_by(id=payload.student_id).first()
     if not student or not in_scope(db, teacher, student.id):
         raise HTTPException(status_code=404, detail="Student not found")
+    ensure_teaches_topic(db, teacher, student.id, payload.concept_id)
+    if payload.report_id and not class_reports(db, teacher, None).filter_by(
+            student_id=student.id, id=payload.report_id).first():
+        raise HTTPException(404, "Report not found")
     iv = TeacherInterventionDB(
         teacher_id=teacher.id,
-        teacher_name=payload.teacher_name or teacher.full_name,
+        teacher_name=teacher.full_name,
         student_id=student.id,
         student_name=student.full_name,
         concept_id=canonical_id(payload.concept_id),
@@ -488,7 +514,7 @@ def create_teacher_intervention(
         recommended_module_id=payload.recommended_module_id,
         observation=payload.observation,
         action_taken=payload.action_taken,
-        mastery_before=payload.mastery_before if payload.mastery_before is not None else _latest_mastery(db, student.id, payload.concept_id),
+        mastery_before=payload.mastery_before if payload.mastery_before is not None else _latest_mastery(db, teacher, student.id, payload.concept_id),
         mastery_after=payload.mastery_after,
     )
     db.add(iv)
@@ -504,9 +530,10 @@ def update_intervention_outcome(
     staff: UserDB = Depends(require_staff),
     db: Session = Depends(get_db),
 ):
-    iv = db.query(TeacherInterventionDB).filter_by(id=intervention_id).first()
+    iv = db.query(TeacherInterventionDB).filter_by(id=intervention_id).filter(_own_intervention(staff)).first()
     if not iv or not in_scope(db, staff, iv.student_id):
         raise HTTPException(status_code=404, detail="Intervention not found")
+    ensure_teaches_topic(db, staff, iv.student_id, iv.concept_id)
     iv.mastery_after = mastery_after
     if action_taken:
         iv.action_taken = action_taken
@@ -520,12 +547,13 @@ def list_teacher_interventions(
     student_id: Optional[str] = Query(None), staff: UserDB = Depends(require_staff), db: Session = Depends(get_db)
 ):
     q = db.query(TeacherInterventionDB)
-    scope = school_user_ids(db, staff)
-    if scope is not None:
-        q = q.filter(TeacherInterventionDB.student_id.in_(scope))
+    scope = student_ids_in_scope(db, staff)
+    q = q.filter(TeacherInterventionDB.student_id.in_(scope),
+        activity_visible(db, staff, TeacherInterventionDB.student_id, TeacherInterventionDB.concept_id),
+        _own_intervention(staff))
     if student_id:
         q = q.filter_by(student_id=student_id)
     return [
-        _intervention_dict(iv, _mastery_since(db, iv))
+        _intervention_dict(iv, _mastery_since(db, staff, iv))
         for iv in q.order_by(TeacherInterventionDB.created_at.desc()).limit(200).all()
     ]
