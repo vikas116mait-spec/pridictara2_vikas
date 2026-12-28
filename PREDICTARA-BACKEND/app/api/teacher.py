@@ -11,6 +11,7 @@ from app.api.deps import (
     ensure_teaches_topic,
     in_scope,
     report_visible,
+    reports_for_topic,
     require_staff,
     student_ids_in_scope,
 )
@@ -501,7 +502,7 @@ def create_teacher_intervention(
     if not student or not in_scope(db, teacher, student.id):
         raise HTTPException(status_code=404, detail="Student not found")
     ensure_teaches_topic(db, teacher, student.id, payload.concept_id)
-    if payload.report_id and not class_reports(db, teacher, None).filter_by(
+    if payload.report_id and not reports_for_topic(db, teacher, payload.concept_id).filter_by(
             student_id=student.id, id=payload.report_id).first():
         raise HTTPException(404, "Report not found")
     iv = TeacherInterventionDB(

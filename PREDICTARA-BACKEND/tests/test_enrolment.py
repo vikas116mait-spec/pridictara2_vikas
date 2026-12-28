@@ -97,7 +97,7 @@ def test_only_admin_controls_teaching_and_enrolment(client, headers, school):
     admin, h = headers["admin"], d["maths"]
     url = API + "/classes/" + d["m"]["id"]
     assert _create(client, h, d["maths_id"], "Maths").status_code == 403
-    for teacher, subject in [(d["maths_id"], "Science"), (d["shared"], "Maths"), (d["spare_id"], "Other")]:
+    for teacher, subject in [(d["shared"], "Maths"), (d["spare_id"], "Other")]:
         assert _create(client, admin, teacher, subject).status_code == 422
     assert client.get(url + "/candidates", headers=h).status_code == 403
     assert client.post(url + "/students", headers=h, json={"student_ids": [d["other"]]}).status_code == 403
@@ -142,3 +142,75 @@ def test_import_never_guesses_between_same_named_subject_classes(client, headers
         response = _upload(client, headers, content, dry_run=preview).json()
         assert response["summary"]["ready"] == 0
         assert "Several classes" in response["rows"][0]["errors"][0]
+
+
+def test_multiple_subjects_stay_paired_with_each_student(client, headers):
+    from app.models.db_models import FollowupDB
+
+    admin = headers["admin"]
+    tid, teacher = _account(client, headers, "TEACHER", "Two subject teacher")
+    first, _ = _student(client)
+    second, _ = _student(client)
+    maths = _create(client, admin, tid, "Maths", "Multi maths").json()["class"]
+    science = _create(client, admin, tid, "Science", "Multi science").json()["class"]
+    maths_url, science_url = [API + "/classes/" + k["id"] + "/students" for k in (maths, science)]
+    for url, sid in ((maths_url, first), (science_url, second)):
+        assert client.post(url, headers=admin, json={"student_ids": [sid]}).json()["added"] == 1
+    accounts = client.get(API + "/auth/users", headers=admin).json()
+    assert next(u for u in accounts if u["id"] == tid)["teaching_subjects"] == ["Mathematics", "Science"]
+    with SessionLocal() as db:
+        now = utcnow() - timedelta(days=1)
+        a = _report(db, first, now, 0.5).id
+        b = _report(db, first, now + timedelta(hours=1), 0.9, chapter="CH01_SCI6", subject="Science").id
+        c = _report(db, second, now, 0.7).id
+        d = _report(db, second, now, 0.8, chapter="CH01_SCI6", subject="Science").id
+        db.commit()
+
+    def reports(**params):
+        return {r["id"] for r in client.get(API + "/moderator/queue", headers=teacher, params=params).json()}
+
+    assert reports() == {a, d}
+    assert client.get(API + "/report/" + b, headers=teacher).status_code == 404
+    assert client.get(API + "/report/" + c, headers=teacher).status_code == 404
+    assert client.post(science_url, headers=admin, json={"student_ids": [first]}).json()["added"] == 1
+    assert reports() == {a, b, d}
+    assert reports(class_id=maths["id"]) == {a}
+    assert reports(class_id=science["id"]) == {b, d}
+    assert len(_roster(client, teacher)[first]) == 2
+    preview = client.post(API + "/messages/progress", headers=teacher, json={"class_id": maths["id"]}).json()["preview"]
+    assert "50% correct" in preview and "90% correct" not in preview
+    body = {"student_ids": [first], "activity_id": "perimeter_vs_area", "concept_id": "PER-15"}
+    assert client.post(API + "/followups", headers=teacher, json={**body, "report_id": b}).status_code == 422
+    fid = client.post(API + "/followups", headers=teacher, json=body).json()["created"][0]
+    with SessionLocal() as db:
+        assert db.get(FollowupDB, fid).report_id == a
+    assert client.delete(maths_url + "/" + first, headers=admin).status_code == 200
+    assert reports() == {b, d}
+    assert client.get(API + "/report/" + a, headers=teacher).status_code == 404
+    assert client.get(API + "/followups/" + fid, headers=teacher).status_code == 404
+    assert len(_roster(client, teacher)[first]) == 1
+
+
+def test_subject_choices_follow_curriculum_by_grade(client, headers, tokens):
+    from app.models.db_models import ChapterDB
+
+    subject = "History"
+    admin, teacher_id = headers["admin"], tokens["teacher"]["id"]
+    with SessionLocal() as db:
+        db.add(ChapterDB(id="subject-test", number=1, name="New chapter", prefix="HIS",
+                         domain="History", subject=subject, class_level=6))
+        db.commit()
+    try:
+        response = _create(client, admin, teacher_id, "history", "Grade 6 History")
+        assert response.status_code == 201
+        k = response.json()["class"]
+        assert k["subject"] == subject
+        assert client.post(API + "/classes", headers=admin, json={
+            "name": "Grade 7 History", "grade_level": 7, "subject": subject, "teacher_id": teacher_id,
+        }).status_code == 422
+        assert client.get(API + "/classes/" + k["id"], headers=headers["teacher"]).status_code == 200
+        assert client.delete(API + "/classes/" + k["id"], headers=admin).status_code == 200
+    finally:
+        with SessionLocal() as db:
+            db.query(ChapterDB).filter_by(id="subject-test").delete()
+            db.commit()

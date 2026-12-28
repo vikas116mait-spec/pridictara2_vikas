@@ -1,3 +1,4 @@
+import { useSubjectOptions } from '../../lib/useSubjectOptions'
 import { ArrowLeft, Printer } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -55,6 +56,7 @@ const signed = (v: number | null) => (v == null ? '—' : `${v > 0 ? '+' : ''}${
 
 export default function WeeklyReport() {
   const [offset, setOffset] = useState(0)
+  const { subjects } = useSubjectOptions()
   const [subject, setSubject] = useState('all')
   const [grade, setGrade] = useState(0)
   const [chapterId, setChapterId] = useState('all')
@@ -76,7 +78,7 @@ export default function WeeklyReport() {
           {[2, 3, 4, 5, 6, 7].map((w) => <option key={w} value={w}>{w} weeks ago</option>)}
         </Select></div>
         <ClassPicker value={classId} onChange={setClassId} className="sm:w-48" />
-        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option><option>Mathematics</option><option>Science</option></Select></div>
+        <div className="sm:w-44"><Select label="Subject" value={subject} onChange={(e) => { setChapterId('all'); setSubject(e.target.value) }}><option value="all">All subjects</option>{subjects.map(s => <option key={s}>{s}</option>)}</Select></div>
         <div className="sm:w-36"><Select label="Grade" value={grade} onChange={(e) => { setChapterId('all'); setGrade(Number(e.target.value)) }}><option value={0}>All grades</option>{CLASS_LEVELS.map((g) => <option key={g} value={g}>Grade {g}</option>)}</Select></div>
         <div className="col-span-2 sm:w-64"><Select label="Chapter" value={chapter} onChange={(e) => setChapterId(e.target.value)} disabled={!chapters.data}>
           <option value="all">{chapters.data ? 'All chapters' : 'Pick a subject and grade first'}</option>

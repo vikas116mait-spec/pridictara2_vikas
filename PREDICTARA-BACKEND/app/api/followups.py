@@ -24,6 +24,7 @@ from app.api.deps import (
     ensure_can_view_student,
     ensure_teaches_topic,
     get_current_user,
+    reports_for_topic,
     request_language,
     require_staff,
     student_ids_in_scope,
@@ -158,18 +159,18 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
     concept_id = canonical_id(body.concept_id) if body.concept_id else None
     if concept_id and concept_id not in activity.get("applies_to", []):
         raise HTTPException(status_code=422, detail="This activity does not check that topic")
+    topic = concept_id or next(iter(activity.get("applies_to", [])), None)
     report = None
     if body.report_id:
-        report = class_reports(db, user, None).filter_by(id=body.report_id).first()
+        report = reports_for_topic(db, user, topic).filter_by(id=body.report_id).first()
         if report is None or len(body.student_ids) != 1 or report.student_id != body.student_ids[0]:
-            raise HTTPException(status_code=422, detail="The report must belong to the student")
+            raise HTTPException(status_code=422, detail="Choose a report for this student, grade and subject")
     created, skipped = [], []
     for sid in dict.fromkeys(body.student_ids):
         ensure_can_view_student(db, user, sid)
         student = db.query(UserDB.role).filter_by(id=sid).first()
         if not student or student[0] != "STUDENT":
             raise HTTPException(status_code=404, detail="Not found")
-        topic = concept_id or next(iter(activity.get("applies_to", [])), None)
         ensure_teaches_topic(db, user, sid, topic)
         open_one = (_visible_followups(db, user).with_entities(FollowupDB.id)
                     .filter(FollowupDB.student_id == sid, FollowupDB.activity_id == activity["id"],
@@ -179,7 +180,7 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
             skipped.append({"student_id": sid, "followup_id": open_one[0], "reason": "already_open"})
             continue
         f = FollowupDB(student_id=sid, teacher_id=user.id, activity_id=activity["id"], concept_id=topic,
-                       report_id=report.id if report else _latest_report_id(db, user, sid), stage="verify", answers={})
+                       report_id=report.id if report else _latest_report_id(db, user, sid, topic), stage="verify", answers={})
         db.add(f)
         db.flush()
         created.append(f.id)
@@ -187,8 +188,9 @@ def create_followups(body: FollowupCreate, request: Request, db: Session = Depen
     return {"created": created, "skipped": skipped}
 
 
-def _latest_report_id(db: Session, user: UserDB, student_id: str) -> Optional[str]:
-    row = (class_reports(db, user, None).with_entities(DiagnosticReportDB.id).filter(DiagnosticReportDB.student_id == student_id)
+def _latest_report_id(db: Session, user: UserDB, student_id: str, topic) -> Optional[str]:
+    row = (reports_for_topic(db, user, topic).with_entities(DiagnosticReportDB.id)
+           .filter(DiagnosticReportDB.student_id == student_id)
            .order_by(DiagnosticReportDB.created_at.desc()).first())
     return row[0] if row else None
 
@@ -251,13 +253,14 @@ def queue(request: Request, class_id: Optional[str] = None, db: Session = Depend
                                (FollowupDB.report_id.is_(None) &
                                 FollowupDB.concept_id.in_(class_topics(db, user, class_id))))
     followups = active.order_by(FollowupDB.created_at.desc()).limit(2000).all()
-    latest: Dict[str, DiagnosticReportDB] = {}
+    latest = {}
     for r in reports.order_by(DiagnosticReportDB.created_at.desc()).limit(QUEUE_REPORT_SCAN):
-        latest.setdefault(r.student_id, r)
-    names = _names(db, list(latest) + [f.student_id for f in followups])
+        latest.setdefault((r.student_id, r.grade_level, r.subject), r)
+    names = _names(db, [r.student_id for r in latest.values()] + [f.student_id for f in followups])
 
     needs_check = []
-    for sid, report in latest.items():
+    for report in latest.values():
+        sid = report.student_id
         for activity in act.all_activities():
             topics = [d for d in report.diagnoses_matrix or [] if isinstance(d, dict)
                       and canonical_id(d.get("concept_id")) in activity.get("applies_to", [])

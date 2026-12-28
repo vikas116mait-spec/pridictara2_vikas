@@ -14,7 +14,7 @@ export function ClassPicker({ value, onChange, className = 'col-span-2 sm:w-48' 
     <div className={className}>
       <Select label="Class" value={value} onChange={(e) => onChange(e.target.value)}>
         <option value="">{admin ? 'All school students' : 'All my classes'}</option>
-        {classes.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        {classes.map((c) => <option key={c.id} value={c.id}>{c.name} · {c.subject}</option>)}
       </Select>
     </div>
   )
