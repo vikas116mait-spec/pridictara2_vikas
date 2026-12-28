@@ -88,7 +88,7 @@ export default function ImportStudents() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card className="p-5 sm:p-6">
           <p className="flex items-center gap-2.5 font-semibold"><span className="grid size-7 place-items-center rounded-full bg-brand-600 text-sm font-bold text-white">1</span> Fill in the template</p>
-          <p className="mt-1 text-sm text-muted">One row per student. Only <strong>Student name</strong> and <strong>Grade</strong> are needed. Add a class name to put students in a class, and a parent email to make the parent's account too.</p>
+          <p className="mt-1 text-sm text-muted">One row per student. Only <strong>Student name</strong> and <strong>Grade</strong> are needed. Use the exact class name for each subject. Create Science classes first. New classes from Excel start as Mathematics and need a teacher assigned in Classes. Include a parent email to create a parent account.</p>
           <a href={TEMPLATE_URL} download className="mt-4 inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-4 text-sm font-semibold shadow-card transition hover:bg-surface-2"><Download className="size-4" /> Download the template (.xlsx)</a>
         </Card>
         <Card className="p-5 sm:p-6">

@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime, timedelta
 
 from app.core.database import SessionLocal
-from app.models.db_models import AssessmentAttemptDB, DiagnosticReportDB, UserDB
+from app.models.db_models import AssessmentAttemptDB, ClassMemberDB, DiagnosticReportDB, UserDB
 from app.services import focus_plan as fp
 from app.services.gemini_service import gemini_service
 from tests.conftest import full_question
@@ -32,6 +32,7 @@ def _add_peers(report_id, n, accuracy):
                           password_hash="x", grade_level=me.grade_level, section="A", school_id=me.school_id))
             attempt_id = str(uuid.uuid4())
             db.flush()
+            db.add(ClassMemberDB(class_id="fixture-maths", student_id=uid))
             db.add(AssessmentAttemptDB(id=attempt_id, user_id=uid))
             db.flush()
             db.add(DiagnosticReportDB(

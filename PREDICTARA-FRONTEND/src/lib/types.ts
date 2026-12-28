@@ -13,6 +13,7 @@ export interface User {
 }
 
 export interface UserSummary {
+  teaching_subjects?: string[]
   id: string
   email: string
   full_name: string
@@ -394,6 +395,7 @@ export interface QueueItem {
 // Classes, assignments and parent messages
 // -------------------------------------------------------------
 export interface ClassInfo {
+  school_id?: string | null
   weekly_summaries: boolean | null
   id: string
   name: string

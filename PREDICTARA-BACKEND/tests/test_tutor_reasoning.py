@@ -24,13 +24,13 @@ def chat(monkeypatch):
     return calls
 
 
-def test_teacher_chat_uses_curriculum_without_class_identity(client, headers, chat):
+def test_teacher_chat_uses_curriculum_without_class_identity(client, headers, tokens, chat):
     h = headers["teacher"]
     setup = client.post(ASK, headers=h, json={"message": "How do I create a class?"})
     assert setup.json()["reply"] == "Example reply"
     assert "New class" in chat[-1][0] and "Grade 6 Mathematics" in chat[-1][0]
     name = "Private classroom name"
-    klass = client.post(API + "/classes", headers=h, json={"name": name}).json()["class"]
+    klass = client.post(API + "/classes", headers=headers["admin"], json={"name": name, "teacher_id": tokens["teacher"]["id"]}).json()["class"]
     try:
         payload = {"message": "Plan an activity", "class_id": klass["id"]}
         assert client.post(ASK, headers=h, json=payload).status_code == 200
@@ -42,7 +42,7 @@ def test_teacher_chat_uses_curriculum_without_class_identity(client, headers, ch
         assert client.post(ASK, headers=h, json={**payload, "class_id": "missing"}).status_code == 404
         assert len(chat) == 2
     finally:
-        client.delete(API + "/classes/" + klass["id"], headers=h)
+        client.delete(API + "/classes/" + klass["id"], headers=headers["admin"])
 
 
 def test_live_hint_then_exact_report_after_bank_edit(client, headers, chat, monkeypatch):

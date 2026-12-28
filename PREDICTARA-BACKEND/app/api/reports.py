@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.api.assessment import filter_reports_for_role
-from app.api.deps import ensure_can_view_student, get_current_user, request_language
+from app.api.deps import activity_visible, ensure_can_view_student, get_current_user, report_visible, request_language
 from app.core.database import get_db, iso
 from app.models.db_models import (
     AssessmentAttemptDB,
@@ -68,7 +68,7 @@ def get_latest_student_report(
 ):
     ensure_can_view_student(db, viewer, student_id)
     report = (
-        db.query(DiagnosticReportDB)
+        db.query(DiagnosticReportDB).filter(report_visible(db, viewer))
         .filter_by(student_id=student_id)
         .order_by(DiagnosticReportDB.created_at.desc())
         .first()
@@ -84,6 +84,7 @@ def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user),
     """A report by its id or by its attempt id."""
     report = (
         db.query(DiagnosticReportDB)
+        .filter(report_visible(db, viewer))
         .filter((DiagnosticReportDB.id == report_id) | (DiagnosticReportDB.attempt_id == report_id))
         .first()
     )
@@ -100,7 +101,7 @@ def report_focus_plan(report_id: str, cached_only: bool = False, viewer: UserDB 
     A teaching plan written by Gemini from this report's evidence, for teachers (and a shorter one for parents).
     cached_only=true answers only from the cache, so opening a report never spends a Gemini call by itself.
     """
-    report = db.query(DiagnosticReportDB).filter(DiagnosticReportDB.id == report_id).first()
+    report = db.query(DiagnosticReportDB).filter(report_visible(db, viewer), DiagnosticReportDB.id == report_id).first()
     if not report or not report.student_id:
         raise HTTPException(status_code=404, detail="Report not found")
     ensure_can_view_student(db, viewer, report.student_id)
@@ -137,7 +138,7 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
     _annotate_evidence(db, report, data)
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
-        data["class_comparison"] = class_comparison(db, report)
+        data["class_comparison"] = class_comparison(db, report, viewer)
     data["coverage"] = _coverage(db, attempt, data["diagnoses_matrix"])
     data["retake"] = _retake_target(attempt)
     data["is_reassessment"] = bool(attempt and attempt.is_reassessment)
@@ -301,7 +302,7 @@ MIN_PEERS = 3  # fewer classmates than this and an "average" could reveal one ch
 PEER_REPORT_SCAN = 2000
 
 
-def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
+def class_comparison(db: Session, report: DiagnosticReportDB, viewer=None) -> dict | None:
     """
     Match the scope of the assessment and the current roster. Without a roster,
     label the wider same-school grade benchmark explicitly. Never pool ambiguous classes.
@@ -317,12 +318,17 @@ def class_comparison(db: Session, report: DiagnosticReportDB) -> dict | None:
     )
     matches = db.query(ClassDB).join(ClassMemberDB).filter(
         ClassMemberDB.student_id == report.student_id, ClassDB.school_id == school_id,
-        ClassDB.grade_level == grade, ClassDB.subject == report.subject).limit(2).all()
+        ClassDB.grade_level == grade, ClassDB.subject == report.subject)
+    if viewer is not None and viewer.role == "TEACHER":
+        matches = matches.filter(ClassDB.teacher_id == viewer.id)
+    matches = matches.limit(2).all()
     if len(matches) > 1 or not grade:
         return None
     if matches:
         peers = peers.filter(UserDB.id.in_(db.query(ClassMemberDB.student_id).filter_by(class_id=matches[0].id)))
         context = {"scope": "class", "label": matches[0].name}
+    elif viewer is not None and viewer.role == "TEACHER":
+        return None
     else:
         peers = peers.filter(UserDB.grade_level == grade)
         context = {"scope": "grade", "label": f"School · Grade {grade} · {report.subject}"}
@@ -394,7 +400,7 @@ def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), d
         db.query(AssessmentAttemptDB, DiagnosticReportDB.id, DiagnosticReportDB.weak_concepts,
                  DiagnosticReportDB.prerequisite_gaps, DiagnosticReportDB.moderator_status)
         .outerjoin(DiagnosticReportDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
-        .filter(AssessmentAttemptDB.user_id == user_id)
+        .filter(AssessmentAttemptDB.user_id == user_id, report_visible(db, viewer))
         .order_by(AssessmentAttemptDB.started_at.desc())
         .all()
     )
@@ -424,7 +430,7 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
     rows = (
         db.query(AssessmentAttemptDB, DiagnosticReportDB.id)
         .outerjoin(DiagnosticReportDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
-        .filter(AssessmentAttemptDB.user_id == user_id)
+        .filter(AssessmentAttemptDB.user_id == user_id, report_visible(db, viewer))
         .order_by(AssessmentAttemptDB.completed_at.desc())
         .all()
     )
@@ -432,12 +438,14 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
     report_of = {a.id: report_id for a, report_id in rows}
     latest_report = (
         db.query(DiagnosticReportDB)
-        .filter_by(student_id=user_id)
+        .filter_by(student_id=user_id).filter(report_visible(db, viewer))
         .order_by(DiagnosticReportDB.created_at.desc())
         .first()
     )
-    completions = db.query(ModuleCompletionDB).filter_by(user_id=user_id).all()
-    practice = db.query(PracticeAttemptDB).filter_by(user_id=user_id).all()
+    completions = db.query(ModuleCompletionDB).filter_by(user_id=user_id).filter(
+        activity_visible(db, viewer, ModuleCompletionDB.user_id, ModuleCompletionDB.concept_id)).all()
+    practice = db.query(PracticeAttemptDB).filter_by(user_id=user_id).filter(
+        activity_visible(db, viewer, PracticeAttemptDB.user_id, PracticeAttemptDB.concept_id)).all()
 
     completed_mods = [f"mod_{canonical_id(c.concept_id)}" for c in completions if c.status == "completed"]
     pending_mods = [f"mod_{canonical_id(c.concept_id)}" for c in completions if c.status != "completed"]

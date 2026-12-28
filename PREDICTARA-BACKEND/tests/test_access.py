@@ -58,7 +58,7 @@ def test_unlinked_parent_cannot_view(client, headers, tokens):
     assert client.get(f"{API}/student/dashboard/{sid}", headers=headers["parent"]).status_code == 404
 
 
-def test_teacher_can_view_any_student(client, headers, student_report, tokens):
+def test_teacher_can_view_enrolled_student(client, headers, student_report, tokens):
     sid = tokens["student"]["id"]
     assert client.get(f"{API}/student/dashboard/{sid}", headers=headers["teacher"]).status_code == 200
     body = client.get(f"{API}/report/latest/{sid}", headers=headers["teacher"]).json()

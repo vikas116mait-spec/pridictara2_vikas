@@ -15,6 +15,8 @@ def _new_student(client):
     r = client.post(f"{API}/auth/register", json={"email": email, "password": "a-good-passphrase", "full_name": "Req Student",
                                                      "school_code": "DEMO_SCH_01"})
     assert r.status_code == 201, r.text
+    from tests.conftest import enrol_in_maths
+    enrol_in_maths(r.json()["id"])
     return r.json()["id"], {"Authorization": f"Bearer {r.json()['token']}"}
 
 

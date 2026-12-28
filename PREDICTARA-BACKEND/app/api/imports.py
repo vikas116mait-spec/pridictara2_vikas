@@ -313,6 +313,9 @@ def _plan(db: Session, admin: UserDB, rows: List[dict]) -> None:
                 continue
         else:
             student = _same_student(same_name, r)
+        if student and student.grade_level != r["grade"]:
+            r["errors"].append("The grade differs from the existing student account")
+            continue
         r["student_id"] = student.id if student else None
         r["student_status"] = "existing" if student else "new"
         r["_student"] = student
@@ -352,12 +355,23 @@ def _classes(db: Session, admin: UserDB, good: List[dict], create: bool) -> List
     if not wanted:
         return []
     found: Dict[str, ClassDB] = {}
+    ambiguous = set()
     lowered = func.lower(ClassDB.name)
     for part in chunked(wanted):
         q = db.query(ClassDB, lowered).filter(lowered.in_(part))
         q = q.filter(ClassDB.school_id == admin.school_id) if admin.school_id else q.filter(ClassDB.school_id.is_(None))
         for klass, key in q.order_by(ClassDB.created_at, ClassDB.id):
-            found.setdefault(key, klass)
+            if key in found:
+                ambiguous.add(key)
+            found[key] = klass
+    for row in good:
+        if not row["class_name"]:
+            continue
+        key = row["class_name"].lower()
+        if key in ambiguous:
+            row["errors"].append("Several classes have this name. Give each subject class a unique name in Classes.")
+        elif (found[key].grade_level if key in found else wanted[key][1]) != row["grade"]:
+            row["errors"].append("Choose a class in the student's grade.")
     new_names = [name for key, (name, _) in wanted.items() if key not in found]
     if create:
         from app.api.classes import _new_code
@@ -504,6 +518,7 @@ def import_students(file: UploadFile = File(...), dry_run: bool = Form(True),
     columns = sorted(cols, key=cols.get)
 
     new_class_names = _classes(db, admin, good, create=not dry_run)
+    good = [r for r in good if not r["errors"]]
 
     summary = {
         "rows": len(rows), "ready": len(good), "problems": len(rows) - len(good),

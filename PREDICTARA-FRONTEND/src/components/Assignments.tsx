@@ -38,7 +38,7 @@ export function MyClassWork() {
   const reload = () => { work.reload(); classes.reload() }
 
   if (!inClass) return <JoinClass onJoined={reload} />
-  const teachers = classes.data.classes.map(c => [c.name, c.teacher_name].filter(Boolean).join(' · ')).join(', ')
+  const teachers = classes.data.classes.map(c => [c.name, c.name.toLowerCase().includes(c.subject.toLowerCase()) ? null : c.subject, c.teacher_name].filter(Boolean).join(' · ')).join(', ')
   if (all.length === 0) {
     return (
       <Card className="flex flex-wrap items-center gap-3 p-4 text-sm animate-fade-up">

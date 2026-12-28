@@ -1,4 +1,5 @@
 import { AlertTriangle, Bot, ClipboardCheck, FileText, KeyRound, Link2, Plus, School, Trash2, Users, Zap } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { useState, type FormEvent } from 'react'
 import { Alert, Avatar, Button, Card, CardHeader, ErrorState, Input, Modal, ModalActions, PageHeader, Pill, ProgressBar, Segmented, Select, Spinner, StatTile, StatusBadge } from '../../components/ui'
 import { ApiError, del, get, patch, post } from '../../lib/api'
@@ -145,7 +146,7 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Admin" title="Users" subtitle="Create accounts, assign roles and link parents to students." action={<Button icon={Plus} onClick={() => setCreating(true)}>Add user</Button>} />
+      <PageHeader eyebrow="Admin" title="Users" subtitle={<>Create accounts here. <Link className="font-semibold underline" to="/teacher/classes">Assign subject teachers and students in Classes</Link>.</>} action={<Button icon={Plus} onClick={() => setCreating(true)}>Add user</Button>} />
       {error && <Alert tone="error">{error}</Alert>}
 
       <Card>
@@ -158,17 +159,21 @@ export function UsersPage() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[40rem] text-sm">
-            <thead><tr className="border-y border-line bg-surface-2 text-left text-xs text-muted"><th className="px-5 py-2 font-medium">Name</th><th className="px-5 py-2 font-medium">Role</th><th className="px-5 py-2 font-medium">Grade</th><th className="px-5 py-2 font-medium">Joined</th><th /></tr></thead>
+            <thead><tr className="border-y border-line bg-surface-2 text-left text-xs text-muted"><th className="px-5 py-2 font-medium">Name</th><th className="px-5 py-2 font-medium">Role</th><th className="px-5 py-2 font-medium">Grade or subject</th><th className="px-5 py-2 font-medium">Joined</th><th /></tr></thead>
             <tbody>
               {shown.map((u) => (
                 <tr key={u.id} className="border-b border-line">
                   <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div className="min-w-0"><p className="font-semibold">{u.full_name}</p><p className="truncate text-xs text-muted">{u.email}</p></div></div></td>
                   <td className="px-5 py-3">
-                    <select aria-label={`Role for ${u.full_name}`} disabled={u.id === me!.id} value={u.role} onChange={(e) => act(() => patch(`/auth/user/${u.id}/role`, { role: e.target.value }))} className="min-h-9 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm capitalize">
+                    <select aria-label={`Role for ${u.full_name}`} disabled={u.id === me!.id} value={u.role} onChange={(e) => {
+                      const role = e.target.value
+                      if (u.role !== 'ADMIN' && !confirm('Changing this role removes the current class assignments or family links for ' + u.full_name + '. Continue?')) return
+                      act(() => patch(`/auth/user/${u.id}/role`, { role }))
+                    }} className="min-h-9 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm capitalize">
                       {['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
                     </select>
                   </td>
-                  <td className="px-5 py-3 tabular">{u.role === 'STUDENT' ? u.grade_level : '—'}</td>
+                  <td className="px-5 py-3 tabular">{u.role === 'STUDENT' ? u.grade_level : u.role === 'TEACHER' ? u.teaching_subjects?.join(', ') || 'Unassigned' : '—'}</td>
                   <td className="px-5 py-3 text-muted">{dateShort(u.created_at)}</td>
                   <td className="px-5 py-3 text-right">
                     <div className="flex justify-end gap-1">

@@ -41,17 +41,17 @@ def setup(client, headers):
     s2, s2h = _student(client, "Diya Shah")
     r = client.post(f"{API}/auth/parent-links", headers=headers["admin"], json={"parent_id": parent_id, "student_id": s1})
     assert r.status_code in (200, 201), r.text
-    r = client.post(f"{API}/classes", headers=teacher, json={"name": "6-A Maths", "grade_level": 6})
+    r = client.post(f"{API}/classes", headers=headers["admin"], json={"teacher_id": teacher_id, "name": "6-A Maths", "grade_level": 6})
     assert r.status_code == 201, r.text
     klass = r.json()["class"]
-    return {"teacher_id": teacher_id, "teacher": teacher, "other_teacher": other_teacher, "parent": parent,
+    return {"admin": headers["admin"], "teacher_id": teacher_id, "teacher": teacher, "other_teacher": other_teacher, "parent": parent,
             "parent_id": parent_id, "s1": s1, "s1h": s1h, "s2": s2, "s2h": s2h, "class": klass}
 
 
 # -------------------------------------------------------------
 # Classes
 # -------------------------------------------------------------
-def test_teacher_creates_a_class_they_teach_and_students_join_with_its_code(client, setup):
+def test_admin_assigns_teacher_and_students_join_with_its_code(client, setup):
     k = setup["class"]
     assert k["teacher_id"] == setup["teacher_id"] and k["can_manage"] and len(k["join_code"]) == 6
     r = client.post(f"{API}/classes/join", headers=setup["s1h"], json={"code": k["join_code"].lower()})
@@ -63,11 +63,11 @@ def test_teacher_creates_a_class_they_teach_and_students_join_with_its_code(clie
     assert [c["id"] for c in mine] == [k["id"]]
 
 
-def test_teacher_adds_students_and_sees_the_roster(client, setup):
+def test_admin_adds_students_and_teacher_sees_the_roster(client, setup):
     k = setup["class"]
-    candidates = {c["id"] for c in client.get(f"{API}/classes/{k['id']}/candidates", headers=setup["teacher"]).json()["students"]}
+    candidates = {c["id"] for c in client.get(f"{API}/classes/{k['id']}/candidates", headers=setup["admin"]).json()["students"]}
     assert setup["s2"] in candidates and setup["s1"] not in candidates  # Aarav already joined with the code
-    r = client.post(f"{API}/classes/{k['id']}/students", headers=setup["teacher"], json={"student_ids": [setup["s2"], setup["s1"]]})
+    r = client.post(f"{API}/classes/{k['id']}/students", headers=setup["admin"], json={"student_ids": [setup["s2"], setup["s1"]]})
     assert r.status_code == 200, r.text
     detail = client.get(f"{API}/classes/{k['id']}", headers=setup["teacher"]).json()
     assert {s["full_name"] for s in detail["students"]} == {"Aarav Kumar", "Diya Shah"}
@@ -77,10 +77,10 @@ def test_teacher_adds_students_and_sees_the_roster(client, setup):
 def test_only_the_class_teacher_or_an_admin_can_change_a_class(client, headers, setup):
     k = setup["class"]
     other = setup["other_teacher"]
-    assert client.get(f"{API}/classes/{k['id']}", headers=other).status_code == 200  # colleagues may look
-    assert client.put(f"{API}/classes/{k['id']}", headers=other, json={"name": "Hijacked"}).status_code == 403
+    assert client.get(f"{API}/classes/{k['id']}", headers=other).status_code == 404
+    assert client.put(f"{API}/classes/{k['id']}", headers=other, json={"name": "Hijacked"}).status_code == 404
     assert client.post(f"{API}/classes/{k['id']}/students", headers=other, json={"student_ids": [setup["s1"]]}).status_code == 403
-    assert client.post(f"{API}/classes/{k['id']}/assignments", headers=other, json={"kind": "lesson", "concept_id": "FRC-09"}).status_code == 403
+    assert client.post(f"{API}/classes/{k['id']}/assignments", headers=other, json={"kind": "lesson", "concept_id": "FRC-09"}).status_code == 404
     assert client.put(f"{API}/classes/{k['id']}", headers=headers["admin"], json={"name": "6-A Mathematics"}).status_code == 200
     # A teacher cannot hand a class to someone else; an admin can.
     assert client.put(f"{API}/classes/{k['id']}", headers=setup["teacher"], json={"teacher_id": None}).status_code == 403
@@ -159,7 +159,7 @@ def test_lesson_assignments_and_bad_input(client, setup):
                                                                         "status": "completed", "progress_percent": 100})
     statuses = {x["id"]: x["status"] for x in client.get(f"{API}/student/assignments", headers=setup["s2h"]).json()["assignments"]}
     assert statuses[lesson["id"]] == "done"
-    assert client.delete(f"{API}/assignments/{lesson['id']}", headers=setup["other_teacher"]).status_code == 403
+    assert client.delete(f"{API}/assignments/{lesson['id']}", headers=setup["other_teacher"]).status_code == 404
     assert client.delete(f"{API}/assignments/{lesson['id']}", headers=setup["teacher"]).status_code == 200
 
 
@@ -214,11 +214,12 @@ def test_class_message_and_progress_updates(client, setup):
 def test_progress_update_never_shows_a_report_waiting_for_teacher_review(client, headers, setup):
     """Parents only see approved reports, so a progress update must not quote one that is still pending."""
     s_id, s_h = _student(client, "Pending Pupil")
+    assert client.post(f"{API}/classes/join", headers=s_h, json={"code": setup["class"]["join_code"]}).status_code == 200
     gen = client.get(f"{API}/diagnostic/generate", params={"chapter_id": "CH07_FRC"}, headers=s_h).json()
     evidence = [{"question_id": q["id"], "selected_option_id": q["options"][0]["id"], "time_spent_seconds": 20} for q in gen["questions"]]
     report = client.post(f"{API}/pipeline/evaluate", headers=s_h, json={"student_id": "x", "session_id": gen["session_id"],
                                                                          "evidence_list": evidence}).json()
-    pending = client.get(f"{API}/report/{report['report_id']}", headers=headers["teacher"]).json()["moderator_status"] == "PENDING_REVIEW"
+    pending = client.get(f"{API}/report/{report['report_id']}", headers=setup["teacher"]).json()["moderator_status"] == "PENDING_REVIEW"
     text = client.post(f"{API}/messages/progress", headers=setup["teacher"], json={"student_id": s_id}).json()["preview"]
     if pending:
         assert "Latest skill check" not in text
@@ -256,11 +257,11 @@ def test_deleting_a_student_removes_their_class_places_and_messages(client, head
 
 
 def test_deleting_a_class(client, setup):
-    r = client.post(f"{API}/classes", headers=setup["teacher"], json={"name": "Temp"})
+    r = client.post(f"{API}/classes", headers=setup["admin"], json={"name": "Temp", "teacher_id": setup["teacher_id"]})
     kid = r.json()["class"]["id"]
     client.post(f"{API}/classes/{kid}/assignments", headers=setup["teacher"], json={"kind": "lesson", "concept_id": "PAT-01"})
     assert client.delete(f"{API}/classes/{kid}", headers=setup["other_teacher"]).status_code == 403
-    assert client.delete(f"{API}/classes/{kid}", headers=setup["teacher"]).status_code == 200
+    assert client.delete(f"{API}/classes/{kid}", headers=setup["admin"]).status_code == 200
     assert client.get(f"{API}/classes/{kid}", headers=setup["teacher"]).status_code == 404
 
 

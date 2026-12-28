@@ -2,6 +2,7 @@ from typing import Callable, Optional
 
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy import and_, case, literal, tuple_
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -14,6 +15,7 @@ from app.models.db_models import (
     ParentStudentLinkDB,
     UserDB,
 )
+from app.services.graph import SEED_ALIASES, canonical_id
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -78,6 +80,49 @@ def school_user_ids(db: Session, user: UserDB):
     return db.query(UserDB.id).filter(UserDB.school_id == user.school_id)
 
 
+SUBJECTS = ("Mathematics", "Science")
+
+
+def teacher_classes(db: Session, user: UserDB):
+    return db.query(ClassDB).filter(
+        ClassDB.teacher_id == user.id, ClassDB.school_id == user.school_id, ClassDB.subject.in_(SUBJECTS))
+
+
+def _enrolments(db, user):
+    """Keep student, grade and subject together even when no class filter was selected."""
+    return db.query(ClassMemberDB.student_id, ClassDB.grade_level, ClassDB.subject).join(
+        ClassDB, ClassDB.id == ClassMemberDB.class_id
+    ).filter(ClassDB.id.in_(teacher_classes(db, user).with_entities(ClassDB.id)))
+
+
+def report_visible(db, viewer):
+    """Additional subject boundary after checking the student's identity or school."""
+    if viewer.role != "TEACHER":
+        return True
+    r = DiagnosticReportDB
+    return (r.student_id == viewer.id) | tuple_(r.student_id, r.grade_level, r.subject).in_(_enrolments(db, viewer))
+
+
+def activity_visible(db, viewer, student, topic):
+    """Filter individual learning records through the student's actual subject enrolments."""
+    if viewer.role != "TEACHER":
+        return True
+    c = CurriculumRecordDB
+    topics = _enrolments(db, viewer).join(c, and_(
+        c.class_level == ClassDB.grade_level, c.subject == ClassDB.subject, c.record_type == "concept",
+    )).with_entities(ClassMemberDB.student_id, c.id).correlate(None)
+    canonical = case(SEED_ALIASES, value=topic, else_=topic)
+    return (student == viewer.id) | tuple_(student, canonical).in_(topics)
+
+
+def ensure_teaches_topic(db, viewer, sid, concept_id):
+    if viewer.role == "TEACHER" and not db.query(CurriculumRecordDB.id).filter(
+        CurriculumRecordDB.id == canonical_id(concept_id),
+        activity_visible(db, viewer, literal(sid), CurriculumRecordDB.id),
+    ).first():
+        raise HTTPException(404, "Topic not found for this student")
+
+
 def student_ids_in_scope(db: Session, user: UserDB, class_id: Optional[str] = None):
     """
     Subquery of the STUDENT accounts a staff member's class views cover. Staff who try a diagnostic
@@ -85,6 +130,8 @@ def student_ids_in_scope(db: Session, user: UserDB, class_id: Optional[str] = No
     With class_id, only that class's students (404 if the class is not in the staff member's school).
     """
     q = db.query(UserDB.id).filter(UserDB.role == "STUDENT")
+    if user.role == "TEACHER":
+        q = q.filter(UserDB.id.in_(_enrolments(db, user).with_entities(ClassMemberDB.student_id)))
     if class_id:
         class_in_scope(db, user, class_id)
         q = q.filter(UserDB.id.in_(db.query(ClassMemberDB.student_id).filter(ClassMemberDB.class_id == class_id)))
@@ -96,9 +143,9 @@ def student_ids_in_scope(db: Session, user: UserDB, class_id: Optional[str] = No
 
 
 def class_in_scope(db: Session, user: UserDB, class_id: str) -> ClassDB:
-    """The class, if it belongs to the staff member's school (a platform admin sees every class); else 404."""
-    klass = db.query(ClassDB).filter_by(id=class_id).first()
-    if klass is None or not (_is_platform_admin(user) or klass.school_id == user.school_id):
+    query = teacher_classes(db, user) if user.role == "TEACHER" else db.query(ClassDB)
+    klass = query.filter_by(id=class_id).first()
+    if user.role not in STAFF_ROLES or klass is None or not (_is_platform_admin(user) or klass.school_id == user.school_id):
         raise HTTPException(status_code=404, detail="Class not found")
     return klass
 
@@ -106,7 +153,7 @@ def class_in_scope(db: Session, user: UserDB, class_id: str) -> ClassDB:
 def class_reports(db: Session, user: UserDB, class_id: Optional[str]):
     """A class selection narrows reports to the taught grade and subject as well as the roster."""
     reports = db.query(DiagnosticReportDB).filter(
-        DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, user, class_id)))
+        report_visible(db, user), DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, user, class_id)))
     if class_id:
         k = class_in_scope(db, user, class_id)
         reports = reports.filter(DiagnosticReportDB.grade_level == k.grade_level, DiagnosticReportDB.subject == k.subject)
@@ -138,7 +185,10 @@ def can_manage_class(user: UserDB, klass: ClassDB) -> bool:
 
 
 def in_scope(db: Session, viewer: UserDB, target_user_id: str) -> bool:
-    """Whether a staff member may act on this user: same school (both without one counts), or a platform admin."""
+    if viewer.role == "TEACHER":
+        return student_ids_in_scope(db, viewer).filter(UserDB.id == target_user_id).first() is not None
+    if viewer.role != "ADMIN":
+        return False
     if _is_platform_admin(viewer):
         return True
     target = db.query(UserDB.school_id).filter(UserDB.id == target_user_id).first()

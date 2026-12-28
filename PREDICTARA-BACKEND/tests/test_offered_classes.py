@@ -43,11 +43,11 @@ def test_sign_up_and_profile_accept_only_offered_classes(client):
     assert client.put(f"{API}/user/profile", headers=me, json={"grade_level": 6}).status_code == 200
 
 
-def test_classes_and_work_only_for_offered_classes(client, headers):
+def test_classes_and_work_only_for_offered_classes(client, headers, tokens):
     teacher = headers["teacher"]
-    assert client.post(f"{API}/classes", headers=teacher, json={"name": "9-A", "grade_level": 9}).status_code == 422
-    r = client.post(f"{API}/classes", headers=teacher, json={"name": "7-B Science", "grade_level": 7,
-                                                              "subject": "Science"})
+    assert client.post(f"{API}/classes", headers=headers["admin"], json={"teacher_id": tokens["teacher"]["id"], "name": "9-A", "grade_level": 9}).status_code == 422
+    r = client.post(f"{API}/classes", headers=headers["admin"], json={"teacher_id": tokens["teacher"]["id"], "name": "7-B Maths", "grade_level": 7,
+                                                              "subject": "Mathematics"})
     assert r.status_code == 201
     class_id = r.json()["class"]["id"]
     assert client.put(f"{API}/classes/{class_id}", headers=teacher, json={"grade_level": 5}).status_code == 422

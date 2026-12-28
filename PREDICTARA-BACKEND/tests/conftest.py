@@ -68,10 +68,25 @@ def load_sample_bank():
         sys.argv = argv
 
 
+def enrol_in_maths(*ids):
+    """Schoolmates have no implicit access. Give these fixtures an actual teaching relationship."""
+    from app.core.database import SessionLocal
+    from app.models.db_models import ClassDB, ClassMemberDB
+
+    with SessionLocal() as db:
+        if not db.get(ClassDB, "fixture-maths"):
+            db.add(ClassDB(id="fixture-maths", teacher_id="usr_teacher_01", school_id="sch_demo_01",
+                           grade_level=6, subject="Mathematics", name="Fixture maths", join_code="FXMTH6"))
+            db.flush()
+        db.add_all(ClassMemberDB(class_id="fixture-maths", student_id=sid) for sid in ids)
+        db.commit()
+
+
 @pytest.fixture(scope="session")
 def client():
     with LegacyAwareClient(app) as c:
         load_sample_bank()
+        enrol_in_maths("usr_student_01", "usr_student_02")
         yield c
 
 
