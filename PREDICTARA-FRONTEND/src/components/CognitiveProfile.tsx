@@ -7,10 +7,12 @@ import { pct } from '../lib/format'
 import { useT } from '../lib/i18n'
 import type { Measure, CognitiveProfile as Profile, Tally } from '../lib/types'
 
-const BLOOM = Object.fromEntries(['Remember', 'Understand', 'Apply', 'Analyse', 'Evaluate', 'Create']
-  .map(label => [label.toLowerCase(), { label }]))
+import { skillTips } from '../lib/skillTips'
+import { BloomStaircase } from './BloomStaircase'
 
 const THINKING: Record<string, { label: string; hint: string }> = {
+  factual_recall: { label: 'Remember', hint: 'Recall a key rule from memory, then check it.' },
+  judgement: { label: 'Evaluate', hint: 'Test a claim with an example and justify your decision.' },
   prerequisite_understanding: { label: 'Building blocks', hint: 'Skills from earlier classes this chapter needs' },
   basic_understanding: { label: 'Remember and understand', hint: 'Knowing the facts, words and rules' },
   concept_application: { label: 'Apply', hint: 'Using a rule or idea to solve a problem' },
@@ -79,16 +81,9 @@ const MAX_INSIGHTS = 5
 
 export function profileInsights(p: Partial<Profile>, t: ReturnType<typeof useT>['t']): string[] {
   const out: [number, string][] = []
-  const focus = (p.bloom ?? []).filter(x => x.total >= 2 && x.key !== 'create' && acc(x) < .6).sort((a,b) => acc(a)-acc(b))[0]
-  const tips: Record<string,string> = {
-    remember: 'Recall a key rule from memory, then check it.',
-    understand: 'Explain the idea in your own words with a new example.',
-    apply: 'Use this method in a new problem without hints.',
-    analyse: 'Compare two solutions and find where they differ.',
-    evaluate: 'Test a claim with an example and justify your decision.',
-  }
-  if (focus && tips[focus.key]) out.push([2, t(tips[focus.key])])
-  const levels = (p.thinking ?? []).filter((l) => l.total >= 2 && l.key !== 'prerequisite_understanding')
+  const focus = (p.bloom_evidence ?? []).filter(x => x.status === 'practice').sort((a,b) => acc(a)-acc(b))[0]
+  if (focus && skillTips[focus.key]) out.push([2, t(skillTips[focus.key])])
+  const levels = (p.bloom_provisional || p.session_quality?.doubtful ? [] : p.thinking ?? []).filter((l) => l.total >= 3 && l.key !== 'prerequisite_understanding')
   if (levels.length >= 2) {
     const best = [...levels].sort((a, b) => acc(b) - acc(a))[0]
     const weak = [...levels].sort((a, b) => acc(a) - acc(b))[0]
@@ -221,12 +216,7 @@ export function CognitiveProfile({ profile: p, isOwner }: { profile: Partial<Pro
         </div>
 
         {!!p.bloom?.length && <Panel icon={Brain} title={t('Bloom’s taxonomy')}>
-          <Bars items={p.bloom.filter(b => b.key !== 'create')} labels={BLOOM} />
-          {p.bloom.filter(b => b.key === 'create').map(b => <p key={b.key} className="mt-3 text-sm">{t('Create')} · {b.right}/{b.total} · {t('Written work')}</p>)}
-          {Object.entries(BLOOM).filter(([key]) => !p.bloom?.some(row => row.key === key)).map(([key, item]) =>
-            <div key={key} className="mt-2 flex justify-between gap-3 text-sm text-muted"><span>{t(item.label)}</span><span>{t('Not assessed')}</span></div>)}
-          {!!p.bloom_provisional && <p className="mt-3 text-xs font-medium">{t('Questions with a provisional skill tag')} · {p.bloom_provisional}</p>}
-          <p className="mt-3 text-xs text-muted">{t('Each question counts toward one thinking skill, separately from difficulty.')}</p>
+          <BloomStaircase profile={p} isOwner={isOwner} />
         </Panel>}
 
         <Panel icon={Gauge} title={t('Speed and accuracy')}>

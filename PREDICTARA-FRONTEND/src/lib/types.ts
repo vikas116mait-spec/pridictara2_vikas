@@ -169,7 +169,20 @@ export interface Measure {
 }
 
 /** How the student learns, from one test (see the server's services/cognitive.py). */
+export type SkillEvidence = Tally & {
+  provisional: number
+  status: 'limited' | 'strong' | 'developing' | 'practice'
+  review_topic?: { id: string; name?: string }
+  concept_id?: string
+  concept_name?: string
+}
+type WrittenStatus = 'open' | 'submitted' | 'marked'
 export interface CognitiveProfile {
+  bloom_evidence?: SkillEvidence[]
+  bloom_chapters?: { id: string; name: string; bloom: Tally[]; evidence: SkillEvidence[]; written_status?: WrittenStatus }[]
+  bloom_subject?: { name: string; tests: number; bloom: Tally[] }
+  written_status?: WrittenStatus
+  comprehensive?: { targets: Record<string, number>; percent: number | null }
   thinking: Tally[]
   bloom?: Tally[]
   bloom_provisional?: number
@@ -184,7 +197,7 @@ export interface CognitiveProfile {
   session_quality?: { very_fast: number; timed: number; doubtful: boolean; expected_from: 'question' | 'difficulty' }
   foundations: { right: number; total: number } | null
   on_level: { right: number; total: number } | null
-  history: { report_id: string; date: string | null; accuracy: number | null; is_current: boolean }[]
+  history: { report_id: string; date: string | null; accuracy: number | null; is_current: boolean; bloom?: Tally[] }[]
 }
 
 export interface EvidenceSummary {

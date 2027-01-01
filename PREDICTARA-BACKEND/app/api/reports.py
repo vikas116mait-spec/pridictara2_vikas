@@ -25,7 +25,7 @@ from app.models.db_models import (
     UserDB,
 )
 from app.services.answer_check import question_problem
-from app.services.cognitive import DEFAULT_SECONDS, cognitive_profile, is_rushed, rushed
+from app.services.cognitive import DEFAULT_SECONDS, bloom_profile, cognitive_profile, is_rushed, rushed, skill_evidence
 from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id, chapter_concepts
 from app.services.measurement import comparison_key
@@ -152,6 +152,7 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
         if "score" in report.creative_task:
             data["cognitive_profile"].setdefault("bloom", []).append(
                 {"key": "create", "right": report.creative_task["score"], "total": 3})
+    _skill_breakdown(db, report, data)
     _annotate_evidence(db, report, data)
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
@@ -399,8 +400,63 @@ def class_comparison(db: Session, report: DiagnosticReportDB, viewer=None) -> di
     }
 
 
+def _skill_breakdown(db, report, data):
+    profile = data["cognitive_profile"]
+    items = data["graded_items"]
+    task = report.creative_task or {}
+    summary = report.evidence_summary or {}
+    if task:
+        profile["written_status"] = "marked" if "score" in task else "submitted" if "answer" in task else "open"
+    if summary.get("bloom_targets"):
+        # The score ring, comparisons and historical accuracy retain the original MCQ denominator.
+        combined = None
+        if "score" in task:
+            combined = round((summary["correct_answers"] + task["score"] / 3) * 5, 2)
+        profile["comprehensive"] = {"targets": summary["bloom_targets"], "percent": combined}
+    groups = {}
+    for item in items:
+        if item.get("chapter_id"):
+            groups.setdefault(item["chapter_id"], []).append(item)
+    chapters = []
+    if groups:
+        labels = db.query(ChapterDB.id, ChapterDB.name).filter(ChapterDB.id.in_(groups)).order_by(ChapterDB.number)
+        for cid, name in labels:
+            group = groups[cid]
+            levels = bloom_profile(group)
+            associated = task.get("chapter_id") == cid
+            if associated and "score" in task:
+                levels.append({"key": "create", "right": task["score"], "total": 3})
+            chapters.append({"id": cid, "name": name, "bloom": levels,
+                             "written_status": profile.get("written_status") if associated else None,
+                             "evidence": skill_evidence(group, profile.get("session_quality", {}).get("doubtful"))})
+    profile["bloom_chapters"] = chapters
+    if not report.student_id:
+        return
+    r = DiagnosticReportDB
+    recent = db.query(r.evidence_summary, r.creative_task).filter(
+        r.student_id == report.student_id, r.grade_level == report.grade_level,
+        r.subject == report.subject, r.created_at <= report.created_at,
+    ).order_by(r.created_at.desc(), r.id.desc()).limit(HISTORY_POINTS).all()
+    totals = {}
+    for ev, work in recent:
+        for row in _skill_points(ev, work):
+            entry = totals.setdefault(row["key"], {"key": row["key"], "right": 0, "total": 0})
+            entry["right"] += row["right"]
+            entry["total"] += row["total"]
+    profile["bloom_subject"] = {"name": report.subject, "tests": len(recent), "bloom": list(totals.values())}
+
+
+def _skill_points(summary, task):
+    rows = list((summary or {}).get("bloom") or [])
+    if task and "score" in task:
+        rows.append({"key": "create", "right": task["score"], "total": 3})
+    return rows
+
+
 def _score_history(db: Session, report: DiagnosticReportDB) -> list:
     """Only previous tests on the same grade, subject and selection, oldest first."""
+    if not report.student_id:
+        return []
     key = comparison_key(report)
     rows = (db.query(DiagnosticReportDB).options(joinedload(DiagnosticReportDB.attempt))
             .filter(DiagnosticReportDB.student_id == report.student_id, DiagnosticReportDB.subject == report.subject,
@@ -410,6 +466,7 @@ def _score_history(db: Session, report: DiagnosticReportDB) -> list:
     for row in rows:
         if comparison_key(row) == key:
             history.append({"report_id": row.id, "date": iso(row.created_at),
+                            "bloom": _skill_points(row.evidence_summary, row.creative_task),
                             "accuracy": (row.evidence_summary or {}).get("accuracy"), "is_current": row.id == report.id})
             if len(history) >= HISTORY_POINTS:
                 break

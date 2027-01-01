@@ -3,7 +3,7 @@ import os
 import secrets
 from typing import List, Tuple
 
-from pydantic import Field
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -96,6 +96,16 @@ class Settings(BaseSettings):
     # MIN_TOPIC_TEST_QUESTIONS; with fewer the student is told the chapter or topic isn't ready yet. Full length is 20.
     MIN_REAL_QUESTIONS_PER_TEST: int = 8
     MIN_TOPIC_TEST_QUESTIONS: int = 5
+    # Remember, understand, apply, analyse, evaluate. The last slot is always written.
+    BLOOM_DISTRIBUTION: Tuple[int, int, int, int, int] = (3, 4, 5, 4, 3)
+
+    @field_validator("BLOOM_DISTRIBUTION")
+    @classmethod
+    def check_bloom_weights(cls, counts):
+        if min(counts) < 1 or sum(counts) != 19:
+            raise ValueError("Each skill needs a positive count and the five counts must sum to 19.")
+        return counts
+
     IMAGE_AI_MAX_CALLS: int = 6
     IMAGE_AI_WINDOW_SECONDS: int = 3600
 

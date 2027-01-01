@@ -65,6 +65,7 @@ class QuestionOption(BaseModel):
 BloomLevel = Literal["remember", "understand", "apply", "analyse", "evaluate", "create"]
 # A provisional tag for legacy content. Difficulty is deliberately absent.
 BLOOM_BY_SKILL = {
+    "factual_recall": "remember", "judgement": "evaluate",
     "prerequisite_understanding": "remember", "basic_understanding": "understand",
     "concept_application": "apply", "conceptual_reasoning": "analyse", "higher_order_thinking": "evaluate",
 }
@@ -93,7 +94,12 @@ class Question(BaseModel):
     @model_validator(mode="after")
     def populate_compatibility_fields(self):
         if not self.bloom_level:
-            self.bloom_level = BLOOM_BY_SKILL.get(self.category, "apply")
+            # The legacy sample category includes routine multi-step calculations.
+            # Reserve Evaluate for explicit judgement items or individual classifications.
+            if self.id.startswith("q_smp_") and self.category == "higher_order_thinking":
+                self.bloom_level = "apply"
+            else:
+                self.bloom_level = BLOOM_BY_SKILL.get(self.category, "apply")
         if not self.learning_objective:
             self.learning_objective = f"{self.bloom_level.capitalize()} {self.concept_name}"
         if not self.text and self.prompt:
@@ -161,6 +167,7 @@ class QuestionTelemetry(BaseModel):
 
 
 class AssessmentSubmission(BaseModel):
+    written_answer: Optional[str] = Field(None, max_length=3000)
     # Session returned by /diagnostic/generate or /reassessment/questions. Recommended.
     session_id: Optional[str] = Field(default=None, max_length=64)
     # Legacy: ignored. The student is always the authenticated user.

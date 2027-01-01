@@ -2,7 +2,7 @@
 The hand-written sample question set (app/data/sample_questions/*.jsonl): reading, checking and loading it into the
 question bank. Used at startup (LOAD_SAMPLE_QUESTIONS) and by scripts/load_sample_questions.py.
 
-Every answer key was confirmed by a separate checker who solved the question without seeing the key. With approve
+The original set was independently checked. Supplementary skill items carry a separate source note. With approve
 (APPROVE_SAMPLE_QUESTIONS, used at startup) questions are saved as approved, and ones still waiting as drafts are
 approved; otherwise they are drafts, used in tests only after a teacher approves them (one click per chapter) or
 straight away if AI_QUESTIONS_REQUIRE_REVIEW=false. A question a teacher held back is never approved here.
@@ -36,7 +36,7 @@ MISTAKES = {
     "G": ErrorCategory.IMPULSIVE_GUESS,
 }
 DIFFICULTIES = ("easy", "medium", "hard", "advanced")
-CATEGORIES = ("basic_understanding", "concept_application", "conceptual_reasoning", "higher_order_thinking")
+CATEGORIES = ("factual_recall", "judgement", "basic_understanding", "concept_application", "conceptual_reasoning", "higher_order_thinking")
 SECONDS = {"easy": 75, "medium": 110, "hard": 140, "advanced": 170}
 
 
@@ -107,8 +107,11 @@ def spec_id(question_id: str) -> str:
     return f"{SPEC_PREFIX}{question_id[len(ID_PREFIX):].upper()}"
 
 
-def approve(spec: CurriculumRecordDB, now) -> None:
+def approve(spec: CurriculumRecordDB, now, category=None) -> None:
     spec.status, spec.verified_by, spec.verification_notes = "verified", CHECKED_AUTHOR, CHECKED_NOTE
+    if category in ("factual_recall", "judgement"):
+        spec.verified_by = "Platform sample"
+        spec.verification_notes = "Approved by the sample bank setting. The skill tag still needs teacher review."
     spec.verified_at = spec.updated_at = now
 
 
@@ -183,7 +186,7 @@ def load(db: Session, data_dir: Path = DATA_DIR, levels: Optional[Iterable[int]]
                 present += 1
             spec = drafts.pop(spec_id(same[0]), None)
             if spec is not None:
-                approve(spec, now)
+                approve(spec, now, q.category)
                 approved += 1
             continue
         have.add(q.id)
@@ -199,7 +202,7 @@ def load(db: Session, data_dir: Path = DATA_DIR, levels: Optional[Iterable[int]]
             verification_notes="Sample question written by an AI assistant. Not checked by a teacher yet.",
         )
         if approve_checked:
-            approve(spec, now)
+            approve(spec, now, q.category)
         db.add(spec)
         added += 1
     return {"added": added, "moved": moved, "present": present, "approved": approved, "problems": problems}

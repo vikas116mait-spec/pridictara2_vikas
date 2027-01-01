@@ -24,6 +24,8 @@ interface Coverage {
 
 const msg = (e: unknown, fallback: string) => (e instanceof Error ? e.message : fallback)
 const CATEGORIES = [
+  ['factual_recall', 'Factual recall'],
+  ['judgement', 'Evaluating a claim'],
   ['basic_understanding', 'Basic understanding'],
   ['concept_application', 'Applying the concept'],
   ['conceptual_reasoning', 'Reasoning'],

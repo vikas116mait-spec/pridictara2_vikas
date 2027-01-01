@@ -8,6 +8,8 @@ import { useTutor } from './Tutor'
 import { Pill } from './ui'
 
 const CATEGORY_LABEL: Record<string, string> = {
+  factual_recall: 'Remember',
+  judgement: 'Evaluate',
   basic_understanding: 'Basic understanding',
   concept_application: 'Application',
   conceptual_reasoning: 'Reasoning',

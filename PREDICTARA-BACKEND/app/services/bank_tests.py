@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.db_models import ChapterDB, CurriculumRecordDB
 from app.models.schemas import Question
+from app.services.bloom import comprehensive_test, coverage
 from app.services.graph import chapter_order, offered_chapters, upstream_map
 from app.services.question_bank import bank_questions
 from app.services.question_quality import exposures, normalized, pattern, unseen
@@ -155,13 +156,17 @@ def _minimum(target: dict) -> int:
 
 def bank_options(db: Session, target: dict) -> dict:
     pool, _ = _pool(db, target)
-    return {**target, "minimum": _minimum(target), "mix": _totals(_allocation(target, pool, "mixed")),
+    return {**target, "comprehensive": coverage(target, pool), "minimum": _minimum(target), "mix": _totals(_allocation(target, pool, "mixed")),
             "available": {level: _totals(_allocation(target, pool, level))[level] for level in WEIGHTS}}
 
 
 def make_bank_test(db: Session, target: dict, user_id: str, difficulty: Difficulty,
-                   prefer_concept_ids: Optional[list[str]] = None, *, reassessment=False) -> dict:
+                   prefer_concept_ids: Optional[list[str]] = None, *, reassessment=False, comprehensive=False) -> dict:
     pool, total_concepts = _pool(db, target)
+    if comprehensive:
+        if reassessment or difficulty != "mixed" or target["mode"] == "concept":
+            raise HTTPException(422, "Choose a mixed chapter or subject test for the six skills.")
+        return comprehensive_test(target, pool, exposures(db, user_id, target)["ids"], total_concepts)
     if reassessment:
         seen = exposures(db, user_id, target)
         pool = [q for q in pool if unseen(q, seen) and (not prefer_concept_ids or q.concept_id in prefer_concept_ids)]

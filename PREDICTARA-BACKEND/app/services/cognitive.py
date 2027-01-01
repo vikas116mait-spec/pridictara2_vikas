@@ -9,8 +9,8 @@ page turns them into sentences, so they can be shown in the student's language.
 from typing import Any, Dict, List, Optional
 
 # The order the report lists them in, from building blocks to the deepest thinking.
-THINKING_LEVELS = ("prerequisite_understanding", "basic_understanding", "concept_application",
-                   "conceptual_reasoning", "higher_order_thinking")
+THINKING_LEVELS = ("prerequisite_understanding", "factual_recall", "basic_understanding",
+                   "concept_application", "conceptual_reasoning", "higher_order_thinking", "judgement")
 DIFFICULTIES = ("easy", "medium", "hard", "advanced")
 DEFAULT_SECONDS = {"easy": 75, "medium": 110, "hard": 140, "advanced": 170}
 MIN_FOR_FOCUS = 8
@@ -55,6 +55,37 @@ def _tally(items: List[Dict[str, Any]], key: str, order) -> List[Dict[str, Any]]
 
 def bloom_profile(items):
     return _tally(items, "bloom_level", ("remember", "understand", "apply", "analyse", "evaluate", "create"))
+
+
+def skill_evidence(items, doubtful=False):
+    """Per-level feedback requires three distinct, independent responses with confirmed tags."""
+    result = []
+    for row in bloom_profile(items):
+        group = [i for i in items if i.get("bloom_level") == row["key"]]
+        clean = {i["question_id"]: i for i in group if i.get("question_id")
+                 and i.get("bloom_source") == "teacher" and not doubtful
+                 and not (i.get("hint_used") or i.get("unsure") or i.get("validation_issue") or rushed(i))
+                 and (i.get("time_spent_seconds") or 0) > 0}
+        correct = sum(bool(i.get("is_correct")) for i in clean.values())
+        misses = [i for i in clean.values() if not i.get("is_correct") and i.get("concept_id")]
+        detail = {"key": row["key"], "right": correct, "total": len(clean),
+                  "provisional": sum(i.get("bloom_source") != "teacher" for i in group),
+                  "status": "limited"}
+        if len(clean) >= 3:
+            ratio = correct / len(clean)
+            detail["status"] = "strong" if ratio >= .8 else "practice" if ratio < .6 else "developing"
+            if misses and detail["status"] != "strong":
+                topic = max(misses, key=lambda x: sum(i["concept_id"] == x["concept_id"] for i in misses))
+                detail.update(concept_id=topic["concept_id"], concept_name=topic.get("concept_name"))
+        # A learner can revisit a specific miss even if its skill tag still awaits review.
+        # This is a practice link only. It must never change the evidence count or status.
+        if detail["status"] == "limited":
+            example = next((i for i in group if i.get("concept_id") and not i.get("is_correct")
+                            and not i.get("validation_issue") and not i.get("unsure")), None)
+            if example:
+                detail["review_topic"] = {"id": example["concept_id"], "name": example.get("concept_name")}
+        result.append(detail)
+    return result
 
 
 def _accuracy(items: List[Dict[str, Any]]) -> Optional[float]:
@@ -108,6 +139,7 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "unsure": sum(1 for i in items if i.get("unsure")),
     }
 
+    quality = session_quality(items)
     foundations = [i for i in items if i.get("category") == "prerequisite_understanding"]
     on_level = [i for i in items if i.get("category") != "prerequisite_understanding"]
     return {
@@ -122,7 +154,8 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
         "focus": focus,
         "mistakes": dict(sorted(mistakes.items(), key=lambda kv: -kv[1])),
         "help": help_used,
-        "session_quality": session_quality(items),
+        "session_quality": quality,
+        "bloom_evidence": skill_evidence(items, quality["doubtful"]),
         "measures": measures(items),
         "foundations": {"right": sum(1 for i in foundations if i.get("is_correct")), "total": len(foundations)}
         if foundations else None,
@@ -151,8 +184,8 @@ def session_quality(items: List[Dict[str, Any]]) -> Dict[str, Any]:
 # ---------------------------------------------------------------------------------------------------------------
 # Measures: the student judged on several separate things, each from 0 to 100 with the answers it rests on.
 # ---------------------------------------------------------------------------------------------------------------
-BASIC_LEVELS = ("prerequisite_understanding", "basic_understanding")
-REASONING_LEVELS = ("concept_application", "conceptual_reasoning", "higher_order_thinking")
+BASIC_LEVELS = ("factual_recall", "prerequisite_understanding", "basic_understanding")
+REASONING_LEVELS = ("judgement", "concept_application", "conceptual_reasoning", "higher_order_thinking")
 HARD = ("hard", "advanced")
 DIFFICULTY_RANK = {d: n for n, d in enumerate(DIFFICULTIES)}
 # The fewest answers (or pairs, or changes) a measure needs before it says anything.
