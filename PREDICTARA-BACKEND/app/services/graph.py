@@ -171,7 +171,7 @@ def downstream_map(db: Session, concept_ids: Iterable[str]) -> Dict[str, List[st
     )
     for st, relation in edges:
         parsed = parse_edge(st)
-        if parsed and parsed[0] in wanted and (relation or "") in DEPENDENCY_RELATIONS:
+        if parsed and parsed[0] != parsed[1] and parsed[0] in wanted and (relation or "") in DEPENDENCY_RELATIONS:
             result[parsed[0]].append(parsed[1])
     return result
 
@@ -187,7 +187,7 @@ def upstream_map(db: Session, concept_ids: Iterable[str]) -> Dict[str, List[str]
     )
     for st, relation in edges:
         parsed = parse_edge(st)
-        if parsed and parsed[1] in wanted and (relation or "") in DEPENDENCY_RELATIONS and parsed[0] not in result[parsed[1]]:
+        if parsed and parsed[0] != parsed[1] and parsed[1] in wanted and (relation or "") in DEPENDENCY_RELATIONS and parsed[0] not in result[parsed[1]]:
             result[parsed[1]].append(parsed[0])
     return result
 

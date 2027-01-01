@@ -5,15 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session, object_session
 
-from app.api.assessment import retake_concept_ids, run_evaluation
+from app.api.assessment import _known_statuses, retake_concept_ids, run_evaluation
 from app.api.deps import get_current_user, request_language
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.db_models import AssessmentAttemptDB, AssessmentSessionDB, DiagnosticReportDB, UserDB
 from app.models.schemas import AssessmentSubmission, PipelineResponse, Question, QuestionTelemetry
 from app.services import adaptive
-from app.services.bank_tests import make_bank_test
+from app.services.bank_tests import adaptive_pool
 from app.services.diagnostic_generator import generate_diagnostic_questions
+from app.services.graph import upstream_map
 from app.services.question_bank import grade, to_public
 from app.services.sessions import abandon_open_sessions, is_live, resolve_target
 
@@ -45,7 +46,7 @@ class AdaptiveAnswerRequest(BaseModel):
 
 
 def _session(db: Session, user: UserDB, session_id: str) -> AssessmentSessionDB:
-    s = db.query(AssessmentSessionDB).filter_by(id=session_id, kind="adaptive").first()
+    s = db.query(AssessmentSessionDB).filter_by(id=session_id, user_id=user.id, kind="adaptive").first()
     if not s or s.user_id != user.id:
         raise HTTPException(status_code=404, detail="Adaptive session not found")
     return s
@@ -79,11 +80,14 @@ def _report_id(s: AssessmentSessionDB) -> Optional[str]:
 def _view(s: AssessmentSessionDB) -> dict:
     state = s.state or {}
     current = _question(s, state.get("current"))
+    question = to_public(Question(**current), diagnostic=True) if current and not state.get("done") else None
+    if s.status != "open" or not is_live(s):
+        question = None
     return {
         "session_id": s.id,
         "status": s.status if s.status != "open" or is_live(s) else "expired",
         "report_id": _report_id(s),
-        "question": to_public(Question(**current)) if current and not state.get("done") else None,
+        "question": question,
         "progress": adaptive.progress(state),
     }
 
@@ -94,21 +98,30 @@ def start_adaptive(payload: AdaptiveStartRequest, user: UserDB = Depends(get_cur
     """Starts an adaptive diagnostic and returns the first question."""
     target = resolve_target(db, payload.mode, payload.grade, payload.subject, payload.chapter_id, payload.concept_id)
     preferred = retake_concept_ids(db, user.id, payload.reassessment, target)
+    used = set()
     if payload.difficulty is not None:
-        generated = make_bank_test(db, target, user.id, payload.difficulty, preferred)
+        questions, primary, seen = adaptive_pool(db, target, user.id, preferred, payload.reassessment)
+        used = {q.id for q in questions if q.id in seen["ids"]}
     else:
         generated = generate_diagnostic_questions(
             db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language,
+            reassessment=payload.reassessment,
         )
-    pool = [q.model_dump(mode="json") for q in generated["questions"]]
-    # Only real questions are used, so a chapter may have fewer than ADAPTIVE_MIN_QUESTIONS; never promise more.
-    most = min(settings.ADAPTIVE_MAX_QUESTIONS, len(pool))
+        questions = generated["questions"]
+        primary = set(generated["resolved_concepts"])
+    pool = [q.model_dump(mode="json") for q in questions]
+    most = min(settings.ADAPTIVE_MAX_QUESTIONS, sum(q.concept_id in primary for q in questions))
+    if most < MIN_TO_FINISH:
+        raise HTTPException(409, "This topic needs more questions for a diagnostic.")
     state = adaptive.new_state(min(settings.ADAPTIVE_MIN_QUESTIONS, most), most)
-    if payload.difficulty is not None:
-        state["max_level"] = adaptive.DIFFICULTY_LEVELS["hard"]
+    topics = {q.concept_id for q in questions}
+    statuses = _known_statuses(db, user.id, target["grade"], target["subject"])
+    state.update(primary=sorted(primary), upstream=upstream_map(db, topics), used=sorted(used),
+                 history={cid: statuses[cid] for cid in topics if cid in statuses}, reassessment=payload.reassessment)
+    if primary and all(statuses.get(cid) == "mastered" for cid in primary):
+        state["target"] = 2
     first = adaptive.pick_next(pool, state)
     state["current"] = first["id"] if first else None
-    state["reassessment"] = payload.reassessment
     if payload.learning_difficulty_note and payload.learning_difficulty_note.strip():
         state["note"] = payload.learning_difficulty_note.strip()
 
@@ -146,11 +159,9 @@ def answer_adaptive(
 
     qdict = _question(s, payload.question_id)
     is_correct, option = grade(Question(**qdict), payload.selected_option_id)
-    adaptive.record_answer(state, qdict, option.id, is_correct, payload.time_spent_seconds, payload.answer_changes)
+    adaptive.record_answer(state, qdict, option.id, is_correct, payload.time_spent_seconds, payload.answer_changes, payload.hint_used)
     if payload.answer_changes and any(o["id"] == payload.first_selected_option_id for o in qdict.get("options", [])):
         state["answers"][-1]["first_selected_option_id"] = payload.first_selected_option_id
-    if payload.hint_used:
-        state["answers"][-1]["hint_used"] = True
 
     pool = s.questions or []
     if adaptive.should_stop(pool, state):
@@ -159,8 +170,16 @@ def answer_adaptive(
         nxt = adaptive.pick_next(pool, state)
         state["current"] = nxt["id"] if nxt else None
         state["done"] = nxt is None
-    s.state = state  # reassign so SQLAlchemy persists the JSON change
+    # Compare the served question in the database so a stale tab cannot overwrite newer evidence.
+    saved = db.query(AssessmentSessionDB).filter(
+        AssessmentSessionDB.id == s.id, AssessmentSessionDB.status == "open",
+        AssessmentSessionDB.state["current"].as_string() == payload.question_id,
+    ).update({"state": state}, synchronize_session=False)
+    if saved != 1:
+        db.rollback()
+        raise HTTPException(409, "This question has already been answered. Reload the test.")
     db.commit()
+    db.refresh(s)
     return _view(s)
 
 

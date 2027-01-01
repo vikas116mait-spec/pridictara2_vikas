@@ -10,7 +10,7 @@ import { useApi } from '../lib/hooks'
 import { useT } from '../lib/i18n'
 import type { AdaptiveView, Chapter, PublicQuestion, Topic } from '../lib/types'
 
-const labels = { mixed: 'Mixed', easy: 'Easy', medium: 'Medium', hard: 'Hard' } as const
+const labels = { mixed: 'Mixed', easy: 'Easy', medium: 'Medium', hard: 'Hard', advanced: 'Advanced' } as const
 type Difficulty = keyof typeof labels
 type Counts = Record<Exclude<Difficulty, 'mixed'>, number>
 interface BankOptions {
@@ -87,7 +87,7 @@ export default function StartDiagnostic() {
       : scope === 'chapter' ? bank.data.chapter_id === chapterId : bank.data.concept_id === topicId)
     ? bank.data : null
   const mix = stats?.mix
-  const counts = { mixed: mix ? mix.easy + mix.medium + mix.hard : 0, ...stats?.available }
+  const counts = { mixed: mix ? mix.easy + mix.medium + mix.hard + (mix.advanced ?? 0) : 0, ...stats?.available }
   const chosen = format === 'adaptive' ? 'mixed' : difficulty
   const canStart = !!stats && (counts[chosen] ?? 0) >= stats.minimum
 
@@ -143,10 +143,10 @@ export default function StartDiagnostic() {
         {optionsReady && options.data?.chapters.length === 0 && <p className="-mt-2 text-sm text-muted">{t('No chapters have been added for this class and subject yet.')}</p>}
 
         {ready && <div className="space-y-2">
-          <p className="text-sm font-semibold">{t('Question bank difficulty')}</p>
+          {format === 'full' && <p className="text-sm font-semibold">{t('Question bank difficulty')}</p>}
           {bank.error ? <Alert tone="error">{bank.error.message} <Button variant="secondary" size="sm" onClick={bank.reload}>{t('Try again')}</Button></Alert>
             : !stats || !mix ? <p className="text-sm text-muted" role="status">{t('Loading…')}</p> : <>
-              {format === 'full' && <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="group" aria-label={t('Question bank difficulty')}>
+              {format === 'full' && <div className="grid grid-cols-2 gap-2 sm:grid-cols-5" role="group" aria-label={t('Question bank difficulty')}>
                 {(Object.keys(labels) as Difficulty[]).map(level => {
                   const count = counts[level] ?? 0
                   const selected = chosen === level
@@ -162,7 +162,7 @@ export default function StartDiagnostic() {
                 {combined && !counts.mixed ? t('Every chapter needs approved questions. Try fewer chapters or ask your teacher.')
                   : !canStart ? t('At least {n} questions are needed. Try Mixed or another chapter.', { n: stats.minimum })
                   : format === 'adaptive' ? t('Questions come from the bank and adjust to your answers.')
-                    : chosen === 'mixed' ? t('{easy} easy · {medium} medium · {hard} hard', mix)
+                    : chosen === 'mixed' ? t('{easy} easy · {medium} medium · {hard} hard · {advanced} advanced', { ...mix, advanced: mix?.advanced ?? 0 })
                       : t('Every question will be at your selected level.')}
               </p>
               {format === 'full' && canStart && Object.values(stats.available).some(n => n < stats.minimum) &&
@@ -201,7 +201,7 @@ export default function StartDiagnostic() {
               <p className="mb-2 text-sm font-medium">{t('How to answer')}</p>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FormatCard current={format} onPick={setFormat} value="full" icon={ListChecks} title={t('All questions together')} badge={t('Usual')} desc={t('See every question. You can go back and change answers.')} />
-                <FormatCard current={format} onPick={setFormat} value="adaptive" icon={Gauge} title={t('One at a time')} desc={t('Questions get easier or harder as you answer.')} />
+                <FormatCard current={format} onPick={setFormat} value="adaptive" icon={Gauge} title={t('One at a time')} desc={t('Each answer helps choose the next question.')} />
               </div>
             </div></>}
 

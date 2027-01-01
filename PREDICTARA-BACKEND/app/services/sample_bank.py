@@ -187,9 +187,11 @@ def load(db: Session, data_dir: Path = DATA_DIR, levels: Optional[Iterable[int]]
                 approved += 1
             continue
         have.add(q.id)
-        db.add(question_to_db(q))
+        bank_row = question_to_db(q)
+        bank_row.school_id = concept.school_id
+        db.add(bank_row)
         spec = CurriculumRecordDB(
-            id=spec_id(q.id), record_type="assessment",
+            school_id=concept.school_id, id=spec_id(q.id), record_type="assessment",
             prefix=record_prefix(concept.id), name=q.title, source_or_target=concept.id, relation="assesses",
             description=q.prompt, evidence_or_trigger=spec_evidence(q.id, [o.text for o in q.options]),
             intervention_or_followup="Sample question; distractors are tagged with the mistake they represent.",

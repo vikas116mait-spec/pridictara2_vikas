@@ -62,6 +62,14 @@ class QuestionOption(BaseModel):
     rationale: Optional[str] = None
 
 
+BloomLevel = Literal["remember", "understand", "apply", "analyse", "evaluate", "create"]
+# A provisional tag for legacy content. Difficulty is deliberately absent.
+BLOOM_BY_SKILL = {
+    "prerequisite_understanding": "remember", "basic_understanding": "understand",
+    "concept_application": "apply", "conceptual_reasoning": "analyse", "higher_order_thinking": "evaluate",
+}
+
+
 class Question(BaseModel):
     """Full question including the answer key. Never send this to a student."""
 
@@ -76,11 +84,18 @@ class Question(BaseModel):
     correct_option_id: Optional[str] = None
     difficulty: str = "medium"
     category: str = "concept_application"
+    bloom_level: Optional[BloomLevel] = None
+    bloom_source: str = "suggested"
+    learning_objective: Optional[str] = None
     benchmark_seconds: int = 120
     solution_steps: List[str] = []
 
     @model_validator(mode="after")
     def populate_compatibility_fields(self):
+        if not self.bloom_level:
+            self.bloom_level = BLOOM_BY_SKILL.get(self.category, "apply")
+        if not self.learning_objective:
+            self.learning_objective = f"{self.bloom_level.capitalize()} {self.concept_name}"
         if not self.text and self.prompt:
             self.text = self.prompt
         if not self.correct_option_id and self.options:
@@ -165,6 +180,8 @@ class AssessmentSubmission(BaseModel):
 
 
 class GradedItem(BaseModel):
+    bloom_level: Optional[BloomLevel] = None
+    attempts: int = 1
     question_id: str
     concept_id: str
     selected_option_id: str
@@ -195,6 +212,11 @@ class ConceptMasteryScore(BaseModel):
     score: float
     status: str  # 'mastered' | 'developing' | 'weak' | 'insufficient_evidence'
     mastery_label: Optional[str] = None
+    gap_status: str = "none"
+    transfer_evidence: bool = False
+    threshold_source: str = "curriculum_default"
+    learning_objective: Optional[str] = None
+    bloom_levels: List[str] = []
     evidence_status: str = "sufficient"
     independent_question_ids: List[str] = []
     independent_correct: int = 0
@@ -237,6 +259,8 @@ class PrescriptionItem(BaseModel):
     priority: str
     is_prerequisite_gap: bool
     pedagogical_focus: str
+    learning_objective: Optional[str] = None
+    suggested_actions: List[str] = []
     recommended_duration_mins: int
     # Why this step is on the path when the concept itself was not a measured gap (e.g. an added prerequisite).
     reason: Optional[str] = None
@@ -259,6 +283,7 @@ class LearningDeliveryModule(BaseModel):
 
 
 class ImpactEvaluation(BaseModel):
+    independent_improvement: bool = False
     concept_id: str
     concept_name: str
     mastery_before: float
@@ -485,6 +510,9 @@ class CustomQuestionCreateRequest(BaseModel):
     difficulty: Literal["easy", "medium", "hard", "advanced"] = "medium"
     category: str = Field(default="concept_application", max_length=50)
     solution_steps: List[str] = []
+    bloom_level: Optional[BloomLevel] = None
+    learning_objective: Optional[str] = Field(default=None, max_length=500)
+    benchmark_seconds: Optional[int] = Field(default=None, ge=5, le=3600)
     scoring_cautions: Optional[str] = None
     author: Optional[str] = Field(default=None, max_length=255)
 
@@ -497,7 +525,21 @@ class CustomQuestionCreateRequest(BaseModel):
         return self
 
 
+class BloomSuggestionRequest(BaseModel):
+    prompt: str = Field(min_length=3, max_length=1600)
+    choices: List[str] = Field(min_length=2, max_length=6)
+
+    @field_validator("choices")
+    @classmethod
+    def bound_choices(cls, values):
+        if any(not x.strip() or len(x) > 500 for x in values):
+            raise ValueError("Include two to six short choices.")
+        return values
+
+
 class QuestionStatusRequest(BaseModel):
+    bloom_level: Optional[BloomLevel] = None
+    learning_objective: Optional[str] = Field(None, max_length=500)
     status: RecordStatus
     notes: Optional[str] = Field(default=None, max_length=1000)
 

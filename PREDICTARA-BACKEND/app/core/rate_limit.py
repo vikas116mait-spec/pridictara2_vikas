@@ -236,6 +236,8 @@ def hit_counters(checks: Sequence[Check]) -> None:
                 else:
                     row.payload = {"t": events}
                     row.expires_at = expires
+            # Resolve a concurrent insert before cleanup takes a SQLite write lock.
+            db.flush()
             if _now_and_then(now):
                 db.query(LLMCacheDB).filter(
                     LLMCacheDB.purpose == SharedSlidingWindowLimiter.PURPOSE, LLMCacheDB.expires_at < utcnow(),

@@ -252,7 +252,7 @@ def test_registration_cannot_pick_a_school_by_its_id(client):
     db.close()
     r = client.post(f"{API}/auth/register", json={"email": f"sneak_{uuid.uuid4().hex[:6]}@example.com", "password": "a-good-passphrase",
                                                      "full_name": "S", "school_id": school_id})
-    assert r.status_code == 201 and r.json()["school_id"] != school_id
+    assert r.status_code == 400 and "school code" in r.json()["detail"]
 
 
 def test_teacher_without_a_school_cannot_see_school_students(client):
@@ -270,7 +270,7 @@ def test_teacher_without_a_school_cannot_see_school_students(client):
     h = {"Authorization": f"Bearer {login(client, email, 'loose-pass-123')['token']}"}
     assert client.get(f"{API}/student/dashboard/{student['id']}", headers=h).status_code == 404
     assert all(item["student_id"] != student["id"] for item in client.get(f"{API}/moderator/queue", headers=h).json())
-    # The platform admin (no school) still sees everyone.
+    # The school admin sees this student in their own school.
     admin_h = {"Authorization": f"Bearer {login(client, DEMO['admin'])['token']}"}
     assert client.get(f"{API}/student/dashboard/{student['id']}", headers=admin_h).status_code == 200
 
@@ -283,7 +283,7 @@ def test_sign_in_remakes_a_hash_made_at_another_cost(client):
     from app.models.db_models import UserDB
 
     email = f"cost_{uuid.uuid4().hex[:6]}@example.com"
-    assert client.post(f"{API}/auth/register", json={"email": email, "password": "a-good-passphrase", "full_name": "C"}).status_code == 201
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "a-good-passphrase", "full_name": "C", "school_code": "DEMO_SCH_01"}).status_code == 201
     prefix = f"$2b${settings.PASSWORD_HASH_ROUNDS:02d}$"
     db = SessionLocal()
     user = db.query(UserDB).filter_by(email=email).one()
@@ -312,7 +312,7 @@ def test_guessing_one_account_from_many_addresses_is_capped(client, monkeypatch)
     monkeypatch.setattr(settings, "TRUST_FORWARDED_FOR", True)
     monkeypatch.setattr(auth, "login_account_limiter", SharedSlidingWindowLimiter(f"acct_{uuid.uuid4().hex[:6]}", 3, 3600))
     email = f"many_{uuid.uuid4().hex[:6]}@example.com"
-    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "M"}).status_code == 201
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "M", "school_code": "DEMO_SCH_01"}).status_code == 201
     for i in range(3):
         r = client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"}, headers={"X-Forwarded-For": f"203.0.113.{i}"})
         assert r.status_code == 401
@@ -329,7 +329,7 @@ def test_the_owner_can_still_sign_in_from_a_known_address_when_the_account_limit
     monkeypatch.setattr(settings, "TRUST_FORWARDED_FOR", True)
     monkeypatch.setattr(auth, "login_account_limiter", SharedSlidingWindowLimiter(f"acct_{uuid.uuid4().hex[:6]}", 3, 3600))
     email = f"owner_{uuid.uuid4().hex[:6]}@example.com"
-    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "O"}).status_code == 201
+    assert client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "O", "school_code": "DEMO_SCH_01"}).status_code == 201
     home = {"X-Forwarded-For": "198.51.100.7"}
     assert client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"}, headers=home).status_code == 200
     for i in range(3):  # a stranger guessing from three other addresses fills the account-wide limit

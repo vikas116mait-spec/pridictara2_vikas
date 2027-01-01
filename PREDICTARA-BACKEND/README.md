@@ -45,23 +45,24 @@ See [.env.example](.env.example). The values that matter:
 1. `POST /api/v1/auth/login` with `{"email", "password"}` returns a user object with a `token`.
 2. Send `Authorization: Bearer <token>` on every other request.
 
-Roles: `STUDENT`, `PARENT`, `TEACHER`, `ADMIN`. Self-registration (`/auth/register`) always creates a student;
-admins create other accounts (`/auth/user/create`), change roles, reset passwords and link parents to students
-(`/auth/parent-links`).
+See [Platform operations](../docs/platform.md) for the owner setup and migration.
+School admins create school users, link parents and assign subject classes. A school code is
+required for self-registration when more than one school exists.
 
 | Who | Can access |
 |---|---|
 | Student | Own assessments, reports, dashboard, modules |
 | Parent | Linked children's reports and dashboards (student and parent sections) |
-| Teacher | All students, moderator queue, analytics, curriculum editing |
-| Admin | Everything, plus user management, moderator settings and AI diagnostics |
+| Teacher | Assigned classes, enrolled student work in their subjects, school question bank |
+| School Admin | Own school accounts, classes, reports and moderator settings |
+| Super Admin | Schools, school administrators, school comparison, directory, shared question bank and AI usage |
 
 ## Assessment flow (answers are graded on the server)
 
 1. Preview test lengths with `GET /api/v1/diagnostic/bank-options?chapter_id=CH06_PER`.
    Start with `GET /api/v1/diagnostic/generate?chapter_id=CH06_PER&difficulty=mixed`.
    The server rechecks eligibility and returns a `session_id`, the difficulty counts and questions **without answers**.
-   The other difficulty values are `easy`, `medium` and `hard`. For a single topic,
+   The other difficulty values are `easy`, `medium`, `hard` and `advanced`. For a single topic,
    use `mode=concept&concept_id=PER-01` in place of the chapter parameter.
 2. The student answers. `POST /api/v1/pipeline/evaluate` with:
    ```json
@@ -92,8 +93,10 @@ reports count both under `cognitive_profile.help`.
 
 For a bank test send `{"chapter_id":"CH06_PER","difficulty":"mixed"}` to `POST /api/v1/diagnostic/adaptive/start`.
 The response includes the first question. Each `POST .../{session_id}/answer`
-returns the next. Difficulty climbs after a correct answer and drops after a wrong one, the test collects two
-answers per concept before moving on, and it stops after 15–20 questions once the estimate is stable (fewer when the chapter has fewer real questions).
+returns the next. The selector checks independent performance, hints, uncertainty, revisions,
+response times and direct prerequisite relationships. Student responses omit the item difficulty,
+target and difficulty history. Teachers can inspect the reason for each choice after submission.
+See [diagnostic engine](../docs/diagnostic-engine.md) for evidence rules and compatibility.
 `POST .../{session_id}/finish` runs the full diagnosis. `GET .../{session_id}` resumes after a reload.
 
 Options are shuffled and relabelled A–D every time a question is delivered, so the correct answer's position

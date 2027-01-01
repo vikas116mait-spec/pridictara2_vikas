@@ -118,7 +118,8 @@ def assessment_readiness():
     """Verify that this API can read the assessment schema without retrieving any records."""
     try:
         with engine.connect() as conn:
-            for query in ("SELECT teacher_validation FROM diagnostic_reports WHERE 1=0",
+            for query in ("SELECT bloom_level, learning_objective FROM questions WHERE 1=0",
+                          "SELECT teacher_validation FROM diagnostic_reports WHERE 1=0",
                           "SELECT chapter_ids FROM assessment_attempts WHERE 1=0",
                           "SELECT chapter_ids, recipient_ids FROM assignments WHERE 1=0",
                           "SELECT weekly_since FROM classes WHERE 1=0"):

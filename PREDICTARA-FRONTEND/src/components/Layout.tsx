@@ -69,6 +69,14 @@ const NAV: Record<Role, NavGroup[]> = {
     ] },
     { label: 'Content', items: [{ to: '/teacher/questions', label: 'Question bank', icon: ListChecks }, { to: '/teacher/curriculum', label: 'Curriculum graph', icon: Network }] },
   ],
+  SUPER_ADMIN: [
+    { label: 'Platform', items: [
+      { to: '/platform', label: 'Schools', icon: School },
+      { to: '/teacher/questions', label: 'Global question bank', tab: 'Questions', icon: ListChecks },
+      { to: '/teacher/curriculum', label: 'Curriculum graph', tab: 'Curriculum', icon: LibraryBig },
+      { to: '/platform/activity', label: 'Activity log', tab: 'Activity', icon: ClipboardCheck },
+    ] },
+  ],
   ADMIN: [
     { label: 'School', items: [
       { to: '/admin', label: 'Overview', icon: LayoutDashboard },
@@ -95,10 +103,11 @@ const TABS: Record<Role, string[]> = {
   STUDENT: ['/student', '/diagnostic/new', '/practice'],
   PARENT: ['/parent', '/messages'],
   TEACHER: ['/teacher/today', '/teacher', '/teacher/classes', '/messages'],
+  SUPER_ADMIN: ['/platform', '/teacher/questions', '/teacher/curriculum', '/platform/activity'],
   ADMIN: ['/admin', '/admin/users', '/teacher', '/messages'],
 }
 
-const EXACT = new Set(['/teacher', '/admin', '/student', '/parent'])
+const EXACT = new Set(['/platform', '/teacher', '/admin', '/student', '/parent'])
 
 /** Unread messages for parents and staff: checked on each page change, every 2 minutes, and when a message is read. */
 function useUnread(role: Role | undefined, pathname: string) {
@@ -196,8 +205,8 @@ export default function Layout() {
   const rest = all.filter((i) => !TABS[user.role].includes(i.to))
   // No tab bar during a test, so nothing distracts and nothing covers the answer buttons.
   const inTest = pathname.startsWith('/test/')
-  const isStaff = user.role === 'TEACHER' || user.role === 'ADMIN'
-  const roleLabel = t(user.role.toLowerCase())
+  const isStaff = user.role === 'SUPER_ADMIN' || user.role === 'TEACHER' || user.role === 'ADMIN'
+  const roleLabel = user.role === 'SUPER_ADMIN' ? 'Super Admin' : t(user.role.toLowerCase())
   const unreadLabel = t('{n} unread', { n: unread })
   const openSheetAction = (fn: () => void) => () => { setSheetOpen(false); fn() }
 

@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from app.api.deps import require_admin
+from app.api.deps import require_admin, require_owner
 from app.core.database import get_db
 from app.models.db_models import UserDB
 from app.models.schemas import LiveReportRequest
@@ -13,11 +13,19 @@ router = APIRouter(tags=["ai"])
 @router.get("/ai/usage-stats")
 def get_ai_usage_stats(_: UserDB = Depends(require_admin)):
     """Gemini rate-limit, quota, cache and error metrics."""
-    return gemini_service.get_stats()
+    stats = gemini_service.get_stats()
+    return {k: stats[k] for k in ("model", "api_key_configured", "cooldown_active")}
+
+
+@router.get("/platform/ai")
+def platform_ai(_: UserDB = Depends(require_owner)):
+    stats = gemini_service.get_stats()
+    return {k: stats[k] for k in ("api_key_configured", "model", "successful_calls", "fallbacks_served",
+                                  "remaining_calls_today", "cooldown_active", "last_error")}
 
 
 @router.get("/ai/test")
-def test_gemini_api_connection(_: UserDB = Depends(require_admin)):
+def test_gemini_api_connection(_: UserDB = Depends(require_owner)):
     """Live test call to Gemini (uses one API call)."""
     return gemini_service.test_connection()
 
@@ -35,11 +43,11 @@ def generate_ai_report_live(payload: LiveReportRequest, _: UserDB = Depends(requ
         evidence_summary=payload.evidence_summary or {},
     )
     return {"status": "SUCCESS", "model": gemini_service.model, "reports": reports.model_dump(),
-            "stats": gemini_service.get_stats()}
+            "stats": get_ai_usage_stats(_)}
 
 
 @router.get("/ai/usage")
-def get_llm_usage(days: int = 1, _: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
+def get_llm_usage(days: int = 1, _: UserDB = Depends(require_owner), db: Session = Depends(get_db)):
     """Measured Gemini usage per feature, cache effectiveness and remaining capacity."""
     from datetime import timedelta
 

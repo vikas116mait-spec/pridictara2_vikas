@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional
 
@@ -15,7 +16,7 @@ from app.models.schemas import (
     RiskPrediction,
     WorkedExample,
 )
-from app.services.cognitive import is_rushed, session_quality
+from app.services.cognitive import bloom_profile, is_rushed, session_quality
 from app.services.gemini_service import gemini_service
 from app.services.graph import seed_alias_of
 from app.services.question_bank import UNSURE
@@ -125,7 +126,11 @@ class IntelligencePipelineEngine:
         ])
         evidence_summary = {
             "session_quality": quality,
-            "score_version": 2,
+            "score_version": 3,
+            "bloom_confirmed": bloom_profile([{"bloom_level": r.question.bloom_level, "is_correct": r.is_correct}
+                                              for r in responses if r.question.bloom_source == "teacher"]),
+            "bloom": bloom_profile([{"bloom_level": r.question.bloom_level, "is_correct": r.is_correct}
+                                    for r in responses]),
             "total_questions": total,
             "correct_answers": correct,
             "accuracy": round(correct / max(total, 1), 2),
@@ -147,6 +152,7 @@ class IntelligencePipelineEngine:
             # "I'm not sure" answers and hints, by question: how much help each answer had.
             "unsure_count": sum(1 for r in responses if r.unsure),
             "hint_count": sum(1 for r in responses if r.hint_used),
+            "hint_ids": [r.question.id for r in responses if r.hint_used],
             "help": {r.question.id: ("unsure" if r.unsure else "hint") for r in responses if r.unsure or r.hint_used},
         }
 
@@ -163,19 +169,10 @@ class IntelligencePipelineEngine:
             n = len(items)
             n_correct = sum(1 for r in items if r.is_correct)
             substantive = sum(not r.unsure for r in items)
-            n_wrong = substantive - n_correct
             accuracy = n_correct / max(n, 1)
             avg_time = sum(r.time_spent_seconds for r in items) // max(n, 1)
             changes = sum(r.answer_changes for r in items)
             qids = [r.question.id for r in items]
-            patterns = sorted(
-                {
-                    (r.mistake_kind.value if r.mistake_kind else "CONCEPTUAL_MISCONCEPTION")
-                    for r in items
-                    if not r.is_correct and not r.unsure
-                }
-            )
-
             first_accuracy = sum(1 for r in items if r.first_correct) / max(n, 1)
 
             # Report the mark as earned. Timing, hints and sample size affect interpretation only.
@@ -184,43 +181,43 @@ class IntelligencePipelineEngine:
                            and r.time_spent_seconds > 0 and not is_rushed(r.time_spent_seconds, r.question.benchmark_seconds)}
             clean = len(independent)
             independent_correct = sum(r.is_correct for r in independent.values())
-            if substantive < 2 or (clean < 2 and accuracy >= threshold):
-                # One response proves nothing either way: a single slip is not a gap and a single
-                # correct answer (25% by guessing) is not mastery.
-                status, label, evidence_status, confidence = "insufficient_evidence", "Insufficient Evidence", "insufficient_evidence", 0.45
+            correct_items = [r.question for r in independent.values() if r.is_correct]
+            # Demonstrate application or a higher skill, with variation across items.
+            transfer = (any(q.difficulty in ("medium", "hard", "advanced") and
+                            q.bloom_level in ("apply", "analyse", "evaluate", "create") for q in correct_items)
+                        and (len({(q.bloom_level, q.difficulty) for q in correct_items}) >= 2
+                             or independent_correct >= 3))
+            errors = Counter(r.mistake_kind for r in independent.values() if not r.is_correct and r.mistake_kind)
+            patterns = sorted(kind.value for kind, count in errors.items() if count >= 2)
+            error_count = clean - independent_correct
+            if clean < 2:
+                status, evidence_status, confidence = "insufficient_evidence", "insufficient_evidence", round(0.2 + 0.1 * clean, 2)
                 is_gap, err = False, None
-                reason = (
-                    f"Only {n} item assessed for {name}. More evidence is needed before declaring a learning gap."
-                    if n_wrong
-                    else f"Only {n} item assessed for {name} (answered correctly). "
-                    "More evidence is needed to confirm mastery."
-                )
-                if clean < 2:
-                    reason = f"Only {clean} independently timed answers for {name}. Recheck without hints before drawing conclusions."
+                reason = f"Only {clean} independently timed answers for {name}. Recheck without hints before drawing conclusions."
                 if substantive < n:
                     reason = f"Only {substantive} of {n} questions answered without choosing unsure. Check {name} again."
             else:
                 evidence_status = "limited" if clean < 3 or quality["doubtful"] else "sufficient"
                 # More answers and answers that agree (all right or all wrong) make the call surer than a split.
-                agreement = abs(n_correct / substantive - 0.5) * 2
+                agreement = abs(independent_correct / clean - 0.5) * 2
                 confidence = round(min(0.80, 0.35 + min(clean, 6) * 0.07 + agreement * 0.10), 2)
                 if quality["doubtful"]:
                     confidence = min(confidence, 0.45)
                 # The kind of mistake actually made most often here, not an assumed one.
-                wrong_kinds = [r.mistake_kind for r in items if r.mistake_kind]
-                err = max(set(wrong_kinds), key=wrong_kinds.count) if wrong_kinds else None
+                err = errors.most_common(1)[0][0] if patterns else None
                 sure = "Likely"
-                if accuracy >= threshold and clean >= 2 and independent_correct / clean >= threshold:
-                    status, label, is_gap, err = "mastered", "On track this time", False, None
+                if (accuracy >= threshold and independent_correct / clean >= threshold
+                        and transfer and not quality["doubtful"]):
+                    status, is_gap, err = "mastered", False, None
                     reason = f"Met the target this time ({n_correct}/{n} correct). Check again to confirm retention."
-                elif accuracy >= 0.5:
-                    status, label, is_gap = "developing", "Partially Understood", False
+                elif accuracy >= 0.5 or error_count < 2:
+                    status, is_gap = "developing", False
                     reason = (
                         f"Partially understood ({n_correct}/{n} correct, avg {avg_time}s). "
                         f"Targeted practice will build fluency in {name}."
                     )
                 else:
-                    status, label = "weak", "Not Mastered"
+                    status = "weak"
                     is_gap = bool(downstream)
                     if is_gap:
                         blocked_names = [inp.concept_meta.get(d, {}).get("name", d) for d in downstream]
@@ -231,9 +228,17 @@ class IntelligencePipelineEngine:
                     else:
                         reason = f"{sure} learning gap ({n_correct}/{n} correct) in {name}."
 
-            if status == "weak" and clean < 2:
-                label = "Needs a recheck"
-                reason = f"{n_correct}/{n} correct. Check {name} again without hints before diagnosing a gap."
+            if status == "developing" and accuracy >= threshold:
+                reason = f"Try applying {name} independently in a different question before confirming mastery."
+            gap = "none"
+            if status == "weak":
+                gap = "confirmed" if error_count >= 3 and not quality["doubtful"] else "suspected"
+            elif error_count and status != "mastered":
+                gap = "suspected"
+            label = {"weak": "Emerging understanding", "developing": "Developing understanding",
+                     "mastered": "Demonstrated mastery", "insufficient_evidence": "Insufficient evidence"}[status]
+            objective = next((r.question.learning_objective for r in items if not r.is_correct),
+                             items[0].question.learning_objective)
             diagnoses.append(
                 ConceptMasteryScore(
                     concept_id=cid,
@@ -241,6 +246,11 @@ class IntelligencePipelineEngine:
                     score=score,
                     status=status,
                     mastery_label=label,
+                    gap_status=gap,
+                    transfer_evidence=transfer,
+                    threshold_source=meta.get("threshold_source", "curriculum_default"),
+                    learning_objective=objective,
+                    bloom_levels=sorted({r.question.bloom_level for r in items if r.question.bloom_level}),
                     evidence_status=evidence_status,
                     confidence=confidence,
                     independent_question_ids=list(independent),
@@ -259,7 +269,7 @@ class IntelligencePipelineEngine:
                     mastery_rule=meta.get("mastery_rule"),
                     # The CIG's misconception library is consulted only after repeated errors on the concept:
                     # one wrong answer is never labelled a misconception.
-                    candidate_misconceptions=list(meta.get("misconceptions") or [])[:3] if clean - independent_correct >= 2 else [],
+                    candidate_misconceptions=list(meta.get("misconceptions") or [])[:3] if error_count >= 2 and status != "mastered" and not quality["doubtful"] else [],
                 )
             )
 
@@ -383,8 +393,8 @@ class IntelligencePipelineEngine:
         for d in diagnoses:
             if d.status == "mastered":
                 continue
-            if d.status == "insufficient_evidence" and d.accuracy >= 1.0:
-                # A lone correct answer is not a reason to prescribe remediation.
+            if d.status == "insufficient_evidence" and d.accuracy >= 1.0 and d.independent_correct:
+                # A lone independent success needs no remediation. Assisted answers need a fresh check.
                 continue
             if d.status in ("weak", "developing"):
                 add_prerequisite_steps(d)
@@ -422,8 +432,25 @@ class IntelligencePipelineEngine:
                     break
             if not moved:
                 break
+        by_id = {d.concept_id: d for d in diagnoses}
         for n, item in enumerate(prescription, start=1):
             item.step_number = n
+            diagnosis = by_id.get(item.concept_id)
+            item.learning_objective = diagnosis.learning_objective if diagnosis else f"Review {item.concept_name}"
+            actions = []
+            if item.is_prerequisite_gap:
+                actions.append("prerequisite")
+            if diagnosis and diagnosis.persistent_gap:
+                actions.append("teacher")
+            if diagnosis and diagnosis.status == "insufficient_evidence":
+                actions.append("independent_check")
+            elif diagnosis and diagnosis.detected_error_category == ErrorCategory.CALCULATION_ARITHMETIC:
+                actions.append("check_steps")
+            elif diagnosis and diagnosis.status == "developing":
+                actions.extend(["real_life", "guided_practice"])
+            else:
+                actions.extend(["explain", "visual", "guided_practice"])
+            item.suggested_actions = actions
         recovery_path = [
             {
                 "order": p.step_number,
@@ -499,6 +526,11 @@ class IntelligencePipelineEngine:
                     delta=round(after - before, 2),
                     status_progression=progression,
                     is_projected=projected,
+                    independent_improvement=(
+                        not projected and after > before and not quality["doubtful"]
+                        and len(d.independent_question_ids) >= 2
+                        and d.independent_correct / len(d.independent_question_ids) > before
+                    ),
                 )
             )
 
@@ -563,6 +595,8 @@ class IntelligencePipelineEngine:
             graded_items.append(
                 GradedItem(
                     question_id=r.question.id,
+                    bloom_level=r.question.bloom_level,
+                    attempts=1 + r.answer_changes,
                     concept_id=r.question.concept_id,
                     selected_option_id=r.option.id,
                     correct_option_id=correct_opt.id if correct_opt else None,

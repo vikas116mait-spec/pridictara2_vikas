@@ -73,8 +73,7 @@ def test_edits_do_not_rewrite_seed_file(client, headers):
     before = _kg_hash()
     r = client.post(f"{API}/knowledge-graph/verify/PAT-02",
                     json={"status": "needs_revision", "verification_notes": "check wording"}, headers=headers["teacher"])
-    assert r.status_code == 200
-    assert r.json()["record"]["verified_by"] == "Sarah Davis"
+    assert r.status_code == 403  # teachers cannot rewrite the shared catalogue
     assert _kg_hash() == before
 
 
@@ -113,6 +112,7 @@ def test_edge_validation(client, headers):
 def test_custom_question_persists_and_is_gradable(client, headers):
     payload = {
         "concept_id": "PAT-03",
+        "bloom_level": "apply", "learning_objective": "Extend a pattern", "solution_steps": ["6 + 2 = 8"],
         "title": f"Custom {uuid.uuid4().hex[:4]}",
         "prompt": "What comes next: 2, 4, 6, ?",
         "options": [

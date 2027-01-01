@@ -8,14 +8,15 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.models.db_models import AssessmentSessionDB, ChapterDB, CurriculumRecordDB
+from app.models.db_models import ChapterDB, CurriculumRecordDB
 from app.models.schemas import Question
-from app.services.graph import chapter_order, offered_chapters
+from app.services.graph import chapter_order, offered_chapters, upstream_map
 from app.services.question_bank import bank_questions
+from app.services.question_quality import exposures, normalized, pattern, unseen
 from app.services.sessions import resolve_target
 
-Difficulty = Literal["mixed", "easy", "medium", "hard"]
-WEIGHTS = {"easy": 3, "medium": 4, "hard": 3}
+Difficulty = Literal["mixed", "easy", "medium", "hard", "advanced"]
+WEIGHTS = {"easy": 3, "medium": 4, "hard": 2, "advanced": 1}
 LIMIT = 20
 
 
@@ -55,17 +56,44 @@ def _pool(db: Session, target: dict) -> tuple[list[Question], int]:
     for q in bank_questions(db, ids, verified_only=True):
         if chapters and q.chapter_id not in chapters:
             continue
-        level = "hard" if q.difficulty == "advanced" else q.difficulty
-        text = " ".join(q.prompt.casefold().split())
+        level = q.difficulty
+        text = normalized(q.prompt)
         if not text or text in seen or level not in WEIGHTS:
             continue
         if len(q.options) < 2 or sum(o.is_correct for o in q.options) != 1:
             continue
         seen.add(text)
-        # Preserve the original row and benchmark time. The session uses the three student labels.
-        title = q.title.removesuffix("(advanced)") + "(hard)" if q.title.endswith("(advanced)") else q.title
-        pool.append(q.model_copy(update={"difficulty": level, "title": title}))
+        pool.append(q)
     return pool, len(ids)
+
+
+def adaptive_pool(db, target, user_id, preferred, reassessment):
+    """Keep real levels and alternative probes available until each adaptive decision."""
+    pool, _ = _pool(db, target)
+    seen = exposures(db, user_id, target)
+    if reassessment:
+        pool = [q for q in pool if unseen(q, seen) and (not preferred or q.concept_id in preferred)]
+    needed = 3 if reassessment else _minimum(target)
+    if len(pool) < needed:
+        kind = "unused approved" if reassessment else "approved"
+        raise HTTPException(409, f"Only {len(pool)} {kind} questions for these topics. "
+                            f"This check needs {needed}. Ask your teacher for more questions.")
+    ids = {q.concept_id for q in pool}
+    links = upstream_map(db, ids)
+    # Only directly linked, same-subject foundations. Never use them to meet minimum coverage.
+    external = {cid for values in links.values() for cid in values} - ids
+    texts = {normalized(q.prompt) for q in pool}
+    if external:
+        allowed = [cid for (cid,) in db.query(CurriculumRecordDB.id).filter(
+            CurriculumRecordDB.id.in_(external), CurriculumRecordDB.record_type == "concept",
+            CurriculumRecordDB.subject == target["subject"], CurriculumRecordDB.class_level <= target["grade"])]
+        for q in bank_questions(db, allowed, verified_only=True):
+            text = normalized(q.prompt)
+            if text not in texts and (not reassessment or unseen(q, seen)):
+                pool.append(q)
+                texts.add(text)
+    secrets.SystemRandom().shuffle(pool)
+    return pool, ids, seen
 
 
 def _plan(pool: list[Question], difficulty: Difficulty) -> dict[str, int]:
@@ -100,7 +128,7 @@ def _allocation(target, pool, difficulty):
         slots[min(eligible, key=slots.get)] += 1
 
     # Keep a single path per total. Prefer variety within chapters when several paths work.
-    paths = {(0, 0, 0): {}}
+    paths = {(0,) * len(WEIGHTS): {}}
     for ch, n in slots.items():
         ranges = [range(min(n, stock[ch][level]) + 1) for level in WEIGHTS]
         choices = sorted((v for v in product(*ranges) if sum(v) == n), key=max)
@@ -132,8 +160,11 @@ def bank_options(db: Session, target: dict) -> dict:
 
 
 def make_bank_test(db: Session, target: dict, user_id: str, difficulty: Difficulty,
-                   prefer_concept_ids: Optional[list[str]] = None) -> dict:
+                   prefer_concept_ids: Optional[list[str]] = None, *, reassessment=False) -> dict:
     pool, total_concepts = _pool(db, target)
+    if reassessment:
+        seen = exposures(db, user_id, target)
+        pool = [q for q in pool if unseen(q, seen) and (not prefer_concept_ids or q.concept_id in prefer_concept_ids)]
     allocation = _allocation(target, pool, difficulty)
     if not allocation:
         raise HTTPException(409, "Every selected chapter needs verified questions at this difficulty.")
@@ -143,14 +174,13 @@ def make_bank_test(db: Session, target: dict, user_id: str, difficulty: Difficul
         advice = "Try Mixed or choose another chapter." if difficulty != "mixed" else "Ask your teacher to approve more questions."
         raise HTTPException(409, f"Only {n} verified questions are available. This test needs {required}. {advice}")
 
-    recent = db.query(AssessmentSessionDB.questions).filter_by(
-        user_id=user_id, chapter_id=target["chapter_id"], concept_id=target["concept_id"],
-    ).order_by(AssessmentSessionDB.created_at.desc()).limit(2).all()
-    used = {q["id"] for (questions,) in recent for q in questions or [] if q.get("id")}
+    used = set() if reassessment else exposures(db, user_id, target)["ids"]
     preferred = set(prefer_concept_ids or [])
     random = secrets.SystemRandom()
     random.shuffle(pool)
     combined = bool(target.get("chapter_ids"))
+    templates = set()
+    levels = Counter()
     taken = Counter()
     questions = []
     for chapter, remaining in allocation.items():
@@ -159,12 +189,15 @@ def make_bank_test(db: Session, target: dict, user_id: str, difficulty: Difficul
         def rank(q: Question) -> tuple:
             count = taken[q.concept_id]
             return (bool(preferred) and q.concept_id not in preferred,
-                    0 if count == 1 or (preferred and count == 2) else 1 if not count else 2, count, q.id in used)
+                    0 if count == 1 or (preferred and count == 2) else 1 if not count else 2, count, q.id in used,
+                    q.bloom_source != "teacher", levels[q.bloom_level], pattern(q.prompt) in templates)
         for _ in range(sum(remaining.values())):
             chosen = min((q for q in candidates if remaining[q.difficulty]), key=rank)
             candidates.remove(chosen)
             remaining[chosen.difficulty] -= 1
             taken[chosen.concept_id] += 1
+            levels[chosen.bloom_level] += 1
+            templates.add(pattern(chosen.prompt))
             questions.append(chosen)
     random.shuffle(questions)
     return {**target, "source": "question_bank", "difficulty": difficulty, "difficulty_counts": plan,

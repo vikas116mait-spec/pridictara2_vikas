@@ -21,11 +21,24 @@ def generate_uuid():
     return str(uuid.uuid4())
 
 
-ROLES = ("STUDENT", "TEACHER", "PARENT", "ADMIN")
+ROLES = ("STUDENT", "TEACHER", "PARENT", "ADMIN", "SUPER_ADMIN")
+
+
+class PlatformEventDB(Base):
+    __tablename__ = "platform_events"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    actor_id = Column(String(36), nullable=False)
+    school_id = Column(String(36))
+    action = Column(String(80), nullable=False)
+    target_id = Column(String(100), nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
 
 
 class SchoolDB(Base):
     __tablename__ = "schools"
+    active = Column(Boolean, nullable=False, default=True)
+    auth_epoch = Column(Integer, nullable=False, default=0)
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     name = Column(String(255), nullable=False)
@@ -39,6 +52,8 @@ class SchoolDB(Base):
 
 class UserDB(Base):
     __tablename__ = "users"
+    active = Column(Boolean, nullable=False, default=True)
+    auth_epoch = Column(Integer, nullable=False, default=0)
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     school_id = Column(String(36), ForeignKey("schools.id"), nullable=True, index=True)
@@ -84,6 +99,7 @@ class ConceptDB(Base):
 
 class QuestionDB(Base):
     __tablename__ = "questions"
+    school_id = Column(String(36), index=True)
 
     id = Column(String(100), primary_key=True)
     # Not a foreign key: questions may target seed concepts or CIG curriculum concepts.
@@ -94,6 +110,10 @@ class QuestionDB(Base):
     prompt = Column(Text, nullable=False)
     difficulty = Column(String(20), default="medium")
     category = Column(String(60), default="concept_application")
+    original_id = Column(String(100))
+    suggested_level = Column(String(20))
+    bloom_level = Column(String(20), nullable=True)
+    learning_objective = Column(Text, nullable=True)
     benchmark_seconds = Column(Integer, default=120)
     options = Column(JSON, default=list)  # option objects including is_correct and error taxonomy
     solution_steps = Column(JSON, default=list)
@@ -189,6 +209,7 @@ class DiagnosticReportDB(Base):
 
     # Moderator workflow (PRD Section 5)
     moderator_status = Column(String(50), default="PENDING_REVIEW")  # 'PENDING_REVIEW' | 'APPROVED' | 'AUTO_DISPATCHED'
+    creative_task = Column(JSON(none_as_null=True), nullable=True)
     teacher_validation = Column(JSON(none_as_null=True), nullable=True)
     teacher_remarks = Column(Text, nullable=True)
     dispatched_at = Column(DateTime, nullable=True)
@@ -202,6 +223,7 @@ class DiagnosticReportDB(Base):
 # =============================================================
 class ChapterDB(Base):
     __tablename__ = "chapters"
+    school_id = Column(String(36), index=True)
 
     id = Column(String(50), primary_key=True)  # e.g. 'CH01_PAT'
     number = Column(Integer, nullable=False)
@@ -216,6 +238,7 @@ class ChapterDB(Base):
 
 class CurriculumRecordDB(Base):
     __tablename__ = "curriculum_records"
+    school_id = Column(String(36), index=True)
 
     id = Column(String(100), primary_key=True)  # e.g. 'PAT-01', 'PAT-01__PAT-02'
     record_type = Column(String(50), nullable=False, index=True)  # concept|edge|misconception|assessment|intervention|mastery_rule

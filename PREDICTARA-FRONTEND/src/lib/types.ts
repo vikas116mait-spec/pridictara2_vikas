@@ -1,4 +1,4 @@
-export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN'
+export type Role = 'STUDENT' | 'TEACHER' | 'PARENT' | 'ADMIN' | 'SUPER_ADMIN'
 
 export interface User {
   id: string
@@ -39,7 +39,7 @@ export interface PublicQuestion {
   prompt: string
   text?: string | null
   options: Option[]
-  difficulty: string
+  difficulty?: string
   category: string
   benchmark_seconds: number
 }
@@ -69,6 +69,11 @@ export interface Diagnosis {
   score: number
   status: 'mastered' | 'developing' | 'weak' | 'insufficient_evidence'
   mastery_label?: string
+  gap_status?: 'none' | 'suspected' | 'confirmed'
+  threshold_source?: string
+  mastery_threshold?: number
+  learning_objective?: string
+  bloom_levels?: string[]
   confidence: number
   accuracy: number
   avg_time_seconds: number
@@ -97,12 +102,15 @@ export interface Prescription {
   priority: string
   is_prerequisite_gap: boolean
   pedagogical_focus: string
+  learning_objective?: string
+  suggested_actions?: string[]
   recommended_duration_mins: number
   reason?: string | null
   is_additional?: boolean
 }
 
 export interface Impact {
+  independent_improvement?: boolean
   concept_id: string
   concept_name: string
   mastery_before: number
@@ -121,6 +129,10 @@ export interface RiskPrediction {
 }
 
 export interface GradedItem {
+  bloom_level?: string
+  bloom_source?: string
+  selection?: { reason: string; prior_answers: number }
+  attempts?: number
   validation_issue?: string | null
   question_id: string
   concept_id: string
@@ -159,6 +171,8 @@ export interface Measure {
 /** How the student learns, from one test (see the server's services/cognitive.py). */
 export interface CognitiveProfile {
   thinking: Tally[]
+  bloom?: Tally[]
+  bloom_provisional?: number
   difficulty: Tally[]
   speed: { fluent: number; careful: number; hasty: number; stuck: number }
   pace: { avg_seconds: number | null; expected_seconds: number | null }
@@ -230,6 +244,7 @@ export interface FocusPlan {
 }
 
 export interface Report {
+  creative_task?: { prompt: string; answer?: string; feedback?: string; score?: number } | null
   followups?: FollowupBrief[]
   graded_items?: GradedItem[]
   chapter_results?: { id: string; name: string; number: number; correct: number; total: number; unsure: number }[]
@@ -365,9 +380,6 @@ export interface AdaptiveView {
     answered: number
     min_questions: number
     max_questions: number
-    current_level: string
-    level_count?: number
-    level_path: string[]
     done: boolean
   }
 }

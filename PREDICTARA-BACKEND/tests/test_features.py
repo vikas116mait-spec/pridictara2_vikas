@@ -21,13 +21,19 @@ def _answer_key(session_id):
 # -------------------------------------------------------------
 # Adaptive diagnostics
 # -------------------------------------------------------------
+def _target(session_id):
+    with SessionLocal() as db:
+        return db.get(AssessmentSessionDB, session_id).state["target"]
+
+
 def test_adaptive_flow(client, headers):
     h = headers["student"]
     start = client.post(f"{API}/diagnostic/adaptive/start", json={"chapter_id": "CH02_LIN"}, headers=h).json()
     sid = start["session_id"]
     q = start["question"]
     assert q and "correct_option_id" not in q
-    assert start["progress"]["current_level"] == "medium"
+    assert "current_level" not in start["progress"] and "difficulty" not in q
+    assert _target(sid) == 1
 
     key = _answer_key(sid)
     # Wrong question id is rejected.
@@ -42,13 +48,13 @@ def test_adaptive_flow(client, headers):
         qid = view["question"]["id"]
         right = next(o["id"] for o in key[qid]["options"] if o["is_correct"])
         view = client.post(f"{API}/diagnostic/adaptive/{sid}/answer",
-                           json={"question_id": qid, "selected_option_id": right, "time_spent_seconds": 20},
+                           json={"question_id": qid, "selected_option_id": right, "time_spent_seconds": 60},
                            headers=h).json()
         assert "is_correct" not in view  # no feedback mid-test
-        levels.append(view["progress"]["current_level"])
+        levels.append(_target(sid))
     assert view["progress"]["done"]
     assert view["progress"]["answered"] >= 8
-    assert "advanced" in levels  # all correct -> difficulty climbs
+    assert levels[:3] == [1, 2, 3]  # all correct -> difficulty climbs
 
     # Resume endpoint and another user's access
     assert client.get(f"{API}/diagnostic/adaptive/{sid}", headers=h).json()["progress"]["done"]
@@ -69,8 +75,8 @@ def test_adaptive_gets_easier_after_wrong_answers(client, headers):
         qid = view["question"]["id"]
         wrong = next(o["id"] for o in key[qid]["options"] if not o["is_correct"])
         view = client.post(f"{API}/diagnostic/adaptive/{view['session_id']}/answer",
-                           json={"question_id": qid, "selected_option_id": wrong, "time_spent_seconds": 20}, headers=h).json()
-    assert view["progress"]["current_level"] == "easy"
+                           json={"question_id": qid, "selected_option_id": wrong, "time_spent_seconds": 60}, headers=h).json()
+    assert _target(view["session_id"]) == 0
 
 
 def test_adaptive_session_cannot_be_submitted_via_classic_endpoint(client, headers):
@@ -175,7 +181,7 @@ def test_tutor_unknown_question(client, headers):
 # -------------------------------------------------------------
 def test_login_is_throttled_after_repeated_failures(client):
     email = f"throttle_{uuid.uuid4().hex[:6]}@example.com"
-    client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "T"})
+    client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "T", "school_code": "DEMO_SCH_01"})
     for _ in range(5):
         assert client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"}).status_code == 401
     blocked = client.post(f"{API}/auth/login", json={"email": email, "password": "right-password"})
@@ -184,7 +190,7 @@ def test_login_is_throttled_after_repeated_failures(client):
 
 def test_successful_login_resets_failure_count(client):
     email = f"reset_{uuid.uuid4().hex[:6]}@example.com"
-    client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "T"})
+    client.post(f"{API}/auth/register", json={"email": email, "password": "right-password", "full_name": "T", "school_code": "DEMO_SCH_01"})
     for _ in range(4):
         client.post(f"{API}/auth/login", json={"email": email, "password": "wrong"})
     login(client, email, "right-password")
@@ -242,7 +248,7 @@ def test_adaptive_collects_two_answers_per_concept(client, headers):
         seen.append(key[qid]["concept_id"])
         wrong = next(o["id"] for o in key[qid]["options"] if not o["is_correct"])
         view = client.post(f"{API}/diagnostic/adaptive/{view['session_id']}/answer",
-                           json={"question_id": qid, "selected_option_id": wrong, "time_spent_seconds": 20}, headers=h).json()
+                           json={"question_id": qid, "selected_option_id": wrong, "time_spent_seconds": 60}, headers=h).json()
     counts = {c: seen.count(c) for c in set(seen)}
     # Most answers land on concepts that reach two answers (some concepts have a single question in the pool).
     assert sum(n for n in counts.values() if n >= 2) >= 0.6 * len(seen)

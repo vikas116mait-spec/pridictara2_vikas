@@ -20,6 +20,7 @@ from app.services.graph import (
     record_prefix,
 )
 from app.services.question_bank import bank_questions, canonical
+from app.services.question_quality import exposures, normalized, unseen
 
 BLUEPRINT_COUNTS = [
     ("basic_understanding", 5, "easy"),
@@ -88,11 +89,12 @@ def _focus_concepts(
     first, then the ones not yet mastered, and concepts that have real questions are preferred within each group.
     A retake (prefer) tests the same concepts as the diagnostic it is compared with.
     """
+    preferred = set(prefer or [])
+    wanted = [r for r in recs if r.id in preferred]
+    if wanted:
+        return wanted[:MAX_FOCUS_CONCEPTS]
     if len(recs) <= MAX_FOCUS_CONCEPTS:
         return recs
-    wanted = [r for r in recs if prefer and r.id in set(prefer)]
-    if len(wanted) >= 2:
-        return wanted[:MAX_FOCUS_CONCEPTS]
     real = _real_question_counts(db, [r.id for r in recs])
     status = _latest_statuses(db, user_id)
 
@@ -234,6 +236,7 @@ def generate_diagnostic_questions(
     user_id: Optional[str] = None,
     prefer_concept_ids: Optional[List[str]] = None,
     language: str = "en",
+    reassessment: bool = False,
 ) -> Dict[str, Any]:
     """
     Builds a diagnostic mapped to CIG concepts & prerequisites following the 5/5/4/4/2 category blueprint.
@@ -259,6 +262,9 @@ def generate_diagnostic_questions(
             seen_ids.add(q.id)
             real.append(q if q.chapter_id else q.model_copy(update={"chapter_id": chapter_id}))
 
+    seen = exposures(db, user_id, {"grade": grade, "subject": subject}) if reassessment else None
+    if seen is not None:
+        real = [q for q in real if unseen(q, seen)]
     # Shuffle, then order so concepts take turns: every concept gets evidence before any gets a third question.
     rng = secrets.SystemRandom()
     rng.shuffle(real)
@@ -270,13 +276,14 @@ def generate_diagnostic_questions(
     real = [q for _, _, q in sorted(order, key=lambda t: (t[0], t[1]))]
 
     used: set = set()
+    texts = set()
 
     def take(category: str, planned: Optional[str] = None) -> Optional[Question]:
         """Best unused real question for a slot: right kind of concept, same category when possible."""
         wants_prereq = category == "prerequisite_understanding"
-        fits = [q for q in real if q.id not in used and (q.concept_id in prereq_only) == wants_prereq]
+        fits = [q for q in real if q.id not in used and normalized(q.prompt) not in texts and (q.concept_id in prereq_only) == wants_prereq]
         if not fits and not prereq_only:
-            fits = [q for q in real if q.id not in used]
+            fits = [q for q in real if q.id not in used and normalized(q.prompt) not in texts]
         if not fits:
             return None
         fits = [q for q in fits if q.concept_id == planned] or fits
@@ -306,8 +313,13 @@ def generate_diagnostic_questions(
     for category, count, _difficulty in BLUEPRINT_COUNTS:
         for _ in range(count):
             slot = q_counter - 1
-            picked = fresh.get(slot) or take(category, planned.get(slot))
+            picked = fresh.get(slot)
+            if (not picked or picked.id in used or normalized(picked.prompt) in texts
+                    or (seen is not None and not unseen(picked, seen))):
+                picked = take(category, planned.get(slot))
             if picked:
+                used.add(picked.id)
+                texts.add(normalized(picked.prompt))
                 given[picked.concept_id] = given.get(picked.concept_id, 0) + 1
                 questions.append(picked.model_copy(update={"category": category}))
             q_counter += 1

@@ -83,4 +83,5 @@ export const HOME_BY_ROLE: Record<string, string> = {
   PARENT: '/parent',
   TEACHER: '/teacher/today',
   ADMIN: '/admin',
+  SUPER_ADMIN: '/platform',
 }

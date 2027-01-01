@@ -272,9 +272,27 @@ def _seed_sample_questions(db: Session) -> None:
         logger.warning("Sample question skipped: %s", problem)
 
 
+def reserve_owner(db):
+    """Reserve a new account only. Never promote an existing user on an email match."""
+    if len(settings.SUPER_ADMIN_SETUP_CODE) < 32:
+        return
+    email = settings.SUPER_ADMIN_EMAIL.strip().lower()
+    existing = db.query(UserDB).filter_by(email=email).first()
+    if existing:
+        if existing.role != "SUPER_ADMIN":
+            logger.warning("Owner reservation blocked by an existing account. No role was changed.")
+        return
+    if db.query(UserDB.id).filter_by(role="SUPER_ADMIN").first():
+        return
+    db.add(UserDB(email=email, full_name="Predictara owner", role="SUPER_ADMIN", active=False))
+    db.flush()
+    logger.info("Platform owner reserved. Awaiting one-time setup.")
+
+
 def seed_database() -> None:
     db = SessionLocal()
     try:
+        reserve_owner(db)
         school = _seed_school(db)
         if settings.SEED_DEMO_DATA:
             _seed_demo_users(db, school)

@@ -61,10 +61,11 @@ def test_a_first_test_spans_the_whole_chapter():
     assert "ZZZ-01" in chosen and "ZZZ-15" in chosen  # both ends of the chapter, not just its first half
 
 
-def test_half_right_is_partial_whatever_the_speed():
+def test_half_right_keeps_score_but_rushed_evidence_needs_verification():
     fast = _run([_resp("q2", True, seconds=20), _resp("q3", False, seconds=20)]).diagnoses[0]
     slow = _run([_resp("q2", True, seconds=150), _resp("q3", False, seconds=150)]).diagnoses[0]
-    assert fast.status == slow.status == "developing"
+    assert fast.score == slow.score == 0.5
+    assert fast.status == "insufficient_evidence" and slow.status == "developing"
     assert fast.confidence < _run([_resp("q2", True), _resp("q3", True)]).diagnoses[0].confidence
 
 
@@ -72,9 +73,9 @@ def test_two_answers_make_a_gap_likely_not_confirmed():
     out = _run([_resp("q2", False), _resp("q3", False)])
     d = out.diagnoses[0]
     assert d.status == "weak" and d.reason.startswith("Likely")
-    # The mistake type is the one actually made, not an assumed prerequisite gap.
-    made = {r.option.error_category for r in [_resp("q2", False), _resp("q3", False)] if r.option.error_category}
-    assert d.detected_error_category in made or (not made and d.detected_error_category is None)
+    # Two unrelated wrong options cannot establish a recurring cause.
+    assert d.gap_status == "suspected"
+    assert d.detected_error_category is None and d.error_patterns == []
 
 
 def test_risk_does_not_grow_with_the_number_of_topics_tested():

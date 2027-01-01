@@ -352,24 +352,6 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
 // -------------------------------------------------------------
 // Adaptive diagnostic
 // -------------------------------------------------------------
-const LEVELS = ['easy', 'medium', 'hard', 'advanced']
-
-/** A short "level up" message when the adaptive test moves to harder questions (it only does that after right answers). */
-function useLevelUp(level: string | undefined) {
-  const { t } = useT()
-  const [msg, setMsg] = useState<string | null>(null)
-  const prev = useRef(level)
-  useEffect(() => {
-    const before = LEVELS.indexOf(prev.current ?? '')
-    prev.current = level
-    if (!level || before < 0 || LEVELS.indexOf(level) <= before) return
-    setMsg(t('Level up! ⚡ On to {level} questions — you’re doing well', { level: t(level) }))
-    const timeout = setTimeout(() => setMsg(null), 3000)
-    return () => clearTimeout(timeout)
-  }, [level, t])
-  return msg
-}
-
 const ANALYSING = [
   'Checking every answer…',
   'Finding the ideas you’ve already nailed…',
@@ -418,15 +400,16 @@ export function AdaptiveTest() {
   const [actionError, setActionError] = useState<string | null>(null)
   const q = view?.question ?? null
   const timer = useQuestionTimer(q?.id ?? null)
-  const levelUp = useLevelUp(view?.progress.current_level)
   const milestone = useMilestone(view?.progress.answered ?? 0, view?.progress.max_questions ?? 0)
 
   useEffect(() => {
     setSelected(null)
     changes.current = 0
     first.current = null
-    hintedNow.current = false
-  }, [q?.id])
+    try {
+      hintedNow.current = sessionStorage.getItem('adaptive-hint-' + sessionId) === q?.id
+    } catch { hintedNow.current = false }
+  }, [q?.id, sessionId])
 
   const select = useCallback((id: string) => {
     if (selected && selected !== id) changes.current += 1
@@ -489,7 +472,6 @@ export function AdaptiveTest() {
   if (view.status !== 'open') return <Card><EmptyState icon={CheckCheck} title={t('This skill check is no longer open')} action={<Link to="/diagnostic/new"><Button>{t('Start a new skill check')}</Button></Link>}>{t('It expired or was replaced by a newer test.')}</EmptyState></Card>
 
   const p = view.progress
-  const levelIdx = LEVELS.indexOf(p.current_level)
 
   if (p.done || !q) {
     return (
@@ -515,21 +497,17 @@ export function AdaptiveTest() {
       <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <p className="text-sm font-semibold">{t('Question {n}', { n: p.answered + 1 })} <span className="font-medium text-muted">· {t('up to {n}', { n: p.max_questions })}</span></p>
-          <div className="flex items-center gap-1.5" role="img" aria-label={t('Current difficulty: {level}', { level: t(p.current_level) })}>
-            <Gauge className="size-4 text-muted" />
-            {LEVELS.slice(0, p.level_count ?? LEVELS.length).map((l, i) => (
-              <span key={l} title={t(l)} className={clsx('h-2 w-5 rounded-full transition sm:w-6', i <= levelIdx ? 'bg-gradient-to-r from-brand-500 to-violet-500' : 'bg-surface-3')} />
-            ))}
-            <span className="ml-0.5 text-xs font-medium capitalize text-muted">{t(p.current_level)}</span>
-          </div>
         </div>
         <ProgressBar className="mt-3" value={p.answered / p.max_questions} label={t('Progress')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
         <p className="mt-2.5 text-xs text-muted">{t('Not an exam: the questions adapt to you, and it ends once it has seen enough.')}</p>
       </div>
-      <Toast message={levelUp ?? milestone} />
+      <Toast message={milestone} />
 
       <Card className="mt-4 p-5 sm:p-8">
-        <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} allowUnsure onHint={() => { hintedNow.current = true }} />
+        <QuestionCard question={q} selected={selected} onSelect={select} seconds={timer.current} disabled={busy} allowUnsure onHint={() => {
+          hintedNow.current = true
+          try { sessionStorage.setItem('adaptive-hint-' + sessionId, q.id) } catch { /* Storage disabled */ }
+        }} />
       </Card>
 
       {actionError && <div className="mt-4"><Alert tone="error">{actionError}</Alert></div>}

@@ -541,6 +541,7 @@ class GeminiFlashService:
         # Everything the model is told about this student. The cache key is built from exactly this, so a
         # cached report can never contain another student's numbers.
         compact = {
+            "bloom_confirmed": evidence_summary.get("bloom_confirmed", []),
             "total_items": total_items,
             "correct": evidence_summary.get("correct_answers", 0),
             "accuracy": accuracy,
@@ -597,6 +598,8 @@ class GeminiFlashService:
             "3. teacher_report: data-driven notes on error types (calculation vs prerequisite gap) and a classroom "
             "remediation strategy.\n"
             "4. admin_summary: 1-2 sentences on overall risk and syllabus impact.\n"
+            "If a confirmed Bloom skill has two or more answers, describe one skill-specific next step. "
+            "Never infer a weakness for an untested level or creative ability from a multiple-choice response. "
             "Keep each report under 180 words.\n"
             "Base every claim on the evidence. Read the wrong_answers together: when several wrong answers in "
             "different topics come from one idea (for example using the area rule when perimeter is asked), say so "

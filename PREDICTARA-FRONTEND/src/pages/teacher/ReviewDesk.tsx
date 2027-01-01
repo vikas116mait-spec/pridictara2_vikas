@@ -26,12 +26,12 @@ interface DeskProps {
 function group(q: ReviewQuestion) {
   if (q.validation_issue || q.status === 'needs_revision') return 'held'
   if (q.status === 'draft') return 'draft'
+  if (q.bloom_source && q.bloom_source !== 'teacher') return 'auto'
   if (!q.checked_at && (!q.reviewed_by || /^(Sample set \(|AI draft \()/.test(q.reviewed_by))) return 'auto'
   return 'approved'
 }
 const labels = { auto: 'Pre-approved', draft: 'To review', held: 'Held back', approved: 'Approved' }
-const difficulty = ['easy', 'medium', 'hard']
-const bankLevel = (value: string) => value === 'advanced' ? 'hard' : value
+const difficulty = ['easy', 'medium', 'hard', 'advanced']
 const display = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll('_', ' ')
 const unique = <T,>(values: T[]) => Array.from(new Set(values))
 
@@ -82,7 +82,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
   const visible = rows.filter(q => {
     const g = group(q)
     return (status === 'all' || status === g || (status === 'waiting' && (g === 'draft' || g === 'auto')))
-      && (!level || bankLevel(q.difficulty) === level) && (!use || q.use === use) && (!topic || q.concept_id === topic)
+      && (!level || q.difficulty === level) && (!use || q.use === use) && (!topic || q.concept_id === topic)
       && (!term || [q.prompt, q.id, q.concept_id, q.concept_name, ...q.options.map(o => o.text)].join(' ').toLowerCase().includes(term))
   })
   const index = Math.max(0, visible.findIndex(x => x.id === current))
@@ -115,10 +115,10 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
     setSaving(true); setError('')
     try {
       const updated = await save(q, decision, notes.trim(), pick)
-      if (updated.id !== q.id || updated.status !== decision) throw Error('The decision was not confirmed. Check the question again.')
-      setItems(before => before.map(x => x.id === updated.id ? updated : x))
+      if ((updated.id !== q.id && updated.original_id !== q.id) || updated.status !== decision) throw Error('The decision was not confirmed. Check the question again.')
+      setItems(before => before.map(x => x.id === q.id ? updated : x))
       const next = visible[index + 1] ?? visible.find(x => x.id !== q.id && ['auto','draft'].includes(group(x)))
-      resetQuestion(next?.id ?? q.id)
+      resetQuestion(next?.id ?? updated.id)
       setReceipt(`${decision === 'verified' ? 'Approved' : 'Held back'} · ${q.id}${offline ? ' · Offline copy' : ''}`)
       box.current?.scrollIntoView?.({ block: 'start' })
     } catch (e) {
@@ -177,10 +177,17 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
               <div className="space-y-4 p-4 sm:p-6">
                 <div className="flex flex-wrap items-center gap-2">
                   <Pill tone={group(q)==='held'?'danger':group(q)==='approved'?'success':'brand'}>{labels[group(q)]}</Pill>
-                  <Pill>{display(q.use)}</Pill><Pill>{display(bankLevel(q.difficulty))}</Pill>
+                  <Pill>{display(q.use)}</Pill><Pill>{display(q.difficulty)}</Pill>
                   {!offline && <Pill tone={q.in_use ? 'success' : 'neutral'}>{q.in_use ? 'In use' : 'Outside tests'}</Pill>}
                 </div>
                 <p className="text-sm font-medium text-brand-700 dark:text-brand-300">{q.concept_id} · {q.concept_name}</p>
+                {q.bloom_level && <div className="space-y-1 text-sm text-muted">
+                  <p>{q.learning_objective}</p>
+                  <p>Bloom’s level · {display(q.bloom_level)} · {q.benchmark_seconds}s</p>
+                  <p>{q.bloom_source === 'teacher' ? 'Confirmed skill' : 'Check this suggestion before approving'} · {q.shared ? 'Shared bank' : 'School bank'}</p>
+                  {!!q.prerequisite_ids?.length && <p>Builds on {q.prerequisite_ids.join(', ')}</p>}
+                  {!!q.review_flags?.length && <p className="font-medium text-[var(--status-serious)]">{q.review_flags.join(' · ')}</p>}
+                </div>}
                 <h2 className="whitespace-pre-line text-lg font-semibold leading-relaxed [overflow-wrap:anywhere]">{q.prompt}</h2>
                 <p className="text-sm text-muted">Choose your answer to reveal the saved key.</p>
                 <div className="grid gap-2">

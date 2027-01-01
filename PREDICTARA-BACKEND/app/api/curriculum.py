@@ -6,13 +6,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_user, require_staff
+from app.api.deps import get_current_user, require_editor
 from app.core.config import settings
 from app.core.database import get_db, utcnow
 from app.models.db_models import AssessmentAttemptDB, ChapterDB, CurriculumRecordDB, QuestionDB, UserDB
 from app.models.schemas import (
     AIConceptsRequest,
     AIQuestionsRequest,
+    BloomSuggestionRequest,
     ChapterCreateRequest,
     ChapterUpdateRequest,
     ConceptCreateRequest,
@@ -52,6 +53,7 @@ from app.services.question_bank import (
     spec_evidence,
     usable_status,
 )
+from app.services.question_quality import annotate_bank, ensure_alignment
 
 router = APIRouter(tags=["curriculum"])
 
@@ -61,7 +63,7 @@ RESOURCE_KINDS = ("video", "activity")
 
 
 def _author(payload_author: Optional[str], user: UserDB) -> str:
-    return payload_author or user.full_name or "Teacher SME"
+    return user.full_name or "Teacher SME"
 
 
 def _record_chapter_prefixes(rec: CurriculumRecordDB) -> Set[str]:
@@ -109,7 +111,7 @@ def get_classes_and_subjects(_: UserDB = Depends(get_current_user), db: Session 
 def get_knowledge_graph_chapters(
     class_level: Optional[int] = None,
     subject: Optional[str] = None,
-    _: UserDB = Depends(require_staff),
+    _: UserDB = Depends(require_editor),
     db: Session = Depends(get_db),
 ):
     query = db.query(ChapterDB).filter(offered_chapters())
@@ -138,7 +140,7 @@ def get_knowledge_graph_chapters(
 
 
 @router.get("/knowledge-graph/chapter/{chapter_id}")
-def get_chapter_knowledge_graph(chapter_id: str, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def get_chapter_knowledge_graph(chapter_id: str, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """A chapter's concepts, edges, misconceptions, assessments and interventions."""
     ch = find_chapter(db, chapter_id)
     if not ch:
@@ -178,7 +180,7 @@ def get_chapter_knowledge_graph(chapter_id: str, _: UserDB = Depends(require_sta
 
 
 @router.get("/knowledge-graph/cross-network")
-def get_cross_network_knowledge_graph(_: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def get_cross_network_knowledge_graph(_: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """Cross-chapter bridges, prior-grade roots and cross-subject (STEM) anchors."""
     all_concepts = db.query(CurriculumRecordDB).filter_by(record_type="concept").all()
     all_edges = db.query(CurriculumRecordDB).filter_by(record_type="edge").all()
@@ -234,12 +236,12 @@ def _full_graph(db: Session) -> dict:
 
 
 @router.get("/knowledge-graph/full")
-def get_full_knowledge_graph(_: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def get_full_knowledge_graph(_: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     return _full_graph(db)
 
 
 @router.get("/knowledge-graph/export")
-def export_knowledge_graph(_: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def export_knowledge_graph(_: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """Complete, lossless export (all chapter and record fields) for backup or re-seeding."""
     return _full_graph(db)
 
@@ -248,7 +250,7 @@ def export_knowledge_graph(_: UserDB = Depends(require_staff), db: Session = Dep
 def get_verification_stats(
     class_level: Optional[int] = None,
     subject: Optional[str] = None,
-    _: UserDB = Depends(require_staff),
+    _: UserDB = Depends(require_editor),
     db: Session = Depends(get_db),
 ):
     rec_query = db.query(CurriculumRecordDB).filter(offered_levels(CurriculumRecordDB.class_level))
@@ -301,7 +303,7 @@ def get_verification_stats(
 # Write endpoints (TEACHER / ADMIN)
 # -------------------------------------------------------------
 @router.post("/curriculum/chapter/create", status_code=201)
-def create_chapter(payload: ChapterCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def create_chapter(payload: ChapterCreateRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     prefix = payload.prefix.strip().upper()
     ch_id = payload.id or f"CH{payload.number:02d}_{prefix}"
     if db.query(ChapterDB).filter_by(id=ch_id).first():
@@ -329,11 +331,13 @@ def create_chapter(payload: ChapterCreateRequest, user: UserDB = Depends(require
 
 @router.put("/knowledge-graph/record/{record_id}")
 def update_knowledge_graph_record(
-    record_id: str, payload: RecordUpdateRequest, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    record_id: str, payload: RecordUpdateRequest, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     rec = db.query(CurriculumRecordDB).filter_by(id=record_id).first()
     if not rec:
         raise HTTPException(status_code=404, detail=f"Record {record_id} not found")
+    if rec.record_type == "assessment":
+        raise HTTPException(409, "Edit assessment items from the question bank.")
     if payload.source_or_target is not None and rec.record_type == "edge" and not parse_edge(payload.source_or_target):
         raise HTTPException(status_code=422, detail="Edge source_or_target must look like 'SOURCE -> TARGET'")
     for fld, value in payload.model_dump(exclude_unset=True).items():
@@ -346,11 +350,13 @@ def update_knowledge_graph_record(
 
 @router.post("/knowledge-graph/verify/{record_id}")
 def verify_knowledge_graph_record(
-    record_id: str, payload: RecordVerifyRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    record_id: str, payload: RecordVerifyRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     rec = db.query(CurriculumRecordDB).filter_by(id=record_id).first()
     if not rec:
         raise HTTPException(status_code=404, detail=f"Record {record_id} not found")
+    if rec.record_type == "assessment":
+        raise HTTPException(409, "Verify assessment items from the question bank.")
     rec.status = payload.status
     rec.verified_by = _author(payload.verified_by, user)
     rec.verification_notes = payload.verification_notes
@@ -361,7 +367,7 @@ def verify_knowledge_graph_record(
 
 
 @router.post("/knowledge-graph/concept/create", status_code=201)
-def create_concept(payload: ConceptCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def create_concept(payload: ConceptCreateRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     ch = find_chapter(db, payload.chapter_id)
     if not ch:
         raise HTTPException(status_code=404, detail=f"Chapter {payload.chapter_id} not found")
@@ -436,7 +442,7 @@ def _creates_cycle(db: Session, src: str, tgt: str) -> bool:
 
 
 @router.post("/knowledge-graph/edge/create", status_code=201)
-def create_edge(payload: EdgeCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def create_edge(payload: EdgeCreateRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     src = payload.source_id.strip().upper()
     tgt = payload.target_id.strip().upper()
     if src == tgt:
@@ -469,7 +475,7 @@ def create_edge(payload: EdgeCreateRequest, user: UserDB = Depends(require_staff
 
 @router.post("/knowledge-graph/concept/{concept_id}/resource", status_code=201)
 def add_concept_resource(
-    concept_id: str, payload: ResourceCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    concept_id: str, payload: ResourceCreateRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     """Attaches a concept video or interactive activity (a link) to a concept's learning module."""
     concept = db.query(CurriculumRecordDB).filter_by(id=concept_id, record_type="concept").first()
@@ -500,11 +506,13 @@ def add_concept_resource(
 
 
 @router.delete("/knowledge-graph/record/{record_id}")
-def delete_knowledge_graph_record(record_id: str, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def delete_knowledge_graph_record(record_id: str, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     rec = db.query(CurriculumRecordDB).filter_by(id=record_id).first()
     if not rec:
         raise HTTPException(status_code=404, detail=f"Record {record_id} not found")
     record_type = rec.record_type
+    if record_type == "assessment":
+        raise HTTPException(409, "Delete assessment items from the question bank.")
     db.delete(rec)
 
     removed_edges = 0
@@ -519,8 +527,27 @@ def delete_knowledge_graph_record(record_id: str, _: UserDB = Depends(require_st
     return {"message": f"Record {record_id} deleted.", "record_type": record_type, "removed_edges_count": removed_edges}
 
 
+@router.post("/knowledge-graph/bloom/suggest")
+def suggest_bloom(body: BloomSuggestionRequest, user=Depends(require_editor)):
+    """Do not transmit student records or let a model approve a question."""
+    try:
+        return ai_content.suggest_bloom(body.prompt, body.choices)
+    except ai_content.AIUnavailable as e:
+        raise HTTPException(503, "Gemini could not suggest a skill. Choose one manually.") from e
+
+
+def _confirm(level, objective, solution):
+    if level not in ai_content.MCQ_LEVELS:
+        raise HTTPException(422, "Confirm a multiple-choice Bloom level. Use a written task for Create.")
+    if not (objective or "").strip() or not any(s.strip() for s in (solution or [])):
+        raise HTTPException(422, "Add a learning objective and worked solution before approval.")
+
+
 def _validate_question(payload: CustomQuestionCreateRequest) -> None:
     """A question whose options include the same answer twice (1/2 and 3/6) would mark a right answer wrong."""
+    if isinstance(payload, CustomQuestionCreateRequest) and payload.bloom_level and (
+            not (payload.learning_objective or "").strip() or not any(s.strip() for s in payload.solution_steps)):
+        raise HTTPException(422, "Include an objective and worked solution when confirming a Bloom level.")
     problem = validation_issue(payload)
     if problem:
         raise HTTPException(status_code=422, detail=problem)
@@ -528,13 +555,15 @@ def _validate_question(payload: CustomQuestionCreateRequest) -> None:
 
 @router.post("/knowledge-graph/question/create", status_code=201)
 def create_custom_question(
-    payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     """Saves a teacher-authored question to the question bank and logs an assessment spec."""
     _validate_question(payload)
+    _confirm(payload.bloom_level, payload.learning_objective, payload.solution_steps)
     if not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")
     concept_rec = db.query(CurriculumRecordDB).filter_by(id=payload.concept_id).first()
+    ensure_alignment(db, payload, concept_rec)
     q_id = f"q_custom_{uuid.uuid4().hex[:8]}"
     spec_id = f"AS-CUSTOM-{uuid.uuid4().hex[:6].upper()}"
     author = _author(payload.author, user)
@@ -550,9 +579,15 @@ def create_custom_question(
         options=[o.model_copy(update={"id": f"{q_id}_{o.id}"}) for o in payload.options],
         difficulty=payload.difficulty,
         category=payload.category,
+        bloom_level=payload.bloom_level,
+        bloom_source="teacher" if payload.bloom_level else "suggested",
+        learning_objective=(payload.learning_objective or "").strip() or None,
+        benchmark_seconds=payload.benchmark_seconds or 120,
         solution_steps=payload.solution_steps,
     )
-    db.add(question_to_db(question))
+    row = question_to_db(question)
+    row.learning_objective = (payload.learning_objective or "").strip() or None
+    db.add(row)
 
     spec = CurriculumRecordDB(
         id=spec_id, record_type="assessment", prefix=record_prefix(payload.concept_id),
@@ -592,6 +627,7 @@ def _question_view(dq: QuestionDB, spec: Optional[CurriculumRecordDB]) -> dict:
     return {
         **question.model_dump(mode="json"),
         "validation_issue": issue,
+        "original_id": dq.original_id, "shared": dq.school_id is None,
         "status": status,
         "source": "ai" if dq.id.startswith(("q_ai_", "q_prac_")) else "sample" if dq.id.startswith("q_smp_")
         else "teacher" if dq.id.startswith("q_custom_") else "seed",
@@ -605,7 +641,7 @@ def _question_view(dq: QuestionDB, spec: Optional[CurriculumRecordDB]) -> dict:
 @router.get("/knowledge-graph/questions")
 def list_custom_questions(
     concept_id: Optional[str] = Query(None), chapter_id: Optional[str] = Query(None, max_length=64),
-    _: UserDB = Depends(require_staff), db: Session = Depends(get_db),
+    _: UserDB = Depends(require_editor), db: Session = Depends(get_db),
 ):
     """Staff view of the database question bank (with answers and review status), for one concept or one chapter."""
     q = db.query(QuestionDB)
@@ -615,7 +651,7 @@ def list_custom_questions(
     if concept_ids is not None:
         q = q.filter(QuestionDB.concept_id.in_(concept_ids))
     specs = question_specs(db, concept_ids)
-    return [_question_view(dq, specs.get(dq.id)) for dq in q.order_by(QuestionDB.id).all()]
+    return annotate_bank(db, [_question_view(dq, specs.get(dq.id)) for dq in q.order_by(QuestionDB.id).all()])
 
 
 def _get_question(db: Session, question_id: str) -> QuestionDB:
@@ -623,6 +659,19 @@ def _get_question(db: Session, question_id: str) -> QuestionDB:
     if not dq:
         raise HTTPException(status_code=404, detail="Question not found in the question bank")
     return dq
+
+
+def _writable_question(db, question_id, user):
+    """A school review shadows a shared item only within this school, including held-back items."""
+    dq = _get_question(db, question_id)
+    if user.role == "SUPER_ADMIN" or dq.school_id:
+        return dq
+    copy = question_to_db(question_from_db(dq))
+    copy.id = "q_local_" + uuid.uuid4().hex
+    copy.original_id = dq.id
+    copy.school_id = user.school_id
+    db.add(copy)
+    return copy
 
 
 def _spec_for(db: Session, dq: QuestionDB, user: UserDB) -> CurriculumRecordDB:
@@ -641,17 +690,25 @@ def _spec_for(db: Session, dq: QuestionDB, user: UserDB) -> CurriculumRecordDB:
 
 @router.put("/knowledge-graph/question/{question_id}")
 def update_question(
-    question_id: str, payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_staff),
+    question_id: str, payload: CustomQuestionCreateRequest, user: UserDB = Depends(require_editor),
     db: Session = Depends(get_db),
 ):
     """Replaces a bank question's content. A teacher saving an edit counts as approving it."""
     _validate_question(payload)
-    dq = _get_question(db, question_id)
+    _confirm(payload.bloom_level, payload.learning_objective, payload.solution_steps)
+    dq = _writable_question(db, question_id, user)
     if payload.concept_id != dq.concept_id and not concept_exists(db, payload.concept_id):
         raise HTTPException(status_code=422, detail=f"Unknown concept: {payload.concept_id}")
     spec = _spec_for(db, dq, user)
     concept_rec = db.query(CurriculumRecordDB).filter_by(id=payload.concept_id).first()
 
+    ensure_alignment(db, payload, concept_rec, exclude=question_id)
+    question_id = dq.id
+    if "bloom_level" in payload.model_fields_set:
+        dq.bloom_level = payload.bloom_level
+    if "learning_objective" in payload.model_fields_set:
+        dq.learning_objective = (payload.learning_objective or "").strip() or None
+    dq.benchmark_seconds = payload.benchmark_seconds or dq.benchmark_seconds
     options = []
     for letter, o in zip("ABCDEF", payload.options, strict=False):
         oid = o.id if o.id.startswith(f"{question_id}_") else f"{question_id}_{o.id}"
@@ -679,14 +736,18 @@ def update_question(
 
 @router.post("/knowledge-graph/question/{question_id}/status")
 def set_question_status(
-    question_id: str, payload: QuestionStatusRequest, user: UserDB = Depends(require_staff),
+    question_id: str, payload: QuestionStatusRequest, user: UserDB = Depends(require_editor),
     db: Session = Depends(get_db),
 ):
     """Approve a question (verified), or pull it out of tests and practice (needs_revision)."""
-    dq = _get_question(db, question_id)
+    dq = _writable_question(db, question_id, user)
     spec = _spec_for(db, dq, user)
     if payload.status == "verified":
         _validate_question(question_from_db(dq))
+        level = payload.bloom_level or dq.bloom_level
+        objective = payload.learning_objective or dq.learning_objective
+        _confirm(level, objective, dq.solution_steps)
+        dq.bloom_level, dq.learning_objective = level, objective.strip()
     spec.status = payload.status
     spec.verified_by = _author(None, user)
     spec.verification_notes = payload.notes or ""
@@ -696,7 +757,7 @@ def set_question_status(
 
 
 @router.delete("/knowledge-graph/question/{question_id}")
-def delete_question(question_id: str, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def delete_question(question_id: str, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """Removes a question from the bank. Tests already issued keep their own copy, so past reports are unaffected."""
     dq = _get_question(db, question_id)
     spec = question_specs(db, [dq.concept_id]).get(dq.id)
@@ -728,7 +789,7 @@ def _chapter_concepts(db: Session, ch: ChapterDB) -> List[CurriculumRecordDB]:
 
 @router.put("/curriculum/chapter/{chapter_id}")
 def update_chapter(
-    chapter_id: str, payload: ChapterUpdateRequest, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    chapter_id: str, payload: ChapterUpdateRequest, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     ch = _chapter_or_404(db, chapter_id)
     if payload.name is not None:
@@ -742,7 +803,7 @@ def update_chapter(
 
 
 @router.delete("/curriculum/chapter/{chapter_id}")
-def delete_chapter(chapter_id: str, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def delete_chapter(chapter_id: str, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """Deletes a chapter with its concepts, links and questions. Refused once students have been tested on it."""
     ch = _chapter_or_404(db, chapter_id)
     concepts = _chapter_concepts(db, ch)
@@ -775,7 +836,7 @@ def delete_chapter(chapter_id: str, _: UserDB = Depends(require_staff), db: Sess
 
 
 @router.get("/knowledge-graph/chapter/{chapter_id}/coverage")
-def chapter_coverage(chapter_id: str, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
+def chapter_coverage(chapter_id: str, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
     """Per concept: how many real test and practice questions exist, and how many are waiting for review."""
     ch = _chapter_or_404(db, chapter_id)
     concepts = _chapter_concepts(db, ch)
@@ -807,8 +868,8 @@ def chapter_coverage(chapter_id: str, _: UserDB = Depends(require_staff), db: Se
 
 
 @router.post("/knowledge-graph/chapter/{chapter_id}/questions/approve-drafts")
-def approve_chapter_drafts(chapter_id: str, user: UserDB = Depends(require_staff), db: Session = Depends(get_db)):
-    """Approves every draft question of the chapter in one go. Held-back questions are left alone."""
+def approve_chapter_drafts(chapter_id: str, user: UserDB = Depends(require_editor), db: Session = Depends(get_db)):
+    """Only previously confirmed items can be approved in bulk."""
     ch = _chapter_or_404(db, chapter_id)
     ids = [c.id for c in _chapter_concepts(db, ch)]
     now = utcnow()
@@ -816,13 +877,14 @@ def approve_chapter_drafts(chapter_id: str, user: UserDB = Depends(require_staff
     specs = question_specs(db, ids) if ids else {}
     for dq in db.query(QuestionDB).filter(QuestionDB.concept_id.in_(ids)):
         spec = specs.get(dq.id)
-        if spec and spec.status == "draft" and not validation_issue(question_from_db(dq)):
+        if (spec and spec.status == "draft" and dq.school_id == user.school_id and dq.bloom_level
+                and dq.learning_objective and dq.solution_steps and not validation_issue(question_from_db(dq))):
             spec.status, spec.verified_by = "verified", _author(None, user)
             spec.verification_notes = "Approved by a teacher (whole chapter)."
             spec.verified_at = spec.updated_at = now
             n += 1
     db.commit()
-    return {"message": f"{n} question(s) approved.", "approved": n}
+    return {"message": f"{n} confirmed question(s) approved. Review any remaining Bloom tags individually.", "approved": n}
 
 
 # -------------------------------------------------------------
@@ -834,7 +896,7 @@ def _ai_error(e: Exception) -> HTTPException:
 
 @router.post("/knowledge-graph/chapter/{chapter_id}/ai/concepts", status_code=201)
 def ai_draft_concepts(
-    chapter_id: str, payload: AIConceptsRequest, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    chapter_id: str, payload: AIConceptsRequest, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     """Asks Gemini to break the chapter into concepts. They are saved as drafts for a teacher to review."""
     ch = _chapter_or_404(db, chapter_id)
@@ -883,7 +945,7 @@ def ai_draft_concepts(
 
 @router.post("/knowledge-graph/concept/{concept_id}/ai/questions", status_code=201)
 def ai_draft_questions(
-    concept_id: str, payload: AIQuestionsRequest, _: UserDB = Depends(require_staff), db: Session = Depends(get_db)
+    concept_id: str, payload: AIQuestionsRequest, _: UserDB = Depends(require_editor), db: Session = Depends(get_db)
 ):
     """
     Asks Gemini to write test and practice questions for one concept, then has a second pass solve them blind.

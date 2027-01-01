@@ -257,16 +257,17 @@ flowchart LR
 
 ### Bank-based skill checks
 
-Select **Start a skill check**, a chapter and **Mixed**, **Easy**, **Medium** or **Hard**.
+Select **Start a skill check**, a chapter and **Mixed**, **Easy**, **Medium**, **Hard** or **Advanced**.
 Use **More choices** for one topic or an adaptive test. Retakes and adaptive tests use a mixed pool.
 The student app shows the available length of each test before starting.
 
-- A mixed test targets 6 easy, 8 medium and 6 hard questions. If one level runs short,
+- A mixed test targets 6 easy, 8 medium, 4 hard and 2 advanced questions. If one level runs short,
   other levels fill the remaining places. Single-level tests keep the requested level.
 - A test contains up to 20 different questions. The defaults require 8 for a chapter and 5 for a topic.
   Practice questions, drafts, held items and records without verification are excluded.
-- Advanced items count as Hard in test sessions. The stored label remains unchanged.
-  The selector favours pairs of questions about a concept and tries to avoid recent repeats.
+- Diagnostic screens hide item difficulty. The bank keeps the four levels separate.
+- Adaptive tests collect evidence about individual concepts and choose the next task accordingly.
+  [How the diagnostic engine works](docs/diagnostic-engine.md) explains selection, teacher review and rechecks.
 - A verified sample may have been approved automatically. Set `APPROVE_SAMPLE_QUESTIONS=false`
   if you want teachers to review newly imported samples. Review existing approvals separately.
 
@@ -351,11 +352,11 @@ More detail on each area is in the [backend README](PREDICTARA-BACKEND/README.md
 
 ## Security model
 
-- **Roles:** `STUDENT`, `PARENT`, `TEACHER`, `ADMIN`. Self-registration always creates a student; admins
-  create every other kind of account. A new student joins a school only with its school code.
-- **Data scope:** students see only their own data; parents see only linked children; staff see only
-  students in their own school. Only an admin with no school (the platform admin) sees every school; a
-  teacher with no school sees only accounts that have no school either.
+- **Account hierarchy.** The platform owner (`SUPER_ADMIN`) creates schools and appoints school admins.
+  Each `ADMIN` manages one school. Teachers see students through current class, grade and subject
+  enrolments. Students access their own records and parents access linked children.
+- **Setup and upgrades.** See [Platform operations](docs/platform.md) for first sign-in, legacy account
+  handling, content ownership and written work.
 - **Server-side grading:** answers are checked only against a session the server issued, and a session can
   be submitted once.
 - **Curriculum graph is staff-only.** Students cannot read the graph, the misconception library or answer
@@ -467,8 +468,9 @@ This is a working product build, not a finished commercial release. What to know
 - **No built-in videos.** Modules show a video or activity only when a teacher has attached a link.
 - **Module explanations are short** outside the hand-written fraction modules: they are assembled from the
   graph's learning objective, intervention and misconception text.
-- **One mastery threshold (75%)** applies to every concept. The graph's per-concept mastery rules are shown
-  to teachers but not enforced.
+- **Mastery thresholds** start with the curriculum defaults. A school needs enough explicit, independent
+  mastery ratings and better results on held-out students before calibration changes a threshold.
+  Written rules from the curriculum remain guidance for teachers.
 - **Rate limits are kept in memory**, per server process. Running several processes loosens them.
 - **One curriculum per grade and subject** (NCERT) is available in the curriculum selector.
 - **WhatsApp is on hold.** Parent messages are delivered in the app only. The WhatsApp code is in

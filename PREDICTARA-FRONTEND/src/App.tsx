@@ -6,6 +6,9 @@ import { HOME_BY_ROLE, useAuth } from './lib/auth'
 import type { Role } from './lib/types'
 import { LoginPage, RegisterPage } from './pages/Auth'
 
+const Platform = lazy(() => import('./pages/admin/Platform'))
+const Activity = lazy(() => import('./pages/admin/Platform').then(m => ({ default: m.Activity })))
+const OwnerSetup = lazy(() => import('./pages/admin/Platform').then(m => ({ default: m.OwnerSetup })))
 const AdminHome = lazy(() => import('./pages/admin/AdminPages').then((m) => ({ default: m.AdminHome })))
 const ImportStudents = lazy(() => import('./pages/admin/ImportStudents'))
 const UsersPage = lazy(() => import('./pages/admin/AdminPages').then((m) => ({ default: m.UsersPage })))
@@ -55,6 +58,7 @@ export default function App() {
     <BrowserRouter>
       <Suspense fallback={<Spinner />}>
       <Routes>
+        <Route path="/owner-setup" element={<PublicOnly><OwnerSetup /></PublicOnly>} />
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
         <Route element={<Protected><Layout /></Protected>}>
@@ -75,8 +79,10 @@ export default function App() {
           <Route path="/messages" element={<Protected roles={['PARENT', ...STAFF]}><MessagesPage /></Protected>} />
           <Route path="/teacher/analytics" element={<Protected roles={STAFF}><ClassAnalytics /></Protected>} />
           <Route path="/teacher/weekly" element={<Protected roles={STAFF}><WeeklyReport /></Protected>} />
-          <Route path="/teacher/questions" element={<Protected roles={STAFF}><TeacherQuestions /></Protected>} />
-          <Route path="/teacher/curriculum" element={<Protected roles={STAFF}><Curriculum /></Protected>} />
+          <Route path="/teacher/questions" element={<Protected roles={[...STAFF,'SUPER_ADMIN']}><TeacherQuestions /></Protected>} />
+          <Route path="/teacher/curriculum" element={<Protected roles={[...STAFF,'SUPER_ADMIN']}><Curriculum /></Protected>} />
+          <Route path="/platform" element={<Protected roles={['SUPER_ADMIN']}><Platform /></Protected>} />
+          <Route path="/platform/activity" element={<Protected roles={['SUPER_ADMIN']}><Activity /></Protected>} />
           <Route path="/admin" element={<Protected roles={['ADMIN']}><AdminHome /></Protected>} />
           <Route path="/admin/import" element={<Protected roles={['ADMIN']}><ImportStudents /></Protected>} />
           <Route path="/admin/users" element={<Protected roles={['ADMIN']}><UsersPage /></Protected>} />

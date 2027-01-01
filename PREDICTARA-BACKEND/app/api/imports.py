@@ -323,8 +323,8 @@ def _plan(db: Session, admin: UserDB, rows: List[dict]) -> None:
         parent = None
         if r["parent_email"]:
             parent = by_email.get(r["parent_email"])
-            if parent and parent.role != "PARENT":
-                r["errors"].append("That parent email belongs to a non-parent account")
+            if parent and (parent.role != "PARENT" or parent.school_id != school_id):
+                r["errors"].append("That parent email belongs to a non-parent account" if parent.school_id == school_id else "Email unavailable")
                 continue
             r["parent_id"] = parent.id if parent else None
             r["parent_status"] = "existing" if parent else "new"

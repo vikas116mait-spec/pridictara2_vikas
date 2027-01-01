@@ -29,7 +29,7 @@ def _add_teacher_questions(client, headers, concept_id, n):
     for i in range(n):
         a = i + 3
         r = client.post(f"{API}/knowledge-graph/question/create", headers=headers["teacher"], json={
-            "concept_id": concept_id, "title": f"Times table {i}", "prompt": f"What is {a} x 8?", "difficulty": "easy",
+            "concept_id": concept_id, "title": f"Times table {i}", "bloom_level": "apply", "learning_objective": "Multiply by eight", "prompt": f"What is {a} x 8?", "difficulty": "easy",
             "category": "basic_understanding", "solution_steps": [f"{a} x 8 = {a * 8}"],
             "options": [{"id": "a", "key": "A", "text": str(a * 8), "is_correct": True},
                         {"id": "b", "key": "B", "text": str(a + 8)}, {"id": "c", "key": "C", "text": str(a * 8 + 8)},
@@ -176,10 +176,10 @@ def test_unchecked_ai_questions_wait_for_a_teacher(client, headers, fake_gemini)
 
     # Approve, edit, then delete one.
     q = next(x for x in saved if x["use"] == "test")
-    r = client.post(f"{API}/knowledge-graph/question/{q['id']}/status", json={"status": "verified"},
+    r = client.post(f"{API}/knowledge-graph/question/{q['id']}/status", json={"status": "verified", "bloom_level": "apply", "learning_objective": "Multiply factors"},
                     headers=headers["teacher"])
     assert r.status_code == 200 and r.json()["question"]["in_use"]
-    edit = {"concept_id": cid, "title": "Edited", "prompt": "What is 6 x 7?", "difficulty": "easy",
+    edit = {"concept_id": cid, "bloom_level": "remember", "learning_objective": "Recall multiplication facts", "title": "Edited", "prompt": "What is 6 x 7?", "difficulty": "easy",
             "category": "basic_understanding", "solution_steps": ["6 x 7 = 42"],
             "options": [{"id": "a", "key": "A", "text": "42", "is_correct": True},
                         {"id": "b", "key": "B", "text": "13"}, {"id": "c", "key": "C", "text": "36"}]}
@@ -272,7 +272,11 @@ def test_sample_questions_load_as_drafts_and_wait_for_approval(client, headers, 
     assert client.post(f"{API}/knowledge-graph/chapter/{ch_id}/questions/approve-drafts",
                        headers=headers["student"]).status_code == 403
     r = client.post(f"{API}/knowledge-graph/chapter/{ch_id}/questions/approve-drafts", headers=headers["teacher"])
-    assert r.status_code == 200 and r.json()["approved"] == 12
+    assert r.status_code == 200 and r.json()["approved"] == 0  # proposed tags need individual confirmation
+    for item in listed:
+        decision = {"status": "verified", "bloom_level": "apply", "learning_objective": "Multiply by nine"}
+        response = client.post(f"{API}/knowledge-graph/question/{item['id']}/status", json=decision, headers=headers["teacher"])
+        assert response.status_code == 200, response.text
     gen = client.get(f"{API}/diagnostic/generate", params={"chapter_id": ch_id}, headers=headers["student"]).json()
     # The 8 approved test questions are the whole test: real questions only, nothing filled in.
     assert len(gen["questions"]) == 8 and all(q["id"].startswith("q_smp_") for q in gen["questions"])

@@ -31,20 +31,13 @@ interface Usage {
 
 export function AdminHome() {
   const ov = useApi<Overview>('/analytics/overview')
-  const usage = useApi<Usage>('/ai/usage')
   const mod = useApi<{ moderator_enabled: boolean; sla_days: number }>('/moderator/settings')
-  const [test, setTest] = useState<{ success: boolean; latency_ms?: number; message?: string; error?: string } | null>(null)
-  const [testing, setTesting] = useState(false)
   const [modError, setModError] = useState<string | null>(null)
 
   if (ov.loading && !ov.data) return <Spinner />
   if (ov.error) return <ErrorState error={ov.error} onRetry={ov.reload} />
   const o = ov.data!
 
-  async function runTest() {
-    setTesting(true)
-    try { setTest(await get('/ai/test')); usage.reload() } catch (e) { setTest({ success: false, error: e instanceof ApiError ? e.message : 'Failed' }) } finally { setTesting(false) }
-  }
   async function saveModeration(enabled: boolean, sla: number) {
     setModError(null)
     try {
@@ -66,43 +59,7 @@ export function AdminHome() {
         <StatTile icon={AlertTriangle} tone="orange" label="Past review SLA" value={o.overdue_reviews} sub={`Target: ${o.sla_days} days`} />
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader icon={Bot} title="AI engine" subtitle={`Model: ${o.ai.model}`} action={<Button size="sm" variant="secondary" icon={Zap} loading={testing} onClick={runTest}>Test connection</Button>} />
-          <div className="space-y-3 p-5 pt-4 text-sm">
-            <div className="flex flex-wrap gap-2">
-              <StatusBadge status={o.ai.api_key_configured ? 'good' : 'warning'} label={o.ai.api_key_configured ? 'API key configured' : 'No API key — using templates'} />
-              {o.ai.cooldown_active && <StatusBadge status="serious" label="Paused after errors" />}
-            </div>
-            <div className="grid grid-cols-3 gap-2 sm:gap-3">
-              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.successful_calls}</p><p className="text-xs text-muted">AI reports</p></div>
-              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.fallbacks_served}</p><p className="text-xs text-muted">template fallbacks</p></div>
-              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.remaining_calls_today}</p><p className="text-xs text-muted">calls left today</p></div>
-            </div>
-            {usage.data && (
-              <div className="rounded-xl border border-line p-3">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <p className="font-medium">Last 24 hours</p>
-                  <span className="text-xs text-muted">{usage.data.calls_last_24h}/{usage.data.daily_limit} calls · ≈{usage.data.estimated_assessments_left_today} more assessments today</span>
-                </div>
-                <ProgressBar value={usage.data.calls_last_24h / Math.max(usage.data.daily_limit, 1)} label="Daily quota used" />
-                <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[22rem] text-xs">
-                  <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Feature</th><th className="font-medium">API calls</th><th className="font-medium">From cache</th><th className="font-medium">Avg time</th></tr></thead>
-                  <tbody className="tabular">
-                    {Object.entries(usage.data.by_feature).map(([f, d]) => (
-                      <tr key={f} className="border-t border-line"><td className="py-1 capitalize">{f}</td><td>{d.api_calls}</td><td>{d.cache_hits}{d.cache_hit_rate !== null ? ` (${Math.round(d.cache_hit_rate * 100)}%)` : ''}</td><td>{(d.avg_latency_ms / 1000).toFixed(1)}s</td></tr>
-                    ))}
-                    {Object.keys(usage.data.by_feature).length === 0 && <tr><td colSpan={4} className="py-2 text-muted">No AI calls yet.</td></tr>}
-                  </tbody>
-                </table></div>
-                {usage.data.measured_calls_per_assessment !== null && <p className="mt-2 text-xs text-muted">Measured: {usage.data.measured_calls_per_assessment} API calls per assessment</p>}
-              </div>
-            )}
-            {o.ai.last_error && <p className="text-xs text-muted">Last error: {o.ai.last_error}</p>}
-            {test && <Alert tone={test.success ? 'success' : 'error'}>{test.success ? `Connected in ${test.latency_ms} ms.` : test.error ?? test.message}</Alert>}
-          </div>
-        </Card>
-
+      <div className="grid grid-cols-1 gap-6">
         <Card>
           <CardHeader icon={ClipboardCheck} title="Teacher review" subtitle="Reports wait for a teacher before students and parents see them" />
           {mod.data && (
@@ -165,20 +122,21 @@ export function UsersPage() {
                 <tr key={u.id} className="border-b border-line">
                   <td className="px-5 py-3"><div className="flex items-center gap-3"><Avatar name={u.full_name} size="sm" /><div className="min-w-0"><p className="font-semibold">{u.full_name}</p><p className="truncate text-xs text-muted">{u.email}</p></div></div></td>
                   <td className="px-5 py-3">
-                    <select aria-label={`Role for ${u.full_name}`} disabled={u.id === me!.id} value={u.role} onChange={(e) => {
+                    <select aria-label={`Role for ${u.full_name}`} disabled={u.role === 'ADMIN'} value={u.role} onChange={(e) => {
                       const role = e.target.value
                       if (u.role !== 'ADMIN' && !confirm('Changing this role removes the current class assignments or family links for ' + u.full_name + '. Continue?')) return
                       act(() => patch(`/auth/user/${u.id}/role`, { role }))
                     }} className="min-h-9 rounded-lg border border-line-strong bg-surface px-2 py-1 text-sm capitalize">
-                      {['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
+                      {u.role === 'ADMIN' && <option value="ADMIN">School admin</option>}
+                      {['STUDENT', 'TEACHER', 'PARENT'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}
                     </select>
                   </td>
                   <td className="px-5 py-3 tabular">{u.role === 'STUDENT' ? u.grade_level : u.role === 'TEACHER' ? u.teaching_subjects?.join(', ') || 'Unassigned' : '—'}</td>
                   <td className="px-5 py-3 text-muted">{dateShort(u.created_at)}</td>
                   <td className="px-5 py-3 text-right">
                     <div className="flex justify-end gap-1">
-                      <Button size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetFor(u)} aria-label={`Reset password for ${u.full_name}`} />
-                      {u.id !== me!.id && <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Delete ${u.full_name}`} onClick={() => { if (confirm(`Delete ${u.full_name}? This removes their assessments too.`)) act(() => del(`/auth/user/${u.id}`)) }} />}
+                      <Button disabled={u.role === 'ADMIN'} size="sm" variant="ghost" icon={KeyRound} onClick={() => setResetFor(u)} aria-label={`Reset password for ${u.full_name}`} />
+                      {u.id !== me!.id && u.role !== 'ADMIN' && <Button size="sm" variant="ghost" icon={Trash2} aria-label={`Delete ${u.full_name}`} onClick={() => { if (confirm(`Delete ${u.full_name}? This removes their assessments too.`)) act(() => del(`/auth/user/${u.id}`)) }} />}
                     </div>
                   </td>
                 </tr>
@@ -226,7 +184,7 @@ function CreateUserModal({ open, onClose, onDone }: { open: boolean; onClose: ()
         <Input label="Email" type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         <Input label="Temporary password" type="text" minLength={8} required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} hint="Share it privately. They can change it from the key icon next to their name in the menu." />
         <div className="grid grid-cols-2 gap-3">
-          <Select label="Role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['STUDENT', 'TEACHER', 'PARENT', 'ADMIN'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}</Select>
+          <Select label="Role" value={f.role} onChange={(e) => setF({ ...f, role: e.target.value })}>{['STUDENT', 'TEACHER', 'PARENT'].map((r) => <option key={r} value={r}>{r.toLowerCase()}</option>)}</Select>
           <Select label="Grade" value={f.grade_level} onChange={(e) => setF({ ...f, grade_level: Number(e.target.value) })}>{CLASS_LEVELS.map((g) => <option key={g} value={g}>{g}</option>)}</Select>
         </div>
         {error && <Alert tone="error">{error}</Alert>}
@@ -277,5 +235,57 @@ function LinkModal({ open, users, onClose, onDone }: { open: boolean; users: Use
       </div>
       <ModalActions className="mt-5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={submit} disabled={!parents.length || !students.length}>Link</Button></ModalActions>
     </Modal>
+  )
+}
+
+export function PlatformUsage() {
+  const stats = useApi<Overview['ai']>('/platform/ai')
+  const usage = useApi<Usage>('/ai/usage')
+  const [test, setTest] = useState<{ success: boolean; latency_ms?: number; message?: string; error?: string } | null>(null)
+  const [testing, setTesting] = useState(false)
+  async function runTest() {
+    setTesting(true)
+    try { setTest(await get('/ai/test')); usage.reload() } catch (e) { setTest({ success: false, error: e instanceof ApiError ? e.message : 'Failed' }) } finally { setTesting(false) }
+  }
+  if (stats.error) return <ErrorState error={stats.error} onRetry={stats.reload} />
+  if (!stats.data) return <Spinner />
+  const o = {ai: stats.data}
+  return (
+        <Card>
+          <CardHeader icon={Bot} title="AI engine" subtitle={`Model: ${o.ai.model}`} action={<Button size="sm" variant="secondary" icon={Zap} loading={testing} onClick={runTest}>Test connection</Button>} />
+          <div className="space-y-3 p-5 pt-4 text-sm">
+            <div className="flex flex-wrap gap-2">
+              <StatusBadge status={o.ai.api_key_configured ? 'good' : 'warning'} label={o.ai.api_key_configured ? 'API key configured' : 'No API key — using templates'} />
+              {o.ai.cooldown_active && <StatusBadge status="serious" label="Paused after errors" />}
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.successful_calls}</p><p className="text-xs text-muted">AI reports</p></div>
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.fallbacks_served}</p><p className="text-xs text-muted">template fallbacks</p></div>
+              <div className="rounded-xl bg-surface-2 p-3 ring-1 ring-inset ring-line"><p className="text-xl font-bold tabular">{o.ai.remaining_calls_today}</p><p className="text-xs text-muted">calls left today</p></div>
+            </div>
+            {usage.data && (
+              <div className="rounded-xl border border-line p-3">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                  <p className="font-medium">Last 24 hours</p>
+                  <span className="text-xs text-muted">{usage.data.calls_last_24h}/{usage.data.daily_limit} calls · ≈{usage.data.estimated_assessments_left_today} more assessments today</span>
+                </div>
+                <ProgressBar value={usage.data.calls_last_24h / Math.max(usage.data.daily_limit, 1)} label="Daily quota used" />
+                <div className="overflow-x-auto"><table className="mt-3 w-full min-w-[22rem] text-xs">
+                  <thead><tr className="text-left text-muted"><th className="py-1 font-medium">Feature</th><th className="font-medium">API calls</th><th className="font-medium">From cache</th><th className="font-medium">Avg time</th></tr></thead>
+                  <tbody className="tabular">
+                    {Object.entries(usage.data.by_feature).map(([f, d]) => (
+                      <tr key={f} className="border-t border-line"><td className="py-1 capitalize">{f}</td><td>{d.api_calls}</td><td>{d.cache_hits}{d.cache_hit_rate !== null ? ` (${Math.round(d.cache_hit_rate * 100)}%)` : ''}</td><td>{(d.avg_latency_ms / 1000).toFixed(1)}s</td></tr>
+                    ))}
+                    {Object.keys(usage.data.by_feature).length === 0 && <tr><td colSpan={4} className="py-2 text-muted">No AI calls yet.</td></tr>}
+                  </tbody>
+                </table></div>
+                {usage.data.measured_calls_per_assessment !== null && <p className="mt-2 text-xs text-muted">Measured: {usage.data.measured_calls_per_assessment} API calls per assessment</p>}
+              </div>
+            )}
+            {o.ai.last_error && <p className="text-xs text-muted">Last error: {o.ai.last_error}</p>}
+            {test && <Alert tone={test.success ? 'success' : 'error'}>{test.success ? `Connected in ${test.latency_ms} ms.` : test.error ?? test.message}</Alert>}
+          </div>
+        </Card>
+
   )
 }

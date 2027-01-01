@@ -244,7 +244,7 @@ def admin_overview(admin: UserDB = Depends(require_admin), db: Session = Depends
     rq = rq.filter(DiagnosticReportDB.student_id.in_(student_ids_in_scope(db, admin)))
     by_role = dict(uq.group_by(UserDB.role).all())
 
-    school = db.query(SchoolDB).filter_by(id=admin.school_id).first() if admin.school_id else db.query(SchoolDB).first()
+    school = db.get(SchoolDB, admin.school_id)
     sla_days = school.moderator_sla_days if school else settings.MODERATOR_SLA_DAYS
     pending = rq.filter(DiagnosticReportDB.moderator_status == "PENDING_REVIEW").all()
     overdue = sum(1 for r in pending if r.created_at and r.created_at < utcnow() - timedelta(days=sla_days))
@@ -258,6 +258,5 @@ def admin_overview(admin: UserDB = Depends(require_admin), db: Session = Depends
         "pending_reviews": len(pending),
         "overdue_reviews": overdue,
         "sla_days": sla_days,
-        "ai": {k: ai[k] for k in ("api_key_configured", "model", "successful_calls", "fallbacks_served",
-                                  "remaining_calls_today", "cooldown_active", "last_error")},
+        "ai": {k: ai[k] for k in ("api_key_configured", "model", "cooldown_active")},
     }

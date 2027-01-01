@@ -63,7 +63,7 @@ export default function QuestionCard({
       <div className="mb-4 flex flex-wrap items-center gap-2">
         <Pill tone="brand" className="max-w-full"><span className="min-w-0 truncate" title={question.concept_name}>{question.concept_name}</span></Pill>
         <Pill>{CATEGORY_LABEL[question.category] ? t(CATEGORY_LABEL[question.category]) : question.category}</Pill>
-        <Pill className="capitalize">{t(question.difficulty)}</Pill>
+        {!allowUnsure && question.difficulty && <Pill className="capitalize">{t(question.difficulty)}</Pill>}
         {seconds !== undefined && (
           <span className="tabular ml-auto inline-flex items-center gap-1.5 rounded-full bg-surface-3 px-2.5 py-0.5 text-xs font-semibold text-muted"><Clock className="size-3.5" /> {duration(seconds)}</span>
         )}

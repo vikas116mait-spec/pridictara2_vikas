@@ -72,7 +72,7 @@ def check_family_code(payload: CodeRequest, request: Request, db: Session = Depe
     key = f"ip|{client_ip(request)}"
     check_limit(key)
     student = family.student_for_code(db, payload.code)
-    if student is None:
+    if student is None or not student.active or (student.school and not student.school.active):
         raise wrong_code(key)
     if family.parent_count(db, student.id) >= family.MAX_PARENTS:
         raise HTTPException(status_code=409, detail="This child already has the most parent accounts allowed. Ask the school for help.")
@@ -87,7 +87,7 @@ def link_child(payload: CodeRequest, user: UserDB = Depends(get_current_user), d
     key = f"user|{user.id}"
     check_limit(key)
     student = family.student_for_code(db, payload.code)
-    if student is None:
+    if student is None or student.school_id != user.school_id or not student.active:
         raise wrong_code(key)
     if db.query(ParentStudentLinkDB).filter_by(parent_id=user.id, student_id=student.id).first():
         return {"message": f"{student.full_name} is already linked to your account.", "student_id": student.id}

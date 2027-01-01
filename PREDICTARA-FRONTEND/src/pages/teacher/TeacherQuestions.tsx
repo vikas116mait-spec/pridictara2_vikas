@@ -12,7 +12,7 @@ const load = (id: string) => get<ReviewQuestion[]>(`/knowledge-graph/questions?c
 
 const save: SaveReview = async (q, status, notes) => {
   const res = await post<{ question: ReviewQuestion }>(
-    `/knowledge-graph/question/${encodeURIComponent(q.id)}/status`, { status, notes },
+    `/knowledge-graph/question/${encodeURIComponent(q.id)}/status`, { status, notes, bloom_level: q.bloom_level, learning_objective: q.learning_objective },
   )
   return res.question
 }
