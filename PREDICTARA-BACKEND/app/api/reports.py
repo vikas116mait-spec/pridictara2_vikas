@@ -1,9 +1,17 @@
 from fastapi import APIRouter, Depends, HTTPException
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session, defer, joinedload
 
 from app.api.assessment import filter_reports_for_role
-from app.api.deps import activity_visible, ensure_can_view_student, get_current_user, report_visible, request_language
-from app.core.database import get_db, iso
+from app.api.deps import (
+    activity_visible,
+    class_reports,
+    ensure_can_view_student,
+    get_current_user,
+    report_visible,
+    request_language,
+)
+from app.core.database import get_db, iso, utcnow
 from app.models.db_models import (
     AssessmentAttemptDB,
     AssessmentSessionDB,
@@ -91,6 +99,10 @@ def get_report_by_id(report_id: str, viewer: UserDB = Depends(get_current_user),
     if not report or not report.student_id:
         raise HTTPException(status_code=404, detail="Report not found")
     ensure_can_view_student(db, viewer, report.student_id)
+    if viewer.role == "SUPER_ADMIN":
+        from app.api.platform import audit
+        audit(db, viewer, "Student report opened", db.get(UserDB, report.student_id).school_id, report.id)
+        db.commit()
     return _report_data(db, report, viewer, language)
 
 
@@ -123,7 +135,7 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
     """Everything a report page shows, for this viewer."""
     data = report_to_dict(report, viewer)
     attempt = db.query(AssessmentAttemptDB).filter_by(id=report.attempt_id).first()
-    data["graded_items"] = _graded_items(db, attempt)
+    data["graded_items"] = _graded_items(db, attempt, include_reasons=viewer.role in ("ADMIN", "TEACHER"))
     if attempt and attempt.chapter_ids:
         chapters = db.query(ChapterDB).filter(ChapterDB.id.in_(attempt.chapter_ids)).order_by(ChapterDB.number)
         data["chapter_results"] = []
@@ -135,6 +147,11 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
                 "unsure": sum(item["unsure"] for item in items),
             })
     data["cognitive_profile"] = cognitive_profile(data["graded_items"], _score_history(db, report))
+    if report.creative_task:
+        data["creative_task"] = {k: v for k, v in report.creative_task.items() if k not in ("assigned_by", "reviewer")}
+        if "score" in report.creative_task:
+            data["cognitive_profile"].setdefault("bloom", []).append(
+                {"key": "create", "right": report.creative_task["score"], "total": 3})
     _annotate_evidence(db, report, data)
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
@@ -230,14 +247,16 @@ def _retake_target(attempt) -> dict | None:
     return None
 
 
-def _graded_items(db: Session, attempt) -> list:
+def _graded_items(db: Session, attempt, *, include_reasons=False) -> list:
     """The answer review for a finished test: what was asked, what was chosen and what was right."""
     if not attempt:
         return []
-    questions, order = {}, []
+    questions, order, selections = {}, [], {}
     if attempt.session_id:
         row = db.query(AssessmentSessionDB.questions, AssessmentSessionDB.state).filter_by(id=attempt.session_id).first()
         if row:
+            if include_reasons:
+                selections = (row[1] or {}).get("selections", {})
             questions = {q.get("id"): q for q in (row[0] or [])}
             # Adaptive tests: the order the questions were answered in; otherwise the order they were shown.
             order = [a.get("question_id") for a in ((row[1] or {}).get("answers") or [])] or list(questions)
@@ -250,10 +269,11 @@ def _graded_items(db: Session, attempt) -> list:
         .all()
     )
     evidence.sort(key=lambda e: rank.get(e.question_id, len(rank)))
-    first_choices, help_used = {}, {}
+    first_choices, help_used, hint_ids = {}, {}, set()
     if attempt.report is not None:
         first_choices = (attempt.report.evidence_summary or {}).get("first_choices") or {}
         help_used = (attempt.report.evidence_summary or {}).get("help") or {}
+        hint_ids = set((attempt.report.evidence_summary or {}).get("hint_ids") or [])
     items = []
     for ev in evidence:
         q = questions.get(ev.question_id) or {}
@@ -284,6 +304,10 @@ def _graded_items(db: Session, attempt) -> list:
             "time_spent_seconds": ev.time_spent_seconds,
             "answer_changes": ev.answer_changes or 0,
             "difficulty": q.get("difficulty"),
+            "bloom_level": q.get("bloom_level"),
+            "bloom_source": q.get("bloom_source"),
+            "attempts": 1 + (ev.answer_changes or 0),
+            **({"selection": selections[ev.question_id]} if ev.question_id in selections else {}),
             "category": q.get("category"),
             "benchmark_seconds": q.get("benchmark_seconds"),
             # A wrong answer too fast to have read the question is a possible guess, whatever option it was.
@@ -292,7 +316,7 @@ def _graded_items(db: Session, attempt) -> list:
                                                               or DEFAULT_SECONDS.get(q.get("difficulty") or "", 110))
                 else chosen.get("error_category")),
             "unsure": unsure,
-            "hint_used": help_used.get(ev.question_id) == "hint",
+            "hint_used": ev.question_id in hint_ids or help_used.get(ev.question_id) == "hint",
         })
     return items
 
@@ -427,6 +451,13 @@ def get_user_history(user_id: str, viewer: UserDB = Depends(get_current_user), d
 def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
     """Progress, mastery, gaps, module completion, practice accuracy and next recommended activity."""
     ensure_can_view_student(db, viewer, user_id)
+    if viewer.role == "SUPER_ADMIN":
+        from app.api.platform import audit
+        target = db.get(UserDB, user_id)
+        if not target or target.role != "STUDENT":
+            raise HTTPException(404, "Student not found")
+        audit(db, viewer, "Student dashboard opened", target.school_id, target.id)
+        db.commit()
     rows = (
         db.query(AssessmentAttemptDB, DiagnosticReportDB.id)
         .outerjoin(DiagnosticReportDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
@@ -540,3 +571,59 @@ def get_student_dashboard(user_id: str, viewer: UserDB = Depends(get_current_use
             for a in attempts[:10]
         ],
     }
+
+
+@router.get("/create-tasks")
+def pending_creative_work(viewer=Depends(get_current_user), db: Session = Depends(get_db)):
+    if viewer.role == "STUDENT":
+        reports = db.query(DiagnosticReportDB).filter_by(student_id=viewer.id)
+    elif viewer.role in ("ADMIN", "TEACHER"):
+        reports = class_reports(db, viewer, None)
+    else:
+        raise HTTPException(403, "Student or school staff access required")
+    r = DiagnosticReportDB
+    pending = reports.filter(r.creative_task.isnot(None)).with_entities(
+        r.id, r.student_name, r.subject, r.creative_task).order_by(r.created_at.desc())
+    return [{"id": row.id, "subject": row.subject, "student": row.student_name}
+            for row in pending if row.creative_task and "score" not in row.creative_task
+            and ("answer" in row.creative_task) == (viewer.role != "STUDENT")]
+
+
+class CreateTaskAction(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+    text: str = Field(min_length=3, max_length=3000)
+    score: int | None = Field(None, ge=0, le=3, strict=True)
+
+
+@router.post("/report/{report_id}/create-task/{action}")
+def creative_work(report_id: str, action: str, body: CreateTaskAction,
+                  viewer: UserDB = Depends(get_current_user), db: Session = Depends(get_db)):
+    """One written task per diagnostic, marked by an assigned teacher independently of test accuracy."""
+    report = db.query(DiagnosticReportDB).filter(
+        DiagnosticReportDB.id == report_id, report_visible(db, viewer)).with_for_update().first()
+    if not report or not report.student_id:
+        raise HTTPException(404, "Report not found")
+    ensure_can_view_student(db, viewer, report.student_id)
+    task = report.creative_task or {}
+    now = iso(utcnow())
+    if action == "submit":
+        if viewer.role != "STUDENT" or viewer.id != report.student_id or body.score is not None:
+            raise HTTPException(403, "Only the assigned student can submit an answer")
+        if not task or "answer" in task:
+            raise HTTPException(409, "No open task on this report.")
+        task = {**task, "answer": body.text, "submitted_at": now}
+    elif viewer.role not in ("TEACHER", "ADMIN") or viewer.id == report.student_id:
+        raise HTTPException(403, "Only school staff can assign or review student work")
+    elif action == "assign":
+        if task or body.score is not None:
+            raise HTTPException(409, "Only one task can be assigned per report.")
+        task = {"prompt": body.text, "assigned_at": now, "assigned_by": viewer.id}
+    elif action == "review":
+        if "answer" not in task or "score" in task or body.score is None:
+            raise HTTPException(409, "A submitted answer and a new score are required.")
+        task = {**task, "feedback": body.text, "score": body.score, "reviewed_at": now, "reviewer": viewer.id}
+    else:
+        raise HTTPException(404, "Unknown task action")
+    report.creative_task = task
+    db.commit()
+    return {"saved": True}

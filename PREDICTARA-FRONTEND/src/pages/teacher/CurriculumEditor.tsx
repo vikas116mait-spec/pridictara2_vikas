@@ -12,6 +12,9 @@ interface BankOption { id: string; key: string; text: string; is_correct: boolea
 export interface BankQuestion {
   id: string; concept_id: string; title: string; prompt: string; difficulty: string; category: string
   options: BankOption[]; solution_steps: string[]
+  original_id?: string | null; shared?: boolean
+  benchmark_seconds?: number; bloom_level?: string; bloom_source?: string
+  learning_objective?: string; review_flags?: string[]; prerequisite_ids?: string[]
   status: 'verified' | 'draft' | 'needs_revision'; source: 'ai' | 'sample' | 'teacher' | 'seed'; use: 'test' | 'practice'; in_use: boolean; review_notes: string
 }
 interface Coverage {
@@ -283,7 +286,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
 
   const drafts = c.concepts.reduce((n, x) => n + x.questions.draft, 0)
   async function approveAll() {
-    if (!window.confirm(`Approve all ${drafts} draft questions in this chapter? Open a few first to check them.`)) return
+    if (!window.confirm(`Approve only drafts with previously confirmed skills? Other questions stay in review.`)) return
     setBusy('Approving…')
     setNote(null)
     try {
@@ -339,7 +342,7 @@ export function ChapterContent({ chapterId, version, onChanged }: { chapterId: s
         {drafts > 0 && (
           <div className="flex flex-wrap gap-2">
             <Button size="sm" icon={ListChecks} disabled={!!busy} onClick={() => setReviewing(true)}>Review {drafts} draft{drafts === 1 ? '' : 's'} one by one</Button>
-            <Button size="sm" variant="secondary" icon={Check} disabled={!!busy} onClick={approveAll}>Approve all</Button>
+            <Button size="sm" variant="secondary" icon={Check} disabled={!!busy} onClick={approveAll}>Approve confirmed</Button>
           </div>
         )}
         {c.ai_available ? (
@@ -394,7 +397,7 @@ function DraftReview({ chapterId, concepts, onClose }: { chapterId: string; conc
     if (d !== 'skipped') {
       setBusy(true)
       try {
-        await post(`/knowledge-graph/question/${q.id}/status`, d === 'approved' ? { status: 'verified' } : { status: 'needs_revision', notes: 'Held back by a teacher during review.' })
+        await post(`/knowledge-graph/question/${q.id}/status`, d === 'approved' ? { status: 'verified', bloom_level: q.bloom_level, learning_objective: q.learning_objective } : { status: 'needs_revision', notes: 'Held back by a teacher during review.' })
       } catch (e) {
         setError(msg(e, 'Could not save'))
         setBusy(false)
@@ -592,7 +595,7 @@ export function QuestionBank({ concept, chapterId, aiVersion, onChanged }: { con
                       {q.solution_steps.length > 0 && <p className="mt-3 text-xs text-muted"><span className="font-medium">Solution:</span> {q.solution_steps.join(' → ')}</p>}
                       {q.review_notes && <p className="mt-2 text-xs text-muted">{q.review_notes}</p>}
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {q.status !== 'verified' && <Button size="sm" variant="secondary" icon={Check} loading={busy === q.id} onClick={() => act(q.id, () => post(`/knowledge-graph/question/${q.id}/status`, { status: 'verified' }))}>Approve</Button>}
+                        {q.status !== 'verified' && <Button size="sm" variant="secondary" icon={Check} loading={busy === q.id} onClick={() => act(q.id, () => post(`/knowledge-graph/question/${q.id}/status`, { status: 'verified', bloom_level: q.bloom_level, learning_objective: q.learning_objective }))}>Approve</Button>}
                         {q.status !== 'needs_revision' && <Button size="sm" variant="ghost" icon={Flag} disabled={busy === q.id} onClick={() => act(q.id, () => post(`/knowledge-graph/question/${q.id}/status`, { status: 'needs_revision', notes: 'Held back by a teacher.' }))}>Hold back</Button>}
                         <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditing(q)}>Edit</Button>
                         <Button size="sm" variant="ghost" icon={Trash2} disabled={busy === q.id} onClick={() => { if (window.confirm('Delete this question?')) act(q.id, () => del(`/knowledge-graph/question/${q.id}`)) }}>Delete</Button>
@@ -615,6 +618,11 @@ interface DraftOption { id: string; text: string; is_correct: boolean; error_cat
 export function QuestionDialog({ concept, chapterId, question, onClose, onSaved }: { concept: ConceptRef; chapterId: string; question: BankQuestion | null; onClose: () => void; onSaved: () => void }) {
   const [prompt, setPrompt] = useState(question?.prompt ?? '')
   const [use, setUse] = useState<'test' | 'practice'>(question?.use ?? 'test')
+  const [suggesting, setSuggesting] = useState(false)
+  const [suggested, setSuggested] = useState(false)
+  const [bloom, setBloom] = useState(question?.bloom_level ?? '')
+  const [objective, setObjective] = useState(question?.learning_objective ?? '')
+  const [seconds, setSeconds] = useState(String(question?.benchmark_seconds ?? 120))
   const [difficulty, setDifficulty] = useState(question?.difficulty ?? 'medium')
   const [category, setCategory] = useState(question && question.use === 'test' ? question.category : 'concept_application')
   const [steps, setSteps] = useState((question?.solution_steps ?? []).join('\n'))
@@ -627,8 +635,21 @@ export function QuestionDialog({ concept, chapterId, question, onClose, onSaved 
   const [localError, setLocalError] = useState<string | null>(null)
   const setOpt = (i: number, patch: Partial<DraftOption>) => setOptions((prev) => prev.map((o, j) => (j === i ? { ...o, ...patch } : o)))
 
+  async function suggest() {
+    const choices = options.map(o => o.text.trim()).filter(Boolean)
+    if (choices.length < 2 || prompt.trim().length < 3) return setLocalError('Enter a question and at least two choices first.')
+    setSuggesting(true); setLocalError(null)
+    try {
+      const r = await post<{bloom_level: string; learning_objective: string}>('/knowledge-graph/bloom/suggest', { prompt, choices })
+      setBloom(r.bloom_level); setObjective(r.learning_objective); setSuggested(true)
+    } catch (e) { setLocalError(msg(e, 'Choose a level and objective manually.')) }
+    finally { setSuggesting(false) }
+  }
+
   function submit(e: React.FormEvent) {
     e.preventDefault()
+    if (suggesting) return
+    if (!objective.trim() || !steps.trim()) return setLocalError('Add a learning objective and a worked solution.')
     const filled = options.filter((o) => o.text.trim())
     if (filled.length < 2) return setLocalError('Give at least two answer options.')
     if (!filled.some((o) => o.is_correct)) return setLocalError('Mark which option is the correct answer.')
@@ -640,6 +661,9 @@ export function QuestionDialog({ concept, chapterId, question, onClose, onSaved 
       title: question?.title ?? `${concept.name} — ${use === 'practice' ? 'Practice' : 'Test'} (${difficulty})`,
       prompt: prompt.trim(),
       difficulty,
+      bloom_level: bloom,
+      learning_objective: objective.trim(),
+      benchmark_seconds: Number(seconds),
       category: use === 'practice' ? 'practice' : category,
       solution_steps: steps.split('\n').map((s) => s.trim()).filter(Boolean),
       options: filled.map((o, i) => ({
@@ -681,7 +705,18 @@ export function QuestionDialog({ concept, chapterId, question, onClose, onSaved 
           <Select label="Difficulty" value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>{['easy', 'medium', 'hard', 'advanced'].map((d) => <option key={d}>{d}</option>)}</Select>
           {use === 'test' && <Select label="Tests for" value={category} onChange={(e) => setCategory(e.target.value)}>{CATEGORIES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}{!CATEGORIES.some(([v]) => v === category) && <option value={category}>{category.replace(/_/g, ' ')}</option>}</Select>}
         </div>
-        <Textarea label="Solution steps (one per line, optional)" value={steps} onChange={(e) => setSteps(e.target.value)} className="min-h-20" maxLength={1500} />
+        <Button icon={Sparkles} variant="soft" size="sm" loading={suggesting} onClick={suggest}>Suggest skill and objective with Gemini</Button>
+        {(suggested || question?.bloom_source === 'gemini') && <p className="text-sm text-muted">Gemini suggestion. Check the skill and objective before saving.</p>}
+        <Input required label="Learning objective" maxLength={500} value={objective} onChange={e => setObjective(e.target.value)} />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Select required label="Primary Bloom’s level" value={bloom} onChange={e => setBloom(e.target.value)}>
+            <option value="" disabled>Select a skill</option>
+            {['Remember','Understand','Apply','Analyse','Evaluate'].map(name => <option key={name} value={name.toLowerCase()}>{name}</option>)}
+          </Select>
+          <Input required type="number" label="Expected time (seconds)" min={5} max={3600} value={seconds} onChange={e => setSeconds(e.target.value)} />
+        </div>
+        {question?.bloom_source === 'suggested' && <p className="text-xs text-muted">Check the suggested skill before saving. Difficulty is recorded separately.</p>}
+        <Textarea required label="Solution steps (one per line)" value={steps} onChange={(e) => setSteps(e.target.value)} className="min-h-20" maxLength={1500} />
         {question && question.status !== 'verified' && <p className="text-xs text-muted">Saving approves this question.</p>}
         <FormError error={localError ?? error} />
         <Actions onCancel={onClose} saving={saving} label={question ? 'Save question' : 'Add question'} />

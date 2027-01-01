@@ -308,7 +308,7 @@ def list_classes(user: UserDB = Depends(get_current_user), db: Session = Depends
         classes = q.order_by(ClassDB.grade_level, ClassDB.name).all()
     elif user.role == "STUDENT":
         ids = db.query(ClassMemberDB.class_id).filter_by(student_id=user.id)
-        classes = db.query(ClassDB).filter(ClassDB.id.in_(ids)).order_by(ClassDB.name).all()
+        classes = db.query(ClassDB).filter(ClassDB.school_id == user.school_id, ClassDB.id.in_(ids)).order_by(ClassDB.name).all()
     else:
         classes = []
     names = _names(db, [c.teacher_id for c in classes])
@@ -399,7 +399,7 @@ def class_detail(class_id: str, user: UserDB = Depends(get_current_user), db: Se
     """Staff: roster with each student's latest result, and assignments with how many are done. Students: their view."""
     if user.role == "STUDENT":
         klass = db.query(ClassDB).filter_by(id=class_id).first()
-        if klass is None or not db.query(ClassMemberDB).filter_by(class_id=class_id, student_id=user.id).first():
+        if klass is None or klass.school_id != user.school_id or not db.query(ClassMemberDB).filter_by(class_id=class_id, student_id=user.id).first():
             raise HTTPException(status_code=404, detail="Class not found")
         assignments = db.query(AssignmentDB).filter_by(class_id=class_id).order_by(AssignmentDB.created_at.desc()).all()
         assignments = [a for a in assignments if a.recipient_ids is None or user.id in a.recipient_ids]
@@ -598,7 +598,8 @@ def my_assignments(user: UserDB = Depends(get_current_user), db: Session = Depen
     class_ids = [c for (c,) in db.query(ClassMemberDB.class_id).filter_by(student_id=user.id)]
     if not class_ids:
         return {"assignments": []}
-    classes = {c.id: c for c in db.query(ClassDB).filter(ClassDB.id.in_(class_ids))}
+    classes = {c.id: c for c in db.query(ClassDB).filter(ClassDB.school_id == user.school_id, ClassDB.id.in_(class_ids))}
+    class_ids = list(classes)
     assignments = db.query(AssignmentDB).filter(AssignmentDB.class_id.in_(class_ids)).all()
     statuses = assignment_statuses(db, assignments, [user.id])
     targets = _target_names(db, assignments)

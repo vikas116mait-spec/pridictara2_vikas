@@ -131,7 +131,13 @@ def test_removal_and_transfer_revoke_previous_access(client, headers):
     assert client.post(API + "/classes/join", headers=student, json={"code": fresh}).status_code == 200
     for role in ("PARENT", "TEACHER"):
         assert client.patch(API + "/auth/user/" + two + "/role", headers=admin, json={"role": role}).status_code == 200
-    assert not _roster(client, second)
+    assert client.get(API + "/teacher/roster", headers=second).status_code == 401
+    from app.models.db_models import UserDB
+    from tests.conftest import login
+    with SessionLocal() as db:
+        email = db.get(UserDB, two).email
+    fresh_token = login(client, email, "a-good-passphrase")["token"]
+    assert not _roster(client, {"Authorization": f"Bearer {fresh_token}"})
 
 
 def test_import_never_guesses_between_same_named_subject_classes(client, headers, school):

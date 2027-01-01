@@ -53,6 +53,10 @@ def _tally(items: List[Dict[str, Any]], key: str, order) -> List[Dict[str, Any]]
     return out
 
 
+def bloom_profile(items):
+    return _tally(items, "bloom_level", ("remember", "understand", "apply", "analyse", "evaluate", "create"))
+
+
 def _accuracy(items: List[Dict[str, Any]]) -> Optional[float]:
     return round(sum(1 for i in items if i.get("is_correct")) / len(items), 2) if items else None
 
@@ -108,6 +112,8 @@ def cognitive_profile(items: List[Dict[str, Any]], history: Optional[List[Dict[s
     on_level = [i for i in items if i.get("category") != "prerequisite_understanding"]
     return {
         "thinking": _tally(items, "category", THINKING_LEVELS),
+        "bloom": bloom_profile(items),
+        "bloom_provisional": sum(1 for i in items if i.get("bloom_level") and i.get("bloom_source") != "teacher"),
         "difficulty": _tally(items, "difficulty", DIFFICULTIES),
         "speed": speed,
         "pace": {"avg_seconds": _avg_seconds(timed),

@@ -24,6 +24,7 @@ export function DiagnosisCheck({ item, close, refresh }: { item: QueueItem; clos
   const path = '/moderator/validation/' + item.id
   const evidence = useApi<{ topics: Topic[] }>(path)
   const [topics, setTopics] = useState<Record<string, Choice>>({})
+  const [ratings, setRatings] = useState<Record<string, string>>({})
   const [result, setResult] = useState<Result>()
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -38,7 +39,10 @@ export function DiagnosisCheck({ item, close, refresh }: { item: QueueItem; clos
     setSaving(true)
     setError('')
     try {
-      setResult(await post<Result>(path, { topics }))
+      const mastery = Object.fromEntries(Object.entries(ratings)
+        .filter(([id, rating]) => topics[id] === 'ok' && rating)
+        .map(([id, rating]) => [id, rating === 'yes']))
+      setResult(await post<Result>(path, { topics, mastery }))
     } catch (e) {
       setError(e instanceof ApiError ? e.message : 'Could not save. Try again.')
     } finally { setSaving(false) }
@@ -65,6 +69,11 @@ export function DiagnosisCheck({ item, close, refresh }: { item: QueueItem; clos
           <option value="" disabled>Choose a judgement</option>
           {Object.entries(choices).map(([id,name]) => <option key={id} value={id}>{name}</option>)}
         </Select>
+        {topics[t.id] === 'ok' && <Select label="Independent mastery (optional)" value={ratings[t.id] ?? ''} onChange={e => setRatings({ ...ratings, [t.id]: e.target.value })}>
+          <option value="">Skip mastery rating</option>
+          <option value="yes">Demonstrated on varied questions</option>
+          <option value="no">Still developing</option>
+        </Select>}
       </fieldset>)}
     </>}
     {error && <Alert tone="error">{error}</Alert>}

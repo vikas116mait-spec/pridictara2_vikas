@@ -57,11 +57,11 @@ def password_version(password_hash: Optional[str]) -> str:
     return hashlib.sha256((password_hash or "").encode("utf-8")).hexdigest()[:16]
 
 
-def create_access_token(user_id: str, role: str, password_hash: Optional[str] = None) -> str:
+def create_access_token(user_id: str, role: str, password_hash: Optional[str] = None, *, epoch=0, school_epoch=0) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": user_id,
-        "role": role,
+        "role": role, "epoch": epoch, "school_epoch": school_epoch,
         "pwv": password_version(password_hash),
         "iat": now,
         "exp": now + timedelta(minutes=settings.JWT_EXPIRE_MINUTES),

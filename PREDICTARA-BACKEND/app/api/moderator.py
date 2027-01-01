@@ -19,7 +19,7 @@ def _school(db: Session, user: UserDB):
         school = db.query(SchoolDB).filter_by(id=user.school_id).first()
         if school:
             return school
-    return db.query(SchoolDB).first()
+    return None
 
 
 @router.get("/moderator/settings")
@@ -111,6 +111,7 @@ def get_moderator_queue(
 
 class Judgements(BaseModel):
     topics: Dict[str, Literal["gap", "ok", "unsure"]] = Field(min_length=1, max_length=100)
+    mastery: dict[str, bool] = Field(default_factory=dict, max_length=100)
 
 
 def _pending(db, user, report_id):
@@ -148,6 +149,9 @@ def validate_report(report_id: str, payload: Judgements, user: UserDB = Depends(
     topics = _review_topics(rep)
     if topics.keys() != payload.topics.keys():
         raise HTTPException(422, "Judge each topic in this test once.")
+    if any(cid not in topics or payload.topics[cid] == "unsure" or (value and payload.topics[cid] != "ok")
+           for cid, value in payload.mastery.items()):
+        raise HTTPException(422, "Rate mastery only for reviewed topics with consistent evidence.")
     results = []
     for cid, d in sorted(topics.items()):
         status = d.get("status")
@@ -161,7 +165,7 @@ def validate_report(report_id: str, payload: Judgements, user: UserDB = Depends(
     updated = db.query(DiagnosticReportDB).filter(
         DiagnosticReportDB.id == report_id, DiagnosticReportDB.teacher_validation.is_(None),
         DiagnosticReportDB.moderator_status == "PENDING_REVIEW").update(
-            {"teacher_validation": {**result, "reviewer_id": user.id, "checked_at": iso(utcnow())}},
+            {"teacher_validation": {**result, "mastery": payload.mastery, "school_id": user.school_id, "reviewer_id": user.id, "checked_at": iso(utcnow())}},
             synchronize_session=False)
     if not updated:
         db.rollback()

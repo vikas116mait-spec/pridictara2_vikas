@@ -51,7 +51,7 @@ def test_all_chapters(client, headers, verified):
     assert r.status_code == 200, r.text
     data = r.json()
     assert {q["chapter_id"] for q in data["questions"]} == ids
-    assert data["difficulty_counts"] == {"easy": 6, "medium": 8, "hard": 6}
+    assert data["difficulty_counts"] == {"easy": 6, "medium": 8, "hard": 4, "advanced": 2}
     assert len({q["prompt"] for q in data["questions"]}) == 20
 
 

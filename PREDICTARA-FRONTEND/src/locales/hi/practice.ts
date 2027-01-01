@@ -1,4 +1,14 @@
 export default {
+  'How much of the chocolate bar is left?': 'चॉकलेट का कितना हिस्सा बचा है?',
+  'Slide to change the number of pieces.': 'टुकड़ों की संख्या बदलने के लिए स्लाइड करो।',
+  'Cutting every piece in half keeps the amount the same.': 'हर टुकड़े को आधा करने से कुल मात्रा उतनी ही रहती है।',
+  'Two bar magnets face each other. What happens if you turn one around?': 'दो चुंबक आमने-सामने हैं। एक को घुमाने पर क्या होगा?',
+  'Like poles repel.': 'समान ध्रुव एक दूसरे को दूर धकेलते हैं।',
+  'Opposite poles attract.': 'विपरीत ध्रुव एक दूसरे को खींचते हैं।',
+  'Turn the second magnet': 'दूसरा चुंबक घुमाओ',
+  'What comes next on this border?': 'इस किनारे पर अगली आकृति क्या होगी?',
+  'The same three shapes repeat. After each circle comes a triangle.': 'वही तीन आकृतियाँ दोहराई जाती हैं। हर वृत्त के बाद एक त्रिभुज आता है।',
+  'Show the next shape': 'अगली आकृति दिखाओ',
   // Shared UI (ui.tsx)
   'Loading…': 'लोड हो रहा है…',
   'Retry': 'फिर से कोशिश करें',

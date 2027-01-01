@@ -36,7 +36,7 @@ def test_sign_up_and_profile_accept_only_offered_classes(client):
                                                   "full_name": "Grade Eight", "grade_level": 8})
     assert r.status_code == 422 and "Class 6 or Class 7" in r.text
     r = client.post(f"{API}/auth/register", json={"email": _email(), "password": "long-enough-pw",
-                                                  "full_name": "Grade Seven", "grade_level": 7})
+                                                  "full_name": "Grade Seven", "school_code": "DEMO_SCH_01", "grade_level": 7})
     assert r.status_code in (200, 201) and r.json()["grade_level"] == 7
     me = {"Authorization": f"Bearer {r.json()['token']}"}
     assert client.put(f"{API}/user/profile", headers=me, json={"grade_level": 10}).status_code == 422

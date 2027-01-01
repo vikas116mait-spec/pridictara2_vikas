@@ -1,8 +1,10 @@
+import { CreativeTask } from '../components/CreativeTask'
 import clsx from 'clsx'
 import { BookOpenCheck, Camera, Printer, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, PartyPopper, Route, Sparkles, Star, TrendingUp, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { ImpactBars, ScoreRing } from '../components/charts'
+import { practiceSteps, selectionReasons } from '../lib/diagnosis'
 import { CognitiveProfile } from '../components/CognitiveProfile'
 import { Findings, TeacherFocus, EvidenceStrength } from '../components/TeacherFocus'
 import { ReportFollowups } from '../components/Followups'
@@ -56,7 +58,7 @@ export default function ReportPage() {
   useEffect(() => {
     if (!r || r.risk_prediction?.needs_recheck || celebrated.current || !state?.result || user!.id !== r.student_id) return
     celebrated.current = true
-    const improved = r.learning_impact.some((i) => !i.is_projected && i.mastery_after > i.mastery_before)
+    const improved = r.learning_impact.some((i) => !i.is_projected && i.independent_improvement === true)
     if ((r.evidence_summary?.accuracy ?? 0) >= 0.7 || improved) burst(130)
   }, [r, state, user, burst])
 
@@ -69,7 +71,7 @@ export default function ReportPage() {
   const tabs = REPORT_TABS.filter((tb) => r[tb.key])
   const activeTab = tab ?? tabs[0]?.key
   const errors = Object.entries(ev.error_distribution ?? {}).sort((a, b) => b[1] - a[1])
-  const measured = r.learning_impact.some((i) => !i.is_projected)
+  const measured = r.learning_impact.some((i) => !i.is_projected) && !r.risk_prediction?.needs_recheck && !r.cognitive_profile?.session_quality?.doubtful
   // Saved with the report, so the review is still here after a reload or when opened later.
   const graded = r.graded_items?.length ? r.graded_items : state?.result?.graded_items ?? []
   const isOwner = user!.id === r.student_id
@@ -77,7 +79,7 @@ export default function ReportPage() {
   const headline = resultHeadline(ev.accuracy ?? 0)
   const recheck = r.risk_prediction?.needs_recheck || r.cognitive_profile?.session_quality?.doubtful
   const strengths = recheck ? [] : r.diagnoses_matrix.filter((d) => d.status === 'mastered')
-  const improvedConcepts = r.learning_impact.filter((i) => !i.is_projected && i.mastery_after > i.mastery_before)
+  const improvedConcepts = r.learning_impact.filter((i) => !i.is_projected && i.independent_improvement === true)
 
   async function retake(topic?: string) {
     if (!r || (!topic && !r.retake) || retaking) return
@@ -174,6 +176,7 @@ export default function ReportPage() {
         )}
       </Card>
 
+      <CreativeTask key={r.id} report={r} teacher={isStaff && !isOwner} student={isOwner} refresh={reload} />
       {!!r.chapter_results?.length && <Card className="p-5">
         <h2 className="font-semibold">{t('Results by chapter')}</h2>
         <p className="mt-1 text-sm text-muted">{t('Each score covers only the questions in this test.')}</p>
@@ -227,7 +230,7 @@ export default function ReportPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold">{d.concept_name}</p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">{d.status === 'mastered' ? <Pill tone="success">{t('On track this time')}</Pill> : d.status === 'weak' && d.evidence_level === 'limited' ? <Pill tone="warning">{t('Check again')}</Pill> : <MasteryBadge status={d.status} />}{d.prerequisite_gap && <Pill tone="warning">{isOwner ? t('Needed for later topics') : t('Blocks later topics')}</Pill>}{d.persistent_gap && <Pill tone="danger">{t('Still open after practice')}</Pill>}</div>
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">{d.gap_status && d.mastery_label ? <Pill tone={d.status === 'mastered' ? 'success' : 'neutral'}>{t(d.mastery_label)}</Pill> : d.status === 'mastered' ? <Pill tone="success">{t('On track this time')}</Pill> : d.status === 'weak' && d.evidence_level === 'limited' ? <Pill tone="warning">{t('Check again')}</Pill> : <MasteryBadge status={d.status} />}{d.prerequisite_gap && <Pill tone="warning">{isOwner ? t('Needed for later topics') : t('Blocks later topics')}</Pill>}{d.persistent_gap && <Pill tone="danger">{t('Still open after practice')}</Pill>}</div>
                 </div>
                 <div className="shrink-0 text-right">
                   <p className="text-lg font-bold tabular sm:text-xl">{t('{right} of {n} right', { right: Math.round(d.accuracy * d.supporting_question_ids.length), n: d.supporting_question_ids.length })}</p>
@@ -237,6 +240,10 @@ export default function ReportPage() {
               </div>
               <ProgressBar value={d.accuracy} className="mt-3" label={t('{name}: answers right', { name: d.concept_name })} />
               <p className="mt-3 text-sm text-muted">{d.reason}</p>
+              {isStaff && d.gap_status && <p className="mt-2 text-xs text-muted">
+                {d.gap_status !== 'none' && (d.gap_status === 'confirmed' ? 'Confirmed gap · ' : 'Possible gap · ')}
+                Mastery threshold {Math.round((d.mastery_threshold ?? 0.75) * 100)}% · {d.threshold_source === 'teacher_calibrated' ? 'Teacher-calibrated' : 'Default'}
+              </p>}
               {isOwner && (d.status !== 'mastered' || recheck || d.evidence_level === 'limited') &&
                 <Button className="mt-3 no-print" size="sm" variant="soft" disabled={retaking} onClick={() => retake(d.concept_id)}>{t('Recheck this topic')}</Button>}
               <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted">
@@ -272,6 +279,10 @@ export default function ReportPage() {
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{p.concept_name}{p.is_additional && <Pill tone="info" className="ml-2">{t('Extra support')}</Pill>}</p>
                   <p className="text-sm text-muted">{isOwner ? (p.is_prerequisite_gap ? t('Building block') : t('Practice')) : p.is_prerequisite_gap ? t('Prerequisite foundation') : t('Core practice')} · {t('{n} min', { n: p.recommended_duration_mins })}</p>
+                  {p.learning_objective && <p className="mt-2 text-sm font-medium">{p.learning_objective}</p>}
+                  {!!p.suggested_actions?.length && <ul className="mt-1 list-disc space-y-1 pl-4 text-sm text-muted">
+                    {p.suggested_actions.map(a => <li key={a}>{t(practiceSteps[a] ?? a)}</li>)}
+                  </ul>}
                   {p.reason && <p className="mt-0.5 text-xs text-muted">{p.reason}</p>}
                 </div>
                 {user!.id === r.student_id && <Link to={`/practice?concept=${encodeURIComponent(p.concept_id)}`} className="shrink-0"><Button size="sm" variant="soft" icon={BookOpenCheck}>{t('Practice')}</Button></Link>}
@@ -345,6 +356,10 @@ export default function ReportPage() {
                 <li key={g.question_id} className="flex gap-3 px-3 py-3">
                   {g.is_correct ? <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-[var(--status-good)]" aria-label={t('Correct')} /> : <XCircle className="mt-0.5 size-5 shrink-0 text-[var(--status-critical)]" aria-label={t('Incorrect')} />}
                   <div className="min-w-0 flex-1 text-sm">
+                    {isStaff && g.selection && <p className="mb-1 text-xs font-medium text-brand-700 dark:text-brand-300">
+                      {selectionReasons[g.selection.reason] ?? 'Collect evidence'} · {g.selection.prior_answers} earlier answers on this topic
+                    </p>}
+                    {isStaff && g.bloom_level && <p className="mb-1 text-xs text-muted capitalize">{g.bloom_level} {g.bloom_source !== 'teacher' ? '(suggested)' : ''} · {g.difficulty} · {g.attempts} selection(s)</p>}
                     <p className="font-medium">{i + 1}. {g.prompt ? stripTag(g.prompt) : conceptName}{(g.unsure || g.hint_used) && <span className="ml-2 inline-flex gap-1 align-middle">{g.unsure && <Pill tone="warning">{t('Not sure')}</Pill>}{g.hint_used && <Pill tone="info">{t('Used a hint')}</Pill>}</span>}</p>
                     {g.selected_text && <p className="mt-1 text-muted">{isOwner ? t('Your answer') : t('Answer')}: {g.selected_text}{!g.is_correct && g.correct_text && <> · {t('Correct')}: <span className="text-ink">{g.correct_text}</span></>}</p>}
                     {g.first_selected_text && <p className="mt-1 text-xs text-muted">{t('First choice')}: {g.first_selected_text}</p>}

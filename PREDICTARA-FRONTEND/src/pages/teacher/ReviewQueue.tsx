@@ -1,3 +1,4 @@
+import { WrittenQueue } from '../../components/CreativeTask'
 import { AlertTriangle, CheckCircle2, ClipboardCheck, Eye, Hourglass } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -50,6 +51,7 @@ export default function ReviewQueue() {
 
   return (
     <div>
+      <WrittenQueue teacher />
       <PageHeader eyebrow="Teacher" title="Review queue" subtitle="Check each AI diagnosis, add a note, and release it to the student and parents." />
       <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatTile icon={Hourglass} label="Awaiting review" value={pending.length} />

@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { ArrowRight, BookOpenCheck, Check, CheckCircle2, ChevronDown, CircleAlert, ExternalLink, Flame, Hand, LifeBuoy, PlayCircle, Printer, Star, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { ConceptExample } from '../components/ConceptExample'
 import { PracticeRoutine } from '../components/PracticeRoutine'
 import { ConfettiLayer } from '../components/fun'
 import { useConfetti } from '../lib/fun'
@@ -181,6 +182,7 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
           <div className="mt-3"><Alert tone="warning" icon={LifeBuoy}>{t('This one is tricky. Do the lessons before it first, and ask your teacher to go over it with you.')}</Alert></div>
         )}
         <p className="mt-4 text-base leading-7">{m.micro_explanation}</p>
+        <ConceptExample concept={m.concept_id} />
 
         {(m.resources ?? []).map((res) => (
           <a key={res.id} href={res.url} target="_blank" rel="noopener noreferrer" className="mt-4 flex items-center gap-3 rounded-2xl border border-brand-500/15 bg-gradient-to-r from-brand-50 to-violet-50 p-4 transition hover:border-brand-500/40 hover:shadow-md dark:from-brand-500/10 dark:to-violet-500/10">
@@ -268,7 +270,7 @@ function ModuleView({ module: m, next, onNext, onChanged }: { module: Module; ne
               return (
                 <button key={pq.id} type="button" onClick={() => setTier(i)} aria-pressed={tier === i} className={clsx('flex min-h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-xs font-semibold capitalize transition', tier === i ? 'bg-surface text-ink shadow-[0_1px_3px_rgb(15_23_42/0.12)] dark:bg-surface-2' : 'text-muted hover:text-ink')}>
                   {r && (r.is_correct ? <CheckCircle2 className="size-3 text-[var(--status-good)]" aria-label={t('Right')} /> : <span className="size-1.5 rounded-full bg-[var(--status-critical)]" aria-label={t('Not yet')} />)}
-                  <span className="font-medium text-subtle">{t('Q{n}', { n: i + 1 })}</span> {t(pq.difficulty)}
+                  <span className="font-medium text-subtle">{t('Q{n}', { n: i + 1 })}</span> {pq.difficulty && t(pq.difficulty)}
                 </button>
               )
             })}
@@ -334,7 +336,7 @@ function Worksheet({ conceptId, onClose }: { conceptId: string; onClose: () => v
             <ol className="mt-4 space-y-5">
               {ws.data.questions.map((q) => (
                 <li key={q.id} className="avoid-break text-sm">
-                  <p className="font-medium">{q.number}. {q.prompt} <span className="font-normal capitalize text-muted">({t(q.difficulty)})</span></p>
+                  <p className="font-medium">{q.number}. {q.prompt} <span className="font-normal capitalize text-muted">{q.difficulty && t(q.difficulty)}</span></p>
                   <ul className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
                     {q.options.map((o) => <li key={o.id}>({o.key}) {o.text}</li>)}
                   </ul>

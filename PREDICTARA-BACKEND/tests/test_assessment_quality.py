@@ -43,7 +43,7 @@ def test_invalid_questions_stay_out_of_bank_and_review(client, headers):
                "options": [{"id": "a", "key": "A", "text": "6", "is_correct": True},
                            {"id": "b", "key": "B", "text": "8"}]}
     assert client.post(url + "/create", headers=h, json=payload).status_code == 422
-    good = {**payload, "prompt": "What is 2 + 4?"}
+    good = {**payload, "prompt": "What is 2 + 4?", "bloom_level": "apply", "learning_objective": "Add digits", "solution_steps": ["2 + 4 = 6"]}
     row = client.post(url + "/create", headers=h, json=good).json()
     qid = row["question_id"]
     try:

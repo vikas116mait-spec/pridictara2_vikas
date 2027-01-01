@@ -16,6 +16,7 @@ from app.models.db_models import (
     UserDB,
 )
 from app.services.graph import SEED_ALIASES, canonical_id
+from app.services.school_scope import scope_session
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -47,7 +48,19 @@ def get_current_user(
     if user is None or payload.get("pwv") != password_version(user.password_hash):
         # Unknown user, or the password changed after this token was issued.
         raise unauthorized
+    if (payload.get("role") != user.role or payload.get("epoch", 0) != user.auth_epoch
+            or payload.get("school_epoch", 0) != (user.school.auth_epoch if user.school else 0)):
+        raise unauthorized
+    check_access(user)
+    scope_session(db, user)
     return user
+
+
+def check_access(user):
+    if (not user.active or (user.school_id and (not user.school or not user.school.active))
+            or (user.role == "SUPER_ADMIN" and user.school_id)
+            or (user.role == "ADMIN" and not user.school_id)):
+        raise HTTPException(403, "Account or school inactive or unassigned. Contact the platform owner.")
 
 
 def require_roles(*roles: str) -> Callable[..., UserDB]:
@@ -61,11 +74,12 @@ def require_roles(*roles: str) -> Callable[..., UserDB]:
 
 require_staff = require_roles(*STAFF_ROLES)
 require_admin = require_roles("ADMIN")
+require_owner = require_roles("SUPER_ADMIN")
+require_editor = require_roles(*STAFF_ROLES, "SUPER_ADMIN")
 
 
 def _is_platform_admin(user: UserDB) -> bool:
-    """An admin not tied to a school runs the whole platform and sees every school. Nobody else does."""
-    return user.role == "ADMIN" and not user.school_id
+    return user.role == "SUPER_ADMIN" and not user.school_id
 
 
 def school_user_ids(db: Session, user: UserDB):
@@ -194,10 +208,10 @@ def can_manage_class(user: UserDB, klass: ClassDB) -> bool:
 def in_scope(db: Session, viewer: UserDB, target_user_id: str) -> bool:
     if viewer.role == "TEACHER":
         return student_ids_in_scope(db, viewer).filter(UserDB.id == target_user_id).first() is not None
-    if viewer.role != "ADMIN":
-        return False
     if _is_platform_admin(viewer):
-        return True
+        return db.query(UserDB.id).filter_by(id=target_user_id, role="STUDENT").first() is not None
+    if viewer.role != "ADMIN" or not viewer.school_id:
+        return False
     target = db.query(UserDB.school_id).filter(UserDB.id == target_user_id).first()
     return target is not None and target[0] == viewer.school_id
 
@@ -205,7 +219,7 @@ def in_scope(db: Session, viewer: UserDB, target_user_id: str) -> bool:
 def can_view_student(db: Session, user: UserDB, student_id: str) -> bool:
     if user.id == student_id:
         return True
-    if user.role in STAFF_ROLES:
+    if user.role in STAFF_ROLES or _is_platform_admin(user):
         return in_scope(db, user, student_id)
     if user.role == "PARENT":
         return (

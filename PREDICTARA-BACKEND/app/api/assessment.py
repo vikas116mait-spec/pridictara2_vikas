@@ -21,6 +21,7 @@ from app.models.db_models import (
 )
 from app.models.schemas import AssessmentSubmission, OCRRequest, PipelineResponse, Question, QuestionTelemetry
 from app.services.bank_tests import Difficulty, bank_options, bank_target, make_bank_test
+from app.services.calibration import apply_teacher_reviews
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.gemini_service import gemini_service
 from app.services.graph import canonical_id, chapter_order, concept_metadata, curriculum_for, offered_chapters
@@ -39,7 +40,7 @@ image_ai_limiter = SlidingWindowLimiter(settings.IMAGE_AI_MAX_CALLS, settings.IM
 def _serialize_questions(questions: List[Question], user: UserDB, include_answers: bool) -> List[dict]:
     if include_answers and user.role in STAFF_ROLES:
         return [q.model_dump(mode="json") for q in questions]
-    return [to_public(q) for q in questions]
+    return [to_public(q, diagnostic=True) for q in questions]
 
 
 @router.get("/questions")
@@ -139,12 +140,13 @@ def get_onboarding_options(
     }
 
 
-def previous_report_for(db: Session, user_id: str, chapter_id: Optional[str], concept_id: Optional[str]):
+def previous_report_for(db: Session, user_id: str, chapter_id: Optional[str], concept_id: Optional[str], grade, subject):
     """The student's latest report on the same chapter or topic (what a retake is compared with)."""
     q = (
         db.query(DiagnosticReportDB)
         .join(AssessmentAttemptDB, DiagnosticReportDB.attempt_id == AssessmentAttemptDB.id)
-        .filter(AssessmentAttemptDB.user_id == user_id)
+        .filter(AssessmentAttemptDB.user_id == user_id, DiagnosticReportDB.student_id == user_id,
+                DiagnosticReportDB.grade_level == grade, DiagnosticReportDB.subject == subject)
     )
     if concept_id:
         q = q.filter(AssessmentAttemptDB.selected_concept_id == concept_id)
@@ -152,19 +154,19 @@ def previous_report_for(db: Session, user_id: str, chapter_id: Optional[str], co
         q = q.filter(AssessmentAttemptDB.selected_chapter_id == chapter_id,
                      AssessmentAttemptDB.selected_concept_id.is_(None))
     else:
-        q = q.filter(AssessmentAttemptDB.selected_chapter_id.is_(None),
+        q = q.filter(AssessmentAttemptDB.diagnostic_mode == "chapter", AssessmentAttemptDB.selected_chapter_id.is_(None),
                      AssessmentAttemptDB.selected_concept_id.is_(None))
     return q.order_by(DiagnosticReportDB.created_at.desc()).first()
 
 
 def retake_concept_ids(db: Session, user_id: str, reassessment: bool, target: dict) -> Optional[List[str]]:
     """A retake tests the same concepts as the diagnostic it follows, so the two can be compared."""
-    if not reassessment or not target.get("chapter_id"):
+    if not reassessment:
         return None
-    prev = previous_report_for(db, user_id, target["chapter_id"], None)
+    prev = previous_report_for(db, user_id, target["chapter_id"], target["concept_id"], target["grade"], target["subject"])
     if not prev:
         return None
-    return [d["concept_id"] for d in (prev.diagnoses_matrix or []) if isinstance(d, dict) and d.get("concept_id")]
+    return [canonical_id(d["concept_id"]) for d in (prev.diagnoses_matrix or []) if isinstance(d, dict) and d.get("concept_id")]
 
 
 @router.get("/diagnostic/bank-options")
@@ -206,10 +208,10 @@ def generate_diagnostic_assessment(
             raise HTTPException(422, "Use a chapter or topic for a reassessment.")
         difficulty = difficulty or "mixed"
     if difficulty is not None:
-        result = make_bank_test(db, target, user.id, difficulty, preferred)
+        result = make_bank_test(db, target, user.id, difficulty, preferred, reassessment=reassessment)
     else:
         result = generate_diagnostic_questions(
-            db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language,
+            db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language, reassessment=reassessment,
         )
     questions: List[Question] = result["questions"]
     abandon_open_sessions(db, user.id)
@@ -328,15 +330,22 @@ def _school_moderation(db: Session, user: UserDB):
     if user.school_id:
         school = db.query(SchoolDB).filter_by(id=user.school_id).first()
     if school is None:
-        school = db.query(SchoolDB).first()
-    if school is None:
         return settings.DEFAULT_MODERATOR_ENABLED, settings.MODERATOR_SLA_DAYS
     return bool(school.moderator_enabled_default), school.moderator_sla_days or settings.MODERATOR_SLA_DAYS
 
 
-def _previous_scores(db: Session, user_id: str, chapter_id: Optional[str] = None, concept_id: Optional[str] = None) -> Dict[str, float]:
-    """Compare retakes only with the same selection. Never substitute an unrelated diagnostic."""
-    previous = previous_report_for(db, user_id, chapter_id, concept_id)
+def _previous_scores(db, user_id, chapter_id, concept_id, grade, subject):
+    """A topic recheck can follow a chapter test. Compare only that topic's own evidence."""
+    if concept_id:
+        reports = (db.query(DiagnosticReportDB.diagnoses_matrix)
+                   .filter_by(student_id=user_id, grade_level=grade, subject=subject)
+                   .order_by(DiagnosticReportDB.created_at.desc()).yield_per(20))
+        for (matrix,) in reports:
+            for d in matrix or []:
+                if isinstance(d, dict) and canonical_id(d.get("concept_id")) == concept_id:
+                    return {concept_id: float(d.get("accuracy", d.get("score", 0)))}
+        return {}
+    previous = previous_report_for(db, user_id, chapter_id, concept_id, grade, subject)
     if not previous:
         return {}
     return {
@@ -346,12 +355,13 @@ def _previous_scores(db: Session, user_id: str, chapter_id: Optional[str] = None
     }
 
 
-def _known_statuses(db: Session, user_id: str) -> Dict[str, str]:
+def _known_statuses(db: Session, user_id: str, grade: int, subject: str) -> Dict[str, str]:
     """The student's latest result per concept from earlier reports (used to explain gaps by weak prerequisites)."""
     out: Dict[str, str] = {}
     rows = (
         db.query(DiagnosticReportDB.diagnoses_matrix)
-        .filter(DiagnosticReportDB.student_id == user_id)
+        .filter(DiagnosticReportDB.student_id == user_id, DiagnosticReportDB.subject == subject,
+                DiagnosticReportDB.grade_level == grade)
         .order_by(DiagnosticReportDB.created_at.desc())
         .limit(30)
     )
@@ -444,6 +454,8 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
         moderator_enabled = bool(submission.moderator_override)
     is_reassessment = session.kind == "reassessment" or bool((session.state or {}).get("reassessment"))
 
+    meta = concept_metadata(db, {g.question.concept_id for g in graded})
+    apply_teacher_reviews(db, meta, user, grade_level, subject)
     result = pipeline_engine.process(
         PipelineInput(
             student_id=user.id,
@@ -452,11 +464,11 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
             subject=subject,
             assessment_id=submission.assessment_id,
             responses=graded,
-            concept_meta=concept_metadata(db, {g.question.concept_id for g in graded}),
+            concept_meta=meta,
             moderator_enabled=moderator_enabled,
             moderator_sla_days=sla_days,
-            previous_scores=_previous_scores(db, user.id, session.chapter_id, session.concept_id) if is_reassessment else {},
-            known_statuses=_known_statuses(db, user.id),
+            previous_scores=_previous_scores(db, user.id, session.chapter_id, session.concept_id, grade_level, subject) if is_reassessment else {},
+            known_statuses=_known_statuses(db, user.id, grade_level, subject),
             session_id=session.id if session else None,
             images=images,
             student_note=(submission.learning_difficulty_note or (session.state or {}).get("note") or None) if session else submission.learning_difficulty_note,
@@ -522,6 +534,11 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
         )
         db.add(report)
 
+        if session.kind == "adaptive":
+            # Persist the served snapshot, not hundreds of unseen alternatives. Include a final
+            # unanswered item shown before an early finish so that a retake cannot reuse it.
+            shown = {g.question.id for g in graded} | {(session.state or {}).get("current")}
+            session.questions = [q for q in session.questions if q["id"] in shown]
         session.status = "submitted"
         session.submitted_at = now
         db.commit()

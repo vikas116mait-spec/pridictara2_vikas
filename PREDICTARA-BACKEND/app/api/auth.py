@@ -1,14 +1,16 @@
 import logging
+import secrets
 import uuid
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
+from pydantic import Field
 from sqlalchemy import update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.api.deps import get_current_user, in_scope, require_admin, school_user_ids
+from app.api.deps import check_access, get_current_user, in_scope, require_admin, school_user_ids
 from app.core.config import settings
 from app.core.database import get_db, iso
 from app.core.rate_limit import SharedSlidingWindowLimiter, hit_counters, read_counters
@@ -27,6 +29,7 @@ from app.models.db_models import (
     MessageReadDB,
     ModuleCompletionDB,
     ParentStudentLinkDB,
+    PlatformEventDB,
     PracticeAttemptDB,
     SchoolDB,
     TeacherInterventionDB,
@@ -74,7 +77,8 @@ def client_ip(request: Request) -> str:
 
 
 def _token(user: UserDB) -> str:
-    return create_access_token(user.id, user.role, user.password_hash)
+    return create_access_token(user.id, user.role, user.password_hash, epoch=user.auth_epoch,
+                               school_epoch=user.school.auth_epoch if user.school else 0)
 
 
 def _remake_hash(db: Session, user: UserDB, password: str) -> None:
@@ -105,12 +109,39 @@ def _remake_hash(db: Session, user: UserDB, password: str) -> None:
     set_committed_value(user, "password_hash", new_hash)
 
 
+class OwnerSetup(PasswordResetRequest):
+    setup_code: str = Field(min_length=32, max_length=256)
+
+
+@router.post("/auth/setup-owner")
+def activate_owner(payload: OwnerSetup, request: Request, db: Session = Depends(get_db)):
+    """A deployment-specific secret can complete provisioning once and cannot reset any password."""
+    key = "owner-setup|" + client_ip(request)
+    if login_ip_limiter.is_limited(key):
+        raise _too_many_attempts(60)
+    setup = settings.SUPER_ADMIN_SETUP_CODE
+    if len(setup) < 32 or not secrets.compare_digest(setup.encode(), payload.setup_code.encode()):
+        login_ip_limiter.check_and_hit(key)
+        raise HTTPException(403, "Invalid or expired setup code.")
+    if len(payload.new_password) < 12 or payload.new_password == setup:
+        raise HTTPException(422, "Choose a different password of at least 12 characters.")
+    pending = db.query(UserDB).filter_by(email=settings.SUPER_ADMIN_EMAIL.strip().lower(), active=False,
+                                         role="SUPER_ADMIN", school_id=None, password_hash=None)
+    row = pending.first()
+    if not row or not pending.update({UserDB.active: True, UserDB.password_hash: hash_password(payload.new_password)},
+                                    synchronize_session=False):
+        raise HTTPException(409, "No pending owner setup. Sign in with your existing password.")
+    db.add(PlatformEventDB(actor_id=row.id, action="Platform owner activated", target_id=row.id))
+    db.commit()
+    return {"email": row.email}
+
+
 @router.get("/auth/config")
 def auth_config(db: Session = Depends(get_db)):
     """Public settings the sign-in pages need."""
     return {
         "self_registration": settings.ALLOW_SELF_REGISTRATION,
-        "school_code_required": settings.REGISTRATION_REQUIRES_SCHOOL_CODE,
+        "school_code_required": settings.REGISTRATION_REQUIRES_SCHOOL_CODE or db.query(SchoolDB).count() > 1,
     }
 
 
@@ -133,6 +164,8 @@ def _scoped_user(db: Session, viewer: UserDB, user_id: str) -> UserDB:
     user = db.query(UserDB).filter_by(id=user_id).first()
     if not user or not in_scope(db, viewer, user_id):
         raise HTTPException(status_code=404, detail="User not found")
+    if user.role in ("ADMIN", "SUPER_ADMIN"):
+        raise HTTPException(403, "Only the platform owner manages administrators")
     return user
 
 
@@ -185,8 +218,9 @@ def login_user(payload: LoginRequest, request: Request, background_tasks: Backgr
     if counts[login_email_limiter, email_key] or login_email_limiter._memory_events(email_key):
         login_email_limiter.reset(email_key)
     # Checked only after the password is right, so it tells a stranger nothing about the account.
-    if payload.role and payload.role.strip().upper() != user.role:
+    if payload.role and payload.role.strip().upper() != user.role and not (payload.role.upper() == "ADMIN" and user.role == "SUPER_ADMIN"):
         raise HTTPException(status_code=403, detail=f"This is a {user.role.lower()} account. Choose \"{user.role.title()}\" above and sign in again.")
+    check_access(user)
     if needs_rehash(user.password_hash):
         _remake_hash(db, user, payload.password)
     if not counts[known]:
@@ -204,7 +238,7 @@ def register_user(payload: RegisterRequest, request: Request, db: Session = Depe
         return _register_parent(payload, request, db)
     if not settings.ALLOW_SELF_REGISTRATION:
         raise HTTPException(status_code=403, detail="Self-registration is turned off. Ask your school admin for an account.")
-    if settings.REGISTRATION_REQUIRES_SCHOOL_CODE and not payload.school_code:
+    if not payload.school_code and (settings.REGISTRATION_REQUIRES_SCHOOL_CODE or db.query(SchoolDB).count() > 1):
         raise HTTPException(status_code=400, detail="Enter the school code your teacher gave you")
     email = payload.email.strip().lower()
     if db.query(UserDB).filter_by(email=email).first():
@@ -219,6 +253,8 @@ def register_user(payload: RegisterRequest, request: Request, db: Session = Depe
         # Single-school deployment: join the only school.
         school = db.query(SchoolDB).first()
 
+    if school and not school.active:
+        raise HTTPException(400, "School is not accepting registrations")
     user = UserDB(
         id=f"usr_{uuid.uuid4().hex[:12]}",
         email=email,
@@ -246,7 +282,7 @@ def _register_parent(payload: RegisterRequest, request: Request, db: Session) ->
     key = f"ip|{client_ip(request)}"
     check_limit(key)
     student = family.student_for_code(db, payload.family_code)
-    if student is None:
+    if student is None or not student.active or (student.school and not student.school.active):
         raise wrong_code(key)
     if family.parent_count(db, student.id) >= family.MAX_PARENTS:
         raise HTTPException(status_code=409, detail="This child already has the most parent accounts allowed. Ask the school for help.")
@@ -327,8 +363,7 @@ def update_user_profile(
 @router.get("/auth/users")
 def list_all_users(admin: UserDB = Depends(require_admin), db: Session = Depends(get_db)):
     q = db.query(UserDB)
-    if admin.school_id:
-        q = q.filter(UserDB.school_id == admin.school_id)
+    q = q.filter(UserDB.school_id == admin.school_id, UserDB.role != "SUPER_ADMIN")
     users = q.order_by(UserDB.created_at.desc()).all()
     subjects = {}
     taught = db.query(ClassDB.teacher_id, ClassDB.subject).filter(ClassDB.teacher_id.isnot(None))
@@ -346,6 +381,8 @@ def admin_create_user(
     email = payload.email.strip().lower()
     if db.query(UserDB).filter_by(email=email).first():
         raise HTTPException(status_code=409, detail="User with this email already exists.")
+    if payload.role == "ADMIN":
+        raise HTTPException(403, "Only the platform owner appoints school admins")
     new_user = UserDB(
         id=f"usr_{uuid.uuid4().hex[:12]}",
         email=email,
@@ -403,6 +440,8 @@ def update_user_role(
 ):
     if user_id == admin.id and payload.role != "ADMIN":
         raise HTTPException(status_code=400, detail="You cannot remove your own admin role")
+    if payload.role == "ADMIN":
+        raise HTTPException(403, "Only the platform owner appoints school admins")
     user = _scoped_user(db, admin, user_id)
     if user.role == "PARENT" and payload.role != "PARENT":
         db.query(ParentStudentLinkDB).filter(ParentStudentLinkDB.parent_id == user_id).delete(synchronize_session=False)
@@ -411,6 +450,7 @@ def update_user_role(
     if user.role == "STUDENT" and payload.role != "STUDENT":
         db.query(ClassMemberDB).filter_by(student_id=user_id).delete(synchronize_session=False)
         db.query(ParentStudentLinkDB).filter_by(student_id=user_id).delete(synchronize_session=False)
+    user.auth_epoch += 1
     user.role = payload.role
     db.commit()
     db.refresh(user)

@@ -12,6 +12,7 @@ from app.models.db_models import CurriculumRecordDB, QuestionDB
 from app.models.schemas import PublicQuestion, Question, QuestionOption
 from app.services.answer_check import validation_issue
 from app.services.graph import canonical_id, seed_alias_of
+from app.services.question_quality import normalized
 
 DIFFICULTIES = ("easy", "medium", "hard", "advanced")
 
@@ -39,7 +40,7 @@ def canonical(q: Question) -> Question:
 _rng = secrets.SystemRandom()
 
 
-def to_public(q: Question, shuffle: bool = True) -> dict:
+def to_public(q: Question, shuffle: bool = True, *, diagnostic: bool = False) -> dict:
     """
     Student-facing view of a question: no answer key, rationale or error taxonomy.
     Options are shuffled and relabelled A-D on every delivery, so the correct answer's position carries no
@@ -49,7 +50,7 @@ def to_public(q: Question, shuffle: bool = True) -> dict:
     if shuffle:
         _rng.shuffle(options)
     letters = "ABCDEFGH"
-    return PublicQuestion(
+    result = PublicQuestion(
         id=q.id,
         concept_id=q.concept_id,
         concept_name=q.concept_name,
@@ -62,6 +63,10 @@ def to_public(q: Question, shuffle: bool = True) -> dict:
         category=q.category,
         benchmark_seconds=q.benchmark_seconds,
     ).model_dump()
+    if diagnostic:
+        result.pop("difficulty")
+        result["title"] = q.concept_name
+    return result
 
 
 def question_from_db(dq: QuestionDB) -> Question:
@@ -75,6 +80,9 @@ def question_from_db(dq: QuestionDB) -> Question:
         options=[QuestionOption(**o) if isinstance(o, dict) else o for o in (dq.options or [])],
         difficulty=dq.difficulty or "medium",
         category=dq.category or "concept_application",
+        bloom_level=dq.bloom_level or dq.suggested_level,
+        bloom_source="teacher" if dq.bloom_level else "gemini" if dq.suggested_level else "suggested",
+        learning_objective=dq.learning_objective,
         benchmark_seconds=dq.benchmark_seconds or 120,
         solution_steps=dq.solution_steps or [],
     )
@@ -92,6 +100,9 @@ def question_to_db(q: Question) -> QuestionDB:
         category=q.category,
         benchmark_seconds=q.benchmark_seconds,
         options=[o.model_dump(mode="json") for o in q.options],
+        bloom_level=q.bloom_level if q.bloom_source == "teacher" else None,
+        suggested_level=q.bloom_level if q.bloom_source == "gemini" else None,
+        learning_objective=q.learning_objective if q.bloom_source in ("teacher", "gemini") else None,
         solution_steps=q.solution_steps,
     )
 
@@ -135,15 +146,26 @@ def bank_questions(db: Session, concept_ids: List[str], practice: bool = False, 
     rows = db.query(QuestionDB).filter(QuestionDB.concept_id.in_(concept_ids)).order_by(QuestionDB.id).all()
     specs = question_specs(db, concept_ids)
     out = []
+    concepts = {r.id: r for r in db.query(CurriculumRecordDB).filter(
+        CurriculumRecordDB.id.in_(concept_ids), CurriculumRecordDB.record_type == "concept")}
     for dq in rows:
+        concept = concepts.get(dq.concept_id)
+        if not concept or (dq.chapter_id and concept.chapter_id and dq.chapter_id != concept.chapter_id):
+            continue
         if (dq.category == PRACTICE_CATEGORY) != practice:
             continue
         spec = specs.get(dq.id)
+        if spec and spec.source_or_target != dq.concept_id:
+            continue
         if verified_only and (spec is None or spec.status != "verified"):
             continue
         if usable_status(spec.status if spec else None):
             q = question_from_db(dq)
-            if not validation_issue(q):
+            if not dq.learning_objective and concept.description:
+                q.learning_objective = concept.description.strip() or q.learning_objective
+            if not q.chapter_id:
+                q.chapter_id = concept.chapter_id
+            if normalized(q.prompt) and not validation_issue(q):
                 out.append(q)
     return out
 

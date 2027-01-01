@@ -29,7 +29,10 @@ def send_week(db, now):
     """
     start, end = previous_week(now)
     sent = 0
+    from app.models.db_models import SchoolDB
     for k in db.query(ClassDB).filter(ClassDB.weekly_since < end):
+        if k.school_id and not db.get(SchoolDB, k.school_id).active:
+            continue
         reports = (db.query(DiagnosticReportDB)
                    .join(ClassMemberDB, ClassMemberDB.student_id == DiagnosticReportDB.student_id)
                    .join(UserDB, UserDB.id == DiagnosticReportDB.student_id)

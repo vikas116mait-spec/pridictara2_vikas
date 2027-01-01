@@ -125,6 +125,8 @@ class Settings(BaseSettings):
     GEMINI_MAX_IMAGES_PER_CALL: int = 10
 
     # Google Gemini Flash & token safeguards
+    SUPER_ADMIN_SETUP_CODE: str = ""
+    SUPER_ADMIN_EMAIL: str = "superadmin@predictara.edu"
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-flash-latest"
     GEMINI_MAX_CALLS_PER_MINUTE: int = 10
