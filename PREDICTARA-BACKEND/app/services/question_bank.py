@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.data.sample_skills import SAMPLE_SKILLS
 from app.data.seed_data import LEARNING_MODULES_DB, QUESTIONS_DB, REASSESSMENT_QUESTIONS_DB
 from app.models.db_models import CurriculumRecordDB, QuestionDB
 from app.models.schemas import PublicQuestion, Question, QuestionOption
@@ -70,6 +71,7 @@ def to_public(q: Question, shuffle: bool = True, *, diagnostic: bool = False) ->
 
 
 def question_from_db(dq: QuestionDB) -> Question:
+    sample_skill = SAMPLE_SKILLS.get(dq.prompt) if dq.id.startswith("q_smp_") else None
     return Question(
         id=dq.id,
         concept_id=dq.concept_id,
@@ -80,7 +82,7 @@ def question_from_db(dq: QuestionDB) -> Question:
         options=[QuestionOption(**o) if isinstance(o, dict) else o for o in (dq.options or [])],
         difficulty=dq.difficulty or "medium",
         category=dq.category or "concept_application",
-        bloom_level=dq.bloom_level or dq.suggested_level,
+        bloom_level=dq.bloom_level or dq.suggested_level or sample_skill,
         bloom_source="teacher" if dq.bloom_level else "gemini" if dq.suggested_level else "suggested",
         learning_objective=dq.learning_objective,
         benchmark_seconds=dq.benchmark_seconds or 120,

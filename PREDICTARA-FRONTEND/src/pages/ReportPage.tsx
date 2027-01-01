@@ -68,6 +68,7 @@ export default function ReportPage() {
 
   const isStaff = user!.role === 'TEACHER' || user!.role === 'ADMIN'
   const ev = r.evidence_summary ?? {}
+  const comprehensive = r.cognitive_profile?.comprehensive
   const tabs = REPORT_TABS.filter((tb) => r[tb.key])
   const activeTab = tab ?? tabs[0]?.key
   const errors = Object.entries(ev.error_distribution ?? {}).sort((a, b) => b[1] - a[1])
@@ -142,7 +143,7 @@ export default function ReportPage() {
       {/* Score hero */}
       <Card className="relative grid grid-cols-1 items-center gap-6 overflow-hidden p-5 sm:p-7 md:grid-cols-[auto_minmax(0,1fr)]">
         <span className="pointer-events-none absolute -left-16 -top-16 size-56 rounded-full bg-brand-500/[0.07] blur-2xl" aria-hidden />
-        <div className="relative justify-self-center"><ScoreRing value={ev.accuracy ?? 0} label={isOwner ? t('score') : t('accuracy')} /></div>
+        <div className="relative justify-self-center"><ScoreRing value={ev.accuracy ?? 0} label={comprehensive ? t('MCQs') : isOwner ? t('score') : t('accuracy')} /></div>
         {isOwner ? (
           <div className="relative space-y-2 text-center md:text-left">
             <p className="text-2xl font-bold tabular sm:text-3xl">{t('{right} of {total} right', { right: ev.correct_answers ?? 0, total: ev.total_questions ?? 0 })}</p>
@@ -176,6 +177,13 @@ export default function ReportPage() {
         )}
       </Card>
 
+      {comprehensive && <Card className="space-y-2 p-5">
+        <h2 className="text-lg font-bold">{t('Combined score')} · {comprehensive.percent == null ? t('Pending') : comprehensive.percent + '%'}</h2>
+        <p className="text-sm text-muted">{t('Multiple choice counts for 95% and written work counts for 5%.')}</p>
+        {comprehensive.percent == null && <a href="#create" className="block text-sm font-semibold text-brand-700 dark:text-brand-300">
+          {r.creative_task?.answer ? t('Submitted for teacher review') : t('Open task')}
+        </a>}
+      </Card>}
       <CreativeTask key={r.id} report={r} teacher={isStaff && !isOwner} student={isOwner} refresh={reload} />
       {!!r.chapter_results?.length && <Card className="p-5">
         <h2 className="font-semibold">{t('Results by chapter')}</h2>

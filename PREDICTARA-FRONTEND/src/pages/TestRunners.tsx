@@ -80,6 +80,8 @@ function QuestionNavigator({ questions, idx, answers, onPick }: { questions: Pub
 }
 
 interface ClassicSaved {
+  written_task?: { prompt: string }
+  written_answer?: string
   questions: PublicQuestion[]
   idx?: number
   answers?: Record<string, string>
@@ -116,7 +118,10 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
     }
   })
   const questions: PublicQuestion[] = saved?.questions ?? []
-  const [idx, setIdx] = useState(Math.min(saved?.idx ?? 0, Math.max(questions.length - 1, 0)))
+  const task = saved?.written_task
+  const [written, setWritten] = useState(saved?.written_answer ?? '')
+  const total = questions.length + (task ? 1 : 0)
+  const [idx, setIdx] = useState(Math.min(saved?.idx ?? 0, Math.max(total - 1, 0)))
   const [answers, setAnswers] = useState<Record<string, string>>(saved?.answers ?? {})
   const [photos, setPhotos] = useState<Record<string, string>>({})
   const [photoNote, setPhotoNote] = useState<string | null>(null)
@@ -191,9 +196,9 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     if (!saved || submitted.current) return
     try {
-      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, changes: changes.current, firsts: firsts.current, hinted: hinted.current, seconds: timer.totals }))
+      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, written_answer: written, changes: changes.current, firsts: firsts.current, hinted: hinted.current, seconds: timer.totals }))
     } catch { /* storage full: progress simply is not saved */ }
-  }, [saved, storeKey, idx, answers, timer.totals])
+  }, [saved, storeKey, idx, answers, written, timer.totals])
   useLeaveWarning(Object.keys(photos).length > 0 && !busy)
 
   const select = useCallback((optionId: string) => {
@@ -230,7 +235,9 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
   }
 
   const answered = Object.keys(answers).length
-  const needed = Math.max(1, Math.ceil(questions.length / 2))
+  const needed = task ? questions.length : Math.max(1, Math.ceil(questions.length / 2))
+  const shortAnswer = !!written.trim() && written.trim().length < 3
+  const completed = answered + (task && written.trim().length >= 3 ? 1 : 0)
   const photoCount = Object.values(photos).filter(Boolean).length
 
   async function addPhoto(questionId: string, file: File) {
@@ -262,7 +269,7 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
         ...(photos[x.id] ? { rough_work_image_base64: photos[x.id] } : {}),
       }))
       const res = await api<PipelineResponse>('/pipeline/evaluate', {
-        method: 'POST', json: { session_id: sessionId, evidence_list }, signal: AbortSignal.timeout?.(90000),
+        method: 'POST', json: { session_id: sessionId, evidence_list, written_answer: task ? written.trim() || undefined : undefined }, signal: AbortSignal.timeout?.(90000),
       })
       if (res?.report_id && (!res.session_id || res.session_id === sessionId)) {
         setReport({ id: res.report_id, result: res })
@@ -288,15 +295,27 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
     <div className="mx-auto max-w-3xl">
       <div className="rounded-2xl border border-line bg-surface p-4 shadow-card sm:p-5">
         <div className="flex items-center justify-between gap-3 text-sm">
-          <p className="font-semibold">{t('Question {n}', { n: idx + 1 })} <span className="font-medium text-muted">{t('of {total}', { total: questions.length })}</span></p>
-          <p className="tabular text-muted">{t('{n} answered', { n: answered })}</p>
+          <p className="font-semibold">{t('Question {n}', { n: idx + 1 })} <span className="font-medium text-muted">{t('of {total}', { total })}</span></p>
+          <p className="tabular text-muted">{t('{n} answered', { n: completed })}</p>
         </div>
-        <ProgressBar className="mt-3" value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        <ProgressBar className="mt-3" value={completed / total} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
         <QuestionNavigator questions={questions} idx={idx} answers={answers} onPick={setIdx} />
+        {task && <button type="button" className="mt-3 min-h-11 rounded-xl border border-line px-4 text-sm font-semibold aria-current:bg-surface-3"
+          aria-current={idx === questions.length ? 'step' : undefined} onClick={() => setIdx(questions.length)}>
+          {total} · {t('Create · Written task')} {completed > answered && '✓'}
+        </button>}
       </div>
       <Toast message={milestone} />
 
       <Card className="mt-4 p-5 sm:p-8">
+        {task && idx === questions.length ? <div className="space-y-4">
+          <h2 className="font-semibold text-lg">{t('Create · Written task')}</h2>
+          <label className="block leading-relaxed" htmlFor="written-response">{task.prompt}</label>
+          <textarea className="block w-full rounded-xl border border-line-strong bg-surface-2 p-3 text-base" id="written-response"
+            maxLength={3000} rows={7} value={written} onChange={event => setWritten(event.target.value)} />
+          <p className="text-sm text-muted">{written.length}/3000 · {t('A teacher will mark this out of 3. You can also answer later from your report.')}</p>
+          {shortAnswer && <Alert tone="warning">{t('Enter at least three characters or leave this blank.')}</Alert>}
+        </div> : <>
         <QuestionCard question={q} selected={answers[q.id] ?? null} onSelect={select} seconds={timer.current} allowUnsure onHint={() => { hinted.current[q.id] = true }} />
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {photos[q.id] ? (
@@ -320,29 +339,32 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
           )}
         </div>
         {photoNote && <p className="mt-2 text-sm text-[var(--status-critical)]">{photoNote}</p>}
+        </>}
       </Card>
 
       {error && <div className="mt-4"><Alert tone="error">{error}</Alert></div>}
       <TestActions>
         <Button variant="secondary" size="lg" icon={ArrowLeft} disabled={idx === 0} onClick={() => setIdx(idx - 1)}>{t('Back')}</Button>
-        {idx < questions.length - 1 ? (
+        {idx < total - 1 ? (
           <Button size="lg" className="flex-1 sm:flex-none" onClick={() => setIdx(idx + 1)}>{t('Next')} <ArrowRight className="size-4" /></Button>
         ) : (
-          <Button size="lg" className="flex-1 sm:flex-none" icon={Send} onClick={() => setConfirm(true)}>{t('Submit')}</Button>
+          <Button size="lg" className="flex-1 sm:flex-none" icon={Send} disabled={shortAnswer} onClick={() => setConfirm(true)}>{t('Submit')}</Button>
         )}
       </TestActions>
 
-      <Modal open={confirm} onClose={() => setConfirm(false)} title={answered === questions.length ? t('Nice — every question answered! 🎉') : t('Submit your answers?')}>
+      <Modal open={confirm} onClose={() => setConfirm(false)} title={completed === total ? t('Nice — every question answered! 🎉') : t('Submit your answers?')}>
         <p className="text-sm text-muted">
-          {t('You answered')} <strong className="text-ink">{answered}</strong> {t('of {total} questions.', { total: questions.length })}
-          {answered < needed
+          {t('You answered')} <strong className="text-ink">{completed}</strong> {t('of {total} questions.', { total })}
+          {task && answered < needed ? ' ' + t('Answer all 19 multiple-choice questions. You can choose “I’m not sure”.')
+            : answered < needed
             ? ` ${t('Answer at least {n} so we have enough to go on.', { n: needed })}`
             : answered < questions.length && ` ${t('Questions you skip are left out.')}`}
         </p>
-        <ProgressBar className="mt-4" value={answered / questions.length} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        {task && !written.trim() && <p className="mt-2 text-sm">{t('The combined score will wait for your written answer and teacher review.')}</p>}
+        <ProgressBar className="mt-4" value={completed / total} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
         <ModalActions>
           <Button variant="secondary" onClick={() => setConfirm(false)}>{t('Keep going')}</Button>
-          <Button icon={answered === questions.length ? PartyPopper : CheckCheck} loading={busy} disabled={answered < needed || photoBusy > 0} onClick={submit}>{t('Submit & see results')}</Button>
+          <Button icon={completed === total ? PartyPopper : CheckCheck} loading={busy} disabled={shortAnswer || answered < needed || photoBusy > 0} onClick={submit}>{t('Submit & see results')}</Button>
         </ModalActions>
       </Modal>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleCheck, Flag, Pencil, Search } from 'lucide-react'
 import { Alert, Button, Card, Input, Pill, Select, Spinner, Textarea } from '../../components/ui'
+import { post } from '../../lib/api'
 import type { Chapter } from '../../lib/types'
 import type { BankQuestion } from './CurriculumEditor'
 
@@ -36,6 +37,10 @@ const display = (s: string) => s.charAt(0).toUpperCase() + s.slice(1).replaceAll
 const unique = <T,>(values: T[]) => Array.from(new Set(values))
 
 export default function ReviewDesk({ chapters, load, save, edit, version, offline }: DeskProps) {
+  const [auto, setAuto] = useState(false)
+  const [skill, setSkill] = useState('')
+  type Suggestion = { bloom_level: string; learning_objective: string }
+  const [suggestions, setSuggestions] = useState<Record<string, Suggestion | null>>({})
   const [id, setId] = useState('')
   const [items, setItems] = useState<ReviewQuestion[]>([])
   const [loaded, setLoaded] = useState('')
@@ -68,9 +73,6 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
     return () => { cancelled = true }
   }, [chapterId, key, load])
 
-  if (!chapter) return <Alert>No chapters are available.</Alert>
-  const byGrade = chapters.filter(c => c.class_level === chapter.class_level)
-  const scope = byGrade.filter(c => c.subject === chapter.subject)
   const ready = key === loaded && !failure
   const rows = ready ? items : []
   const waiting = rows.filter(q => group(q) === 'draft' || group(q) === 'auto').length
@@ -82,11 +84,32 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
   const visible = rows.filter(q => {
     const g = group(q)
     return (status === 'all' || status === g || (status === 'waiting' && (g === 'draft' || g === 'auto')))
+      && (!skill || (q.use === 'test' && q.bloom_level === skill))
       && (!level || q.difficulty === level) && (!use || q.use === use) && (!topic || q.concept_id === topic)
       && (!term || [q.prompt, q.id, q.concept_id, q.concept_name, ...q.options.map(o => o.text)].join(' ').toLowerCase().includes(term))
   })
   const index = Math.max(0, visible.findIndex(x => x.id === current))
   const q = visible[index]
+  const requestKey = auto && !offline && q?.use === 'test' && q.bloom_source !== 'teacher' && q.bloom_source !== 'gemini'
+    ? JSON.stringify([key, q.id, q.prompt, q.options.map(x => x.text)]) : ''
+  const suggestion = requestKey ? suggestions[requestKey] : undefined
+  const waitingForAI = !!requestKey && suggestion === undefined
+  useEffect(() => {
+    if (!waitingForAI) return
+    const timer = window.setTimeout(() => {
+      const [, , prompt, choices] = JSON.parse(requestKey)
+      // Only the question text and choices leave the review screen. Responses are bound to this exact revision.
+      post<Suggestion>('/knowledge-graph/bloom/suggest', {prompt, choices})
+        .then(result => setSuggestions(prev => ({...prev, [requestKey]: result})))
+        .catch(() => setSuggestions(prev => ({...prev, [requestKey]: null})))
+    }, 450)
+    return () => clearTimeout(timer)
+  }, [requestKey, waitingForAI])
+
+  if (!chapter) return <Alert>No chapters are available.</Alert>
+  const byGrade = chapters.filter(c => c.class_level === chapter.class_level)
+  const scope = byGrade.filter(c => c.subject === chapter.subject)
+  const proposed = suggestion ? {...q, ...suggestion, bloom_source: 'gemini'} : q
   const correct = q?.options.find(o => o.is_correct)
   const match = !!pick && pick !== 'unclear' && correct?.id === pick && q.options.filter(o => o.is_correct).length === 1
   const counts: [string, string, number][] = [
@@ -100,7 +123,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
   }
   function changeChapter(next: string) {
     if (!leave()) return
-    setId(next); setSearch(''); setTopic(''); setStatus('all'); setUse(''); setLevel(''); resetQuestion()
+    setId(next); setSearch(''); setTopic(''); setStatus('all'); setUse(''); setLevel(''); setSkill(''); resetQuestion()
   }
   function go(next: number) {
     if (!leave() || !visible[next]) return
@@ -114,7 +137,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
     lock.current = true
     setSaving(true); setError('')
     try {
-      const updated = await save(q, decision, notes.trim(), pick)
+      const updated = await save(decision === 'verified' ? proposed : q, decision, notes.trim(), pick)
       if ((updated.id !== q.id && updated.original_id !== q.id) || updated.status !== decision) throw Error('The decision was not confirmed. Check the question again.')
       setItems(before => before.map(x => x.id === q.id ? updated : x))
       const next = visible[index + 1] ?? visible.find(x => x.id !== q.id && ['auto','draft'].includes(group(x)))
@@ -163,6 +186,18 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
             <option value="">All levels</option>{difficulty.map(d => <option key={d} value={d}>{display(d)}</option>)}
           </Select>
         </fieldset>
+        <div className="flex flex-wrap items-center gap-3">
+          <select aria-label="Thinking skill" className="min-h-11 rounded-xl border border-line bg-surface px-3 text-sm" disabled={saving}
+            value={skill} onChange={e => { if (leave()) { setSkill(e.target.value); resetQuestion() } }}>
+            <option value="">All thinking skills</option>
+            {['remember', 'understand', 'apply', 'analyse', 'evaluate'].map(k =>
+              <option key={k} value={k}>{display(k)} ({rows.filter(r => r.use === 'test' && r.bloom_level === k).length})</option>)}
+          </select>
+          {!offline && <label className="flex min-h-11 items-center gap-2 text-sm">
+            <input type="checkbox" checked={auto} disabled={saving} onChange={e => setAuto(e.target.checked)} />
+            Auto-suggest a skill with Gemini as I review each test question
+          </label>}
+        </div>
         <div ref={box} className="scroll-mt-20 space-y-3">
           {receipt && <p role="status" className="flex items-center gap-2 text-sm font-medium text-brand-700 dark:text-brand-300"><CircleCheck className="size-4 shrink-0" />{receipt}</p>}
           {!q ? <Card className="space-y-3 p-7 text-center"><p>{!rows.length ? 'There are no questions in this chapter.' : 'No questions match these filters.'}</p>
@@ -181,10 +216,12 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
                   {!offline && <Pill tone={q.in_use ? 'success' : 'neutral'}>{q.in_use ? 'In use' : 'Outside tests'}</Pill>}
                 </div>
                 <p className="text-sm font-medium text-brand-700 dark:text-brand-300">{q.concept_id} · {q.concept_name}</p>
-                {q.bloom_level && <div className="space-y-1 text-sm text-muted">
-                  <p>{q.learning_objective}</p>
-                  <p>Bloom’s level · {display(q.bloom_level)} · {q.benchmark_seconds}s</p>
-                  <p>{q.bloom_source === 'teacher' ? 'Confirmed skill' : 'Check this suggestion before approving'} · {q.shared ? 'Shared bank' : 'School bank'}</p>
+                {waitingForAI && <p role="status">Checking the skill with Gemini…</p>}
+                {suggestion === null && <Alert>Gemini is unavailable. Check the bank label or edit it manually.</Alert>}
+                {proposed.bloom_level && <div className="space-y-1 text-sm text-muted">
+                  <p>{proposed.learning_objective}</p>
+                  <p>Bloom’s level · {display(proposed.bloom_level)} · {q.benchmark_seconds}s</p>
+                  <p>{proposed.bloom_source === 'teacher' ? 'Confirmed skill' : proposed.bloom_source === 'gemini' ? 'Gemini suggestion · Verify before approving' : 'Check this suggestion before approving'} · {q.shared ? 'Shared bank' : 'School bank'}</p>
                   {!!q.prerequisite_ids?.length && <p>Builds on {q.prerequisite_ids.join(', ')}</p>}
                   {!!q.review_flags?.length && <p className="font-medium text-[var(--status-serious)]">{q.review_flags.join(' · ')}</p>}
                 </div>}
@@ -221,9 +258,9 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
               <Textarea label="Review note" value={notes} disabled={saving} onChange={e => { setNotes(e.target.value); setError('') }} maxLength={1000} className="min-h-24" placeholder="What should change? Include a correction if needed." />
               {error && <Alert tone="error">{error}</Alert>}
               <div className="grid gap-2">
-                <Button icon={Check} size="lg" disabled={!match || saving || !!q.validation_issue} onClick={() => decide('verified')}>Approve</Button>
+                <Button icon={Check} size="lg" disabled={!match || waitingForAI || saving || !!q.validation_issue} onClick={() => decide('verified')}>Approve</Button>
                 <Button icon={Flag} variant="secondary" disabled={saving} onClick={() => decide('needs_revision')}>Hold back</Button>
-                {edit && <Button icon={Pencil} variant="soft" disabled={saving} onClick={() => { if (leave()) { resetQuestion(q.id); edit(q) } }}>Edit and approve</Button>}
+                {edit && <Button icon={Pencil} variant="soft" disabled={saving} onClick={() => { if (leave()) { resetQuestion(q.id); edit(proposed) } }}>Edit and approve</Button>}
                 <Button icon={ChevronRight} variant="ghost" disabled={saving || index===visible.length-1} onClick={() => go(index+1)}>Skip</Button>
               </div>
               <p className="text-xs leading-relaxed text-muted">{saving ? 'Saving decision…' : offline ? 'This copy is for teachers. Export your decisions before sharing them with your team.' : 'Holding a bank question removes it from future bank selections. Tests already issued keep their questions.'}</p>

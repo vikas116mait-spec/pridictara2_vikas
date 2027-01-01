@@ -40,7 +40,7 @@ export function CreativeTask({report, teacher, student, refresh}: {report: Repor
   }
   return <section id="create" className="scroll-mt-24">
     <Card>
-      <CardHeader icon={PencilLine} title={t('Create · Written task')} subtitle={t('A teacher marks this separately from the test score.')} />
+      <CardHeader icon={PencilLine} title={t('Create · Written task')} subtitle={report.cognitive_profile?.comprehensive ? t('A teacher scores the design and explanation out of 3.') : t('A teacher marks this separately from the test score.')} />
       <div className="space-y-4 p-5 pt-2 text-sm">
         {task && <p className="whitespace-pre-wrap break-words font-semibold">{task.prompt}</p>}
         {task?.answer && <div className="whitespace-pre-wrap break-words rounded-xl bg-surface-2 p-4">{task.answer}</div>}

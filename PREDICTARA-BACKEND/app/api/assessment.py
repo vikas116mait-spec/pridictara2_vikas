@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, load_only
 
 from app.api.deps import STAFF_ROLES, get_current_user, request_language
 from app.core.config import settings
-from app.core.database import get_db, utcnow
+from app.core.database import get_db, iso, utcnow
 from app.core.rate_limit import SlidingWindowLimiter
 from app.data.seed_data import CONCEPTS_DB, QUESTIONS_DB, REASSESSMENT_QUESTIONS_DB
 from app.models.db_models import (
@@ -189,6 +189,7 @@ def generate_diagnostic_assessment(
     concept_id: Optional[str] = Query(None),
     include_answers: bool = Query(False, description="Staff only: include the answer key"),
     reassessment: bool = Query(False, description="Retake after practice: compared with the previous report"),
+    comprehensive: bool = Query(False),
     difficulty: Optional[Difficulty] = Query(None, description="Bank only. Omit for the legacy diagnostic."),
     learning_difficulty_note: Optional[str] = Query(None, max_length=2000, description="What the student finds hard, in their own words"),
     language: str = Depends(request_language),
@@ -207,8 +208,9 @@ def generate_diagnostic_assessment(
         if reassessment:
             raise HTTPException(422, "Use a chapter or topic for a reassessment.")
         difficulty = difficulty or "mixed"
-    if difficulty is not None:
-        result = make_bank_test(db, target, user.id, difficulty, preferred, reassessment=reassessment)
+    if difficulty is not None or comprehensive:
+        result = make_bank_test(db, target, user.id, difficulty or "mixed", preferred,
+                                reassessment=reassessment, comprehensive=comprehensive)
     else:
         result = generate_diagnostic_questions(
             db=db, **target, user_id=user.id, prefer_concept_ids=preferred, language=language, reassessment=reassessment,
@@ -224,7 +226,9 @@ def generate_diagnostic_assessment(
         chapter_id=chapter_id,
         concept_id=concept_id,
         questions=[q.model_dump(mode="json") for q in questions],
-        state={"note": learning_difficulty_note.strip()} if learning_difficulty_note and learning_difficulty_note.strip() else None,
+        state=({"note": (learning_difficulty_note or "").strip(),
+                **{k: result[k] for k in ("written_task", "bloom_targets") if k in result}}
+               if learning_difficulty_note or comprehensive else None),
     )
     db.add(session)
     db.commit()
@@ -423,6 +427,14 @@ def run_evaluation(
         )
     if session.kind != "adaptive":
         needed = max(1, -(-len(session_questions) * settings.MIN_ANSWERED_FRACTION // 1))
+        if (session.state or {}).get("written_task"):
+            needed = len(session_questions)
+            if len({g.question.id for g in graded}) != needed or len(graded) != needed:
+                raise HTTPException(422, "Answer each multiple-choice question once before submitting.")
+            if submission.written_answer and len(submission.written_answer.strip()) < 3:
+                raise HTTPException(422, "Enter at least three characters or leave the written task for later.")
+        elif submission.written_answer:
+            raise HTTPException(422, "This test has no written task.")
         if len(graded) < needed:
             raise HTTPException(
                 status_code=422,
@@ -510,7 +522,14 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
                 )
             )
 
+        task = (session.state or {}).get("written_task")
+        if task:
+            result.evidence_summary["bloom_targets"] = session.state["bloom_targets"]
+            task = {**task, "assigned_at": iso(now)}
+            if submission.written_answer:
+                task.update(answer=submission.written_answer.strip(), submitted_at=iso(now))
         report = DiagnosticReportDB(
+            creative_task=task,
             attempt_id=attempt.id,
             student_id=user.id,
             student_name=user.full_name,

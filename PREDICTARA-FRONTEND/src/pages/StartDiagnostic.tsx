@@ -17,6 +17,7 @@ interface BankOptions {
   mode: string; chapter_id: string | null; concept_id: string | null; minimum: number
   chapter_ids?: string[]; grade: number; subject: string
   available: Counts; mix: Counts
+  comprehensive?: { available: boolean; covers_chapters: boolean; targets: Record<string, number>; shortage: Record<string, number> }
 }
 
 interface Options { chapters: Chapter[]; topics: Topic[]; curriculum?: { board: string; curriculum_name: string; label: string } }
@@ -48,6 +49,7 @@ export default function StartDiagnostic() {
   const [chapterId, setChapterId] = useState('')
   const [conceptId, setConceptId] = useState(wantConcept ?? '')
   const [format, setFormat] = useState<'adaptive' | 'full'>('full')
+  const [wantAllSkills, setWantAllSkills] = useState(true)
   const [difficulty, setDifficulty] = useState<Difficulty>('mixed')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
@@ -89,6 +91,8 @@ export default function StartDiagnostic() {
   const mix = stats?.mix
   const counts = { mixed: mix ? mix.easy + mix.medium + mix.hard + (mix.advanced ?? 0) : 0, ...stats?.available }
   const chosen = format === 'adaptive' ? 'mixed' : difficulty
+  const plan = format === 'full' && mode !== 'concept' && chosen === 'mixed' ? stats?.comprehensive : undefined
+  const comprehensive = !!plan?.available && wantAllSkills
   const canStart = !!stats && (counts[chosen] ?? 0) >= stats.minimum
 
   async function start() {
@@ -101,8 +105,8 @@ export default function StartDiagnostic() {
         const view = await post<AdaptiveView>('/diagnostic/adaptive/start', { mode, grade, subject, ...target, difficulty: 'mixed', learning_difficulty_note })
         navigate(`/test/adaptive/${view.session_id}`)
       } else {
-        const gen = await get<{ session_id: string; questions: PublicQuestion[] }>(`/diagnostic/generate${qs({ mode, grade, subject, ...target, difficulty: chosen, learning_difficulty_note })}`)
-        sessionStorage.setItem(`classic:${gen.session_id}`, JSON.stringify({ questions: gen.questions, subject, grade }))
+        const gen = await get<{ session_id: string; questions: PublicQuestion[]; written_task?: { prompt: string } }>(`/diagnostic/generate${qs({ mode, grade, subject, ...target, difficulty: chosen, comprehensive: comprehensive || undefined, learning_difficulty_note })}`)
+        sessionStorage.setItem(`classic:${gen.session_id}`, JSON.stringify({ questions: gen.questions, written_task: gen.written_task, subject, grade }))
         navigate(`/test/classic/${gen.session_id}`)
       }
     } catch (e) {
@@ -154,14 +158,26 @@ export default function StartDiagnostic() {
                     onClick={() => { setDifficulty(level); setError(null) }}
                     className={clsx('flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 text-sm disabled:opacity-55',
                       selected ? 'border-brand-500 bg-brand-50 text-brand-800 dark:bg-brand-500/15 dark:text-brand-200' : 'border-line bg-surface hover:enabled:border-brand-400')}>
-                    <strong>{t(labels[level])}</strong><span className="text-xs">{t('{n} questions', { n: count })}</span>
+                    <strong>{t(labels[level])}</strong><span className="text-xs">{t('{n} questions', { n: comprehensive && level === 'mixed' ? 20 : count })}</span>
                   </button>
                 })}
+              </div>}
+              {plan && <div className="rounded-xl border border-line bg-surface-2 p-3 text-sm">
+                <label className="flex min-h-10 items-center gap-3 font-semibold">
+                  <input type="checkbox" className="size-5 shrink-0 accent-blue-600" checked={comprehensive} disabled={busy || !plan.available}
+                    onChange={e => setWantAllSkills(e.target.checked)} />
+                  {t('Comprehensive · All six thinking skills')}
+                </label>
+                {comprehensive && <p className="mt-1 leading-relaxed">{Object.entries(plan.targets).map(([skill, count]) =>
+                  count + ' ' + t(skill[0].toUpperCase() + skill.slice(1))).join(' · ')}</p>}
+                {!plan.available && <p className="text-muted">{t('Standard test only. More approved questions are needed.')} {Object.entries(plan.shortage).map(([skill, count]) =>
+                  count + ' ' + t(skill[0].toUpperCase() + skill.slice(1))).join(' · ')} {!plan.covers_chapters && t('Try fewer chapters.')}</p>}
               </div>}
               <p className="text-sm leading-relaxed text-muted" aria-live="polite">
                 {combined && !counts.mixed ? t('Every chapter needs approved questions. Try fewer chapters or ask your teacher.')
                   : !canStart ? t('At least {n} questions are needed. Try Mixed or another chapter.', { n: stats.minimum })
                   : format === 'adaptive' ? t('Questions come from the bank and adjust to your answers.')
+                    : comprehensive ? t('19 multiple-choice questions and one written task worth 5%. A teacher marks the written task.')
                     : chosen === 'mixed' ? t('{easy} easy · {medium} medium · {hard} hard · {advanced} advanced', { ...mix, advanced: mix?.advanced ?? 0 })
                       : t('Every question will be at your selected level.')}
               </p>

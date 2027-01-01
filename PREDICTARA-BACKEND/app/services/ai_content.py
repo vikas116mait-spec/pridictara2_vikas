@@ -52,6 +52,8 @@ BLOOM_FIELDS = {"bloom_level": {"type": "STRING", "enum": MCQ_LEVELS},
 BLOOM_PROMPT = ("Choose one primary thinking skill based on the work required, independent of difficulty. "
                 "Remember recalls facts, understand interprets, apply uses a method, analyse compares or "
                 "separates parts, evaluate judges an argument. A choice cannot demonstrate creation. "
+                "Even a hard or multi-step calculation is apply if it only uses a known procedure. "
+                "Use evaluate only where the learner must judge a claim or method against evidence. "
                 "Give a short observable learning objective without the answer. ")
 
 
