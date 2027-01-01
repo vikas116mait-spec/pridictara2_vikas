@@ -1,4 +1,4 @@
-import { Brain, Check, CheckCircle2, GraduationCap, LineChart, PlayCircle, ShieldCheck, Sparkles, UserRound, Users } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Brain, Check, CheckCircle2, GraduationCap, KeyRound, LineChart, PlayCircle, ShieldCheck, Sparkles, UserRound, Users } from 'lucide-react'
 import { useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { LanguageToggle } from '../components/LanguageProvider'
@@ -144,7 +144,7 @@ const ROLES = [
 type LoginRole = (typeof ROLES)[number]['role']
 const ROLE_KEY = 'predictara-login-role'
 
-export function LoginPage() {
+export function LoginPage({ superAdmin = false }: { superAdmin?: boolean }) {
   const { login } = useAuth()
   const { t } = useT()
   const navigate = useNavigate()
@@ -154,19 +154,22 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const config = useApi<AuthConfig>('/auth/config').data
+  const config = useApi<AuthConfig>(superAdmin ? null : '/auth/config').data
+  const roleLabel = superAdmin ? t('Super Admin') : t(ROLES.find((r) => r.role === role)!.label.toLowerCase())
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setBusy(true)
     setError(null)
     try {
-      const u = await login(email, password, role)
-      localStorage.setItem(ROLE_KEY, role)
+      const u = await login(email, password, superAdmin ? 'SUPER_ADMIN' : role)
+      if (!superAdmin) localStorage.setItem(ROLE_KEY, role)
       navigate(HOME_BY_ROLE[u.role] ?? '/')
     } catch (err) {
       if (err instanceof ApiError && err.status === 403) {
-        setError(t('This account is not a {role} account. Choose the right tab above and sign in again.', { role: t(ROLES.find((r) => r.role === role)!.label.toLowerCase()) }))
+        setError(superAdmin
+          ? t('This account cannot access Super Admin. Go back and choose your role.')
+          : t('This account is not a {role} account. Choose the right tab above and sign in again.', { role: roleLabel }))
       } else if (err instanceof ApiError && err.status === 429) {
         const mins = Math.ceil((err.retryAfter ?? 60) / 60)
         setError(t(mins > 1 ? 'Too many failed attempts. Please wait about {n} minutes and try again.' : 'Too many failed attempts. Please wait about {n} minute and try again.', { n: mins }))
@@ -178,24 +181,44 @@ export function LoginPage() {
 
   return (
     <Shell>
-      <h2 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">{t('Welcome back')}</h2>
-      <p className="mt-1 text-sm text-muted">{t('Who is signing in?')}</p>
-      <div className="mt-4 grid grid-cols-4 gap-2" role="tablist" aria-label={t('Who is signing in?')}>
-        {ROLES.map(({ role: r, label, icon }) => (
-          <ChoiceTile key={r} active={role === r} icon={icon} label={t(label)} onClick={() => { setRole(r); setError(null); emailBox.current?.focus() }} />
-        ))}
-      </div>
+      {superAdmin && (
+        <Link to="/login" className={cn(linkClass, 'mb-2 inline-flex min-h-11 items-center gap-2 text-sm')}>
+          <ArrowLeft aria-hidden className="size-4" />{t('Back to all roles')}
+        </Link>
+      )}
+      <h2 className="text-2xl font-bold tracking-tight sm:text-[1.75rem]">{t(superAdmin ? 'Super Admin login' : 'Welcome back')}</h2>
+      {superAdmin ? (
+        <>
+          <p className="mt-1 text-sm text-muted">{t('For platform owners who manage all schools.')}</p>
+          <Link to="/owner-setup" className={cn(linkClass, 'mt-2 inline-flex min-h-11 items-center gap-2 text-sm')}>
+            <KeyRound aria-hidden className="size-4" />{t('First-time setup')}<ArrowRight aria-hidden className="size-4" />
+          </Link>
+        </>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-muted">{t('Who is signing in?')}</p>
+          <div className="mt-4 grid grid-cols-4 gap-2" role="tablist" aria-label={t('Who is signing in?')}>
+            {ROLES.map(({ role: r, label, icon }) => (
+              <ChoiceTile key={r} active={role === r} icon={icon} label={t(label)} onClick={() => { setRole(r); setError(null); emailBox.current?.focus() }} />
+            ))}
+          </div>
+          <Link to="/super-admin/login" className="mt-3 flex min-h-12 items-center gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-800 transition hover:bg-brand-100 dark:border-brand-400/30 dark:bg-brand-500/10 dark:text-brand-200 dark:hover:bg-brand-500/20">
+            <KeyRound aria-hidden className="size-5 shrink-0" />{t('Super Admin login')}
+            <ArrowRight aria-hidden className="ml-auto size-4 shrink-0" />
+          </Link>
+        </>
+      )}
       <form onSubmit={onSubmit} className="mt-6 space-y-4">
         {/* Students added from a school list sign in with a login ID such as aarav.s4821, not an email. */}
-        <Input ref={emailBox} label={role === 'STUDENT' ? t('Email or login ID') : t('Email')} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <Input ref={emailBox} label={!superAdmin && role === 'STUDENT' ? t('Email or login ID') : t('Email')} type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} autoComplete="username" required value={email} onChange={(e) => setEmail(e.target.value)} />
         <PasswordInput label={t('Password')} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
         {error && <Alert tone="error">{error}</Alert>}
-        <Button type="submit" className="w-full" size="lg" loading={busy}>{t('Sign in as {role}', { role: t(ROLES.find((r) => r.role === role)!.label.toLowerCase()) })}</Button>
+        <Button type="submit" className="w-full" size="lg" loading={busy}>{t('Sign in as {role}', { role: roleLabel })}</Button>
       </form>
-      <div className="mt-6 space-y-1.5 border-t border-line pt-5 text-center text-sm text-muted">
+      {!superAdmin && <div className="mt-6 space-y-1.5 border-t border-line pt-5 text-center text-sm text-muted">
         {config?.self_registration !== false && <p>{t('New here?')} <Link to="/register" className={linkClass}>{t('Create a student account')}</Link></p>}
         <p>{t('Parent with a family code?')} <Link to="/register?as=parent" className={linkClass}>{t('Sign up as a parent')}</Link></p>
-      </div>
+      </div>}
     </Shell>
   )
 }

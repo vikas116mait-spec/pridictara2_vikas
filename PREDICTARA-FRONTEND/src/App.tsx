@@ -59,6 +59,7 @@ export default function App() {
       <Suspense fallback={<Spinner />}>
       <Routes>
         <Route path="/owner-setup" element={<PublicOnly><OwnerSetup /></PublicOnly>} />
+        <Route path="/super-admin/login" element={<PublicOnly><LoginPage key="owner" superAdmin /></PublicOnly>} />
         <Route path="/login" element={<PublicOnly><LoginPage /></PublicOnly>} />
         <Route path="/register" element={<PublicOnly><RegisterPage /></PublicOnly>} />
         <Route element={<Protected><Layout /></Protected>}>

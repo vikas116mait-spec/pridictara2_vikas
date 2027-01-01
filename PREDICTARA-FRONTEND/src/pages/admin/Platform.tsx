@@ -5,6 +5,7 @@ import { Alert, Button, Card, CardHeader, ErrorState, Input, Modal, ModalActions
 import { patch, post } from '../../lib/api'
 import { PlatformUsage } from './AdminPages'
 import { useApi } from '../../lib/hooks'
+import { useT } from '../../lib/i18n'
 
 type Admin = {id: string; name: string; email: string; active: boolean}
 type School = {id: string; name: string; code: string; active: boolean; teachers: number; students: number; admins: Admin[];
@@ -16,6 +17,7 @@ const percent = (right: number, total: number) => total ? Math.round(right / tot
 const message = (e: unknown) => e instanceof Error ? e.message : 'Please try again.'
 
 export function OwnerSetup() {
+  const { t } = useT()
   const [error, setError] = useState('')
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
@@ -23,24 +25,25 @@ export function OwnerSetup() {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     setError('')
-    if (data.get('new_password') !== data.get('repeat')) return setError('Passwords must match.')
+    if (data.get('new_password') !== data.get('repeat')) return setError(t('Passwords must match.'))
     setBusy(true)
     try {
       const result = await post<{email: string}>('/auth/setup-owner', {setup_code: String(data.get('code')).trim(), new_password: data.get('new_password')})
       setEmail(result.email)
-    } catch (e) { setError(message(e)) } finally { setBusy(false) }
+    } catch (e) { setError(t(message(e))) } finally { setBusy(false) }
   }
   return <main className="mx-auto max-w-md px-4 py-16"><Card className="space-y-5 p-6">
-    <PageHeader eyebrow="Predictara" title="Super Admin setup" />
-    {email ? <Alert tone="success">Account ready. <Link to="/login" className="underline">Sign in</Link> under Admin with {email}.</Alert> :
+    <PageHeader eyebrow="Predictara" title={t('Super Admin setup')} />
+    {email ? <Alert tone="success">{t('Your account is ready. Sign in with {email}.', { email })}</Alert> :
       <form className="space-y-4" onSubmit={activate}>
-        <p className="text-sm text-muted">For the platform owner only. Use the one-time setup code from the backend environment.</p>
-        <Input label="Setup code" name="code" required type="password" autoComplete="off" />
-        <Input label="New password (12+ characters)" name="new_password" minLength={12} maxLength={72} type="password" required autoComplete="new-password" />
-        <Input label="Repeat password" name="repeat" type="password" required autoComplete="new-password" />
+        <p className="text-sm text-muted">{t('In Render, open the backend service and select Environment. Copy the one-time code stored under')} <code className="break-all font-semibold">SUPER_ADMIN_SETUP_CODE</code>.</p>
+        <Input label={t('Setup code')} name="code" required minLength={32} maxLength={256} type="password" autoComplete="off" />
+        <Input label={t('New password (12+ characters)')} name="new_password" minLength={12} maxLength={72} type="password" required autoComplete="new-password" />
+        <Input label={t('Repeat password')} name="repeat" type="password" required autoComplete="new-password" />
         {error && <Alert tone="error">{error}</Alert>}
-        <Button loading={busy} type="submit">Activate account</Button>
+        <Button loading={busy} type="submit">{t('Activate account')}</Button>
       </form>}
+    <Link to="/super-admin/login" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">{t('Super Admin login')}</Link>
   </Card></main>
 }
 

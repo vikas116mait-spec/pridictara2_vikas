@@ -4,7 +4,7 @@
 
 1. Back up the database. Apply migrations through `0015_platform_schools` and run normal application seeding.
 2. To provision the first owner, set a unique high-entropy `SUPER_ADMIN_SETUP_CODE` of at least 32 characters in the backend hosting environment before startup. Set `SUPER_ADMIN_EMAIL` if the default `superadmin@predictara.edu` needs to change. Keep the setup code private.
-3. Open `/owner-setup` while signed out. Enter the code and choose a new password. Sign in on the **Admin** tab. The server chooses the dashboard from the stored role.
+3. While signed out, open `/login` and select **Super Admin login** below the four roles. Select **First-time setup** and enter the code and a new password. After activation, select **Super Admin login** to sign in. The dedicated page at `/super-admin/login` requires a Super Admin account. School admins use the **Admin** tab on the main sign-in page.
 4. Remove the used setup variable from the hosting environment. It cannot be used to reset an active account. An email collision leaves the existing account unchanged. Use an unused address if the reservation is blocked.
 
 Only the pending owner created at startup can activate. No public or school account endpoint can grant this role. Never give school administrators the backend environment or setup code.

@@ -34,9 +34,11 @@ def owner(client):
         assert client.post(url, json={**payload, "setup_code": code[::-1]}).status_code == 403
         assert client.post(url, json=payload).status_code == 200
         assert client.post(url, json=payload).status_code == 409
-        result = client.post(API + "/auth/login", json={"email": settings.SUPER_ADMIN_EMAIL, "role": "ADMIN",
-                                                         "password": password}).json()
-        assert result["role"] == "SUPER_ADMIN" and not result["school_id"]
+        credentials = {"email": settings.SUPER_ADMIN_EMAIL, "password": password}
+        # Existing Admin sign-in and the dedicated owner form must both retain the stored role.
+        for role in ("ADMIN", "SUPER_ADMIN"):
+            result = client.post(API + "/auth/login", json={**credentials, "role": role}).json()
+            assert result["role"] == "SUPER_ADMIN" and not result["school_id"]
         return auth(result["token"])
 
 
@@ -48,6 +50,15 @@ def other(owner, client):
     created = client.post(path + "/admins", headers=owner, json=account)
     assert created.status_code == 201, created.text
     return path, created.json(), account
+
+
+def test_school_admin_cannot_use_owner_login(client, other):
+    _, _, account = other
+    response = client.post(API + "/auth/login", json={
+        "email": account["email"], "password": account["password"], "role": "SUPER_ADMIN",
+    })
+    assert response.status_code == 403
+    assert "token" not in response.json()
 
 
 def test_owner_boundary(client, owner, headers, tokens, other):
