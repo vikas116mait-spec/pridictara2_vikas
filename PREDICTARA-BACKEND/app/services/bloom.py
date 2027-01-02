@@ -22,6 +22,35 @@ TASKS = {
 }
 
 
+REASONING = {
+    "understand": ["Explain this idea in your own words."],
+    "apply": ["Which rule or method did you choose?", "Show your working.", "How did you check your result?"],
+    "analyse": ["Which parts or facts matter?", "Explain how they fit together."],
+    "evaluate": ["What is your judgement?", "Give a reason or counterexample to support it."],
+}
+
+
+def reasoning_prompts(questions):
+    tasks = {}
+    for skill, prompts in REASONING.items():
+        question = next((q for q in questions if q.bloom_level == skill), None)
+        if question:
+            tasks[question.id] = {"skill": skill, "prompts": prompts}
+    return tasks
+
+
+def reasoning_answers(session, submission):
+    tasks = (session.state or {}).get("reasoning_tasks") or {}
+    answers = {}
+    for response in submission.reasoning:
+        qid = response.question_id
+        task = tasks.get(qid)
+        if not task or qid in answers or len(response.steps) != len(task["prompts"]):
+            raise HTTPException(422, "Use the written steps attached to this question exactly once.")
+        answers[qid] = {**task, "steps": response.steps}
+    return {"answers": answers} if answers else None
+
+
 def distribution():
     return dict(zip(LEVELS, settings.BLOOM_DISTRIBUTION, strict=True))
 
@@ -86,4 +115,4 @@ def comprehensive_test(target, pool, used, total_concepts):
             "total_questions": len(selected) + 1, "real_questions": len(selected), "new_questions": 0,
             "blueprint": dict(Counter(q.category for q in selected)), "resolved_concepts": list(concepts),
             "chapter_concept_count": total_concepts, "resolved_prerequisites": [], "questions": selected,
-            "written_task": task, "bloom_targets": plan["targets"]}
+            "reasoning_tasks": reasoning_prompts(selected), "written_task": task, "bloom_targets": plan["targets"]}

@@ -1,3 +1,4 @@
+from collections import Counter, defaultdict
 from datetime import timedelta
 from typing import Dict, List, Literal, Optional
 
@@ -10,6 +11,7 @@ from app.core.config import settings
 from app.core.database import get_db, iso, utcnow
 from app.models.db_models import DiagnosticReportDB, SchoolDB, UserDB
 from app.models.schemas import ModeratorApprovalRequest, ModeratorQueueItem, ModeratorSettingsRequest
+from app.services.cognitive import session_quality, skill_evidence
 
 router = APIRouter(tags=["moderator"])
 
@@ -110,6 +112,7 @@ def get_moderator_queue(
 
 
 class Judgements(BaseModel):
+    skills: Dict[str, Literal["gap", "ok", "unsure"]] = Field(default_factory=dict, max_length=5)
     topics: Dict[str, Literal["gap", "ok", "unsure"]] = Field(min_length=1, max_length=100)
     mastery: dict[str, bool] = Field(default_factory=dict, max_length=100)
 
@@ -134,10 +137,13 @@ def review_evidence(report_id: str, user: UserDB = Depends(require_staff), db: S
     rep = _pending(db, user, report_id)
     topics = _review_topics(rep)
     items = _graded_items(db, rep.attempt)
-    return {"topics": [
+    written = (rep.reasoning or {}).get("answers", {})
+    return {"skills": sorted({a["bloom_level"] for a in items if a.get("bloom_level") and a.get("bloom_level") != "create"}),
+            "topics": [
         {"id": cid, "name": d.get("concept_name") or cid,
-         "answers": [{k: a.get(k) for k in ("prompt", "selected_text", "correct_text", "is_correct",
-                                              "unsure", "hint_used", "time_spent_seconds", "validation_issue")}
+         "answers": [{"written": written.get(a["question_id"]),
+                      **{k: a.get(k) for k in ("prompt", "bloom_level", "selected_text", "correct_text", "is_correct",
+                                              "unsure", "hint_used", "time_spent_seconds", "validation_issue")}}
                      for a in items if a["question_id"] in (d.get("supporting_question_ids") or [])]}
         for cid, d in sorted(topics.items())]}
 
@@ -159,9 +165,21 @@ def validate_report(report_id: str, payload: Judgements, user: UserDB = Depends(
         teacher = payload.topics[cid]
         agree = None if "unsure" in (model, teacher) else model == teacher
         results.append({"id": cid, "name": d.get("concept_name") or cid, "teacher": teacher, "model": model, "agree": agree})
+    skills = []
+    if payload.skills:
+        from app.api.reports import _graded_items
+        items = _graded_items(db, rep.attempt)
+        levels = {x["key"]: x for x in skill_evidence(items, session_quality(items)["doubtful"])}
+        for skill, teacher in payload.skills.items():
+            if skill not in levels or skill == "create":
+                raise HTTPException(422, "Only assess skills present on this paper.")
+            evidence = levels[skill]
+            predicted = {"strong": "ok", "practice": "gap"}.get(evidence["status"], "unsure")
+            skills.append({"id": skill, "teacher": teacher, "model": predicted,
+                           "agree": None if "unsure" in (teacher, predicted) else teacher == predicted})
     compared = sum(r["agree"] is not None for r in results)
     result = {"matched": sum(r["agree"] is True for r in results), "compared": compared,
-              "skipped": len(results) - compared, "results": results}
+              "skipped": len(results) - compared, "results": results, "skills": skills}
     updated = db.query(DiagnosticReportDB).filter(
         DiagnosticReportDB.id == report_id, DiagnosticReportDB.teacher_validation.is_(None),
         DiagnosticReportDB.moderator_status == "PENDING_REVIEW").update(
@@ -196,3 +214,40 @@ def approve_moderator_report(
         "dispatched_at": iso(report.dispatched_at),
         "message": "Report approved and dispatched to student and parent portal.",
     }
+
+
+def comparison_metrics(rows):
+    """Gap positive, teacher as reference. Neither party's abstention is a match."""
+    counts = Counter((r.get("teacher"), r.get("model")) for r in rows)
+    tp, tn = counts["gap", "gap"], counts["ok", "ok"]
+    fp, fn = counts["ok", "gap"], counts["gap", "ok"]
+    n = tp + tn + fp + fn
+    return {"compared": n, "inconclusive": len(rows) - n, "both_gap": tp, "both_ok": tn,
+            "missed": fn, "extra": fp, "agreement": round(100 * (tp + tn) / n, 1) if n else None,
+            "precision": round(100 * tp / (tp + fp), 1) if tp + fp else None,
+            "recall": round(100 * tp / (tp + fn), 1) if tp + fn else None}
+
+
+@router.get("/moderator/benchmark")
+def benchmark(class_id: Optional[str] = None, user=Depends(require_staff), db: Session = Depends(get_db)):
+    r = DiagnosticReportDB
+    reports = class_reports(db, user, class_id).filter(r.teacher_validation.isnot(None)).with_entities(
+        r.grade_level, r.subject, r.student_id, r.teacher_validation)
+    subjects, skills = defaultdict(list), defaultdict(list)
+    topics, students, reviewers = [], set(), set()
+    n = 0
+    for grade, subject, sid, review in reports:
+        if not review or review.get("school_id") != user.school_id or not review.get("reviewer_id"):
+            continue
+        n += 1
+        students.add(sid)
+        reviewers.add(review["reviewer_id"])
+        decisions = review.get("results") or []
+        topics.extend(decisions)
+        subjects[f"Grade {grade} · {subject}"].extend(decisions)
+        for item in review.get("skills") or []:
+            skills[item["id"]].append(item)
+    return {"reports": n, "students": len(students), "reviewers": len(reviewers),
+            "topics": comparison_metrics(topics),
+            "subjects": {k: comparison_metrics(v) for k, v in sorted(subjects.items())},
+            "skills": {k: comparison_metrics(v) for k, v in sorted(skills.items())}}

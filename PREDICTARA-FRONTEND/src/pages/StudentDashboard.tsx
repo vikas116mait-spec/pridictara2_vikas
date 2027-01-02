@@ -1,3 +1,4 @@
+import { RetentionHome } from '../components/RetentionList'
 import { WrittenQueue } from '../components/CreativeTask'
 import { ArrowRight, Award, Brain, Check, ChevronDown, ClipboardList, FileText, Flame, Layers, PlayCircle, Sparkles, Target, Trophy, TrendingDown, TrendingUp } from 'lucide-react'
 import { useState } from 'react'
@@ -230,7 +231,7 @@ export default function StudentDashboard() {
 
   return (
     <div className="space-y-6">
-      {isSelf && <WrittenQueue />}
+      {isSelf && <><WrittenQueue /><RetentionHome /></>}
       {isSelf ? (
         <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-600 via-brand-600 to-violet-600 p-6 text-white shadow-xl shadow-brand-600/20 animate-fade-up sm:p-8">
           <div className="bg-dots absolute inset-0 [mask-image:linear-gradient(to_bottom_left,black,transparent_65%)]" aria-hidden />

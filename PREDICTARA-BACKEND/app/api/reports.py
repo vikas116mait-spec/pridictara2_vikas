@@ -28,6 +28,7 @@ from app.services.answer_check import question_problem
 from app.services.cognitive import DEFAULT_SECONDS, bloom_profile, cognitive_profile, is_rushed, rushed, skill_evidence
 from app.services.focus_plan import focus_plan, for_viewer
 from app.services.graph import canonical_id, chapter_concepts
+from app.services.learning_evidence import learning_history, report_checks
 from app.services.measurement import comparison_key
 from app.services.question_bank import UNSURE
 
@@ -152,7 +153,11 @@ def _report_data(db: Session, report: DiagnosticReportDB, viewer: UserDB, langua
         if "score" in report.creative_task:
             data["cognitive_profile"].setdefault("bloom", []).append(
                 {"key": "create", "right": report.creative_task["score"], "total": 3})
+    if report.reasoning and (viewer.role != "PARENT" or not data["awaiting_review"]):
+        data["reasoning"] = {k: v for k, v in report.reasoning.items() if k != "reviewer"}
     _skill_breakdown(db, report, data)
+    data["learning_history"] = learning_history(db, report, viewer)
+    data["retention"] = report_checks(db, report, viewer)
     _annotate_evidence(db, report, data)
     if viewer.id != report.student_id:
         # Class averages are for teachers and parents; the student's own page stays about their own work.
@@ -639,11 +644,17 @@ def pending_creative_work(viewer=Depends(get_current_user), db: Session = Depend
     else:
         raise HTTPException(403, "Student or school staff access required")
     r = DiagnosticReportDB
-    pending = reports.filter(r.creative_task.isnot(None)).with_entities(
-        r.id, r.student_name, r.subject, r.creative_task).order_by(r.created_at.desc())
-    return [{"id": row.id, "subject": row.subject, "student": row.student_name}
-            for row in pending if row.creative_task and "score" not in row.creative_task
-            and ("answer" in row.creative_task) == (viewer.role != "STUDENT")]
+    pending = reports.filter(r.creative_task.isnot(None) | r.reasoning.isnot(None)).with_entities(
+        r.id, r.student_name, r.subject, r.creative_task, r.reasoning).order_by(r.created_at.desc())
+    work = []
+    for row in pending:
+        task = row.creative_task or {}
+        staff = viewer.role != "STUDENT"
+        explain = staff and row.reasoning and "review" not in row.reasoning
+        if explain or (task and "score" not in task and ("answer" in task) == staff):
+            work.append({"id": row.id, "subject": row.subject, "student": row.student_name,
+                         "section": "reasoning" if explain else "create"})
+    return work
 
 
 class CreateTaskAction(BaseModel):

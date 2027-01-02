@@ -210,6 +210,7 @@ class DiagnosticReportDB(Base):
     # Moderator workflow (PRD Section 5)
     moderator_status = Column(String(50), default="PENDING_REVIEW")  # 'PENDING_REVIEW' | 'APPROVED' | 'AUTO_DISPATCHED'
     creative_task = Column(JSON(none_as_null=True), nullable=True)
+    reasoning = Column(JSON(none_as_null=True), nullable=True)
     teacher_validation = Column(JSON(none_as_null=True), nullable=True)
     teacher_remarks = Column(Text, nullable=True)
     dispatched_at = Column(DateTime, nullable=True)
@@ -480,3 +481,25 @@ class FollowupDB(Base):
     created_at = Column(DateTime, default=utcnow)
     updated_at = Column(DateTime, default=utcnow, onupdate=utcnow)
     completed_at = Column(DateTime, nullable=True)
+
+
+class SkillProposalDB(Base):
+    __tablename__ = "skill_proposals"
+    id = Column(String(64), primary_key=True)
+    scope = Column(String(36), nullable=False, index=True)
+    question_id = Column(String(100), nullable=False)
+    level = Column(String(20), nullable=False)
+    objective = Column(Text, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class RetentionCheckDB(Base):
+    __tablename__ = "retention_checks"
+    __table_args__ = (UniqueConstraint("source_id", "day", name="uq_check_day"),)
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    source_id = Column(String(36), ForeignKey("diagnostic_reports.id", ondelete="CASCADE"), nullable=False)
+    day = Column(Integer, nullable=False)
+    due_at = Column(DateTime, nullable=False)
+    session_id = Column(String(36), unique=True)
+    result_id = Column(String(36))
+    comparison = Column(JSON, nullable=True)
