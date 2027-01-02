@@ -21,12 +21,14 @@ from app.models.db_models import (
 )
 from app.models.schemas import AssessmentSubmission, OCRRequest, PipelineResponse, Question, QuestionTelemetry
 from app.services.bank_tests import Difficulty, bank_options, bank_target, make_bank_test
+from app.services.bloom import reasoning_answers
 from app.services.calibration import apply_teacher_reviews
 from app.services.diagnostic_generator import generate_diagnostic_questions
 from app.services.gemini_service import gemini_service
 from app.services.graph import canonical_id, chapter_order, concept_metadata, curriculum_for, offered_chapters
 from app.services.pipeline_engine import GradedResponse, PipelineInput, pipeline_engine
 from app.services.question_bank import canonical, grade, to_public
+from app.services.retention import finish_check
 from app.services.sessions import abandon_open_sessions, claim_for_submission, is_live, release_claim
 
 logger = logging.getLogger("predictara.assessment")
@@ -227,7 +229,7 @@ def generate_diagnostic_assessment(
         concept_id=concept_id,
         questions=[q.model_dump(mode="json") for q in questions],
         state=({"note": (learning_difficulty_note or "").strip(),
-                **{k: result[k] for k in ("written_task", "bloom_targets") if k in result}}
+                **{k: result[k] for k in ("written_task", "bloom_targets", "reasoning_tasks") if k in result}}
                if learning_difficulty_note or comprehensive else None),
     )
     db.add(session)
@@ -425,6 +427,10 @@ def run_evaluation(
                 hint_used=e.hint_used,
             )
         )
+    written_steps = reasoning_answers(session, submission)
+    if (session.state or {}).get("retention_id") and (
+            len(graded) != len(session_questions) or len({g.question.id for g in graded}) != len(graded)):
+        raise HTTPException(422, "Answer every question in this delayed check.")
     if session.kind != "adaptive":
         needed = max(1, -(-len(session_questions) * settings.MIN_ANSWERED_FRACTION // 1))
         if (session.state or {}).get("written_task"):
@@ -450,13 +456,13 @@ def run_evaluation(
 
     claim_for_submission(db, session)
     try:
-        return _evaluate_claimed(db, user, evidence_list, graded, images, session, submission)
+        return _evaluate_claimed(db, user, evidence_list, graded, images, session, submission, written_steps)
     except BaseException:
         release_claim(db, session.id)
         raise
 
 
-def _evaluate_claimed(db, user, evidence_list, graded, images, session, submission) -> PipelineResponse:
+def _evaluate_claimed(db, user, evidence_list, graded, images, session, submission, written_steps) -> PipelineResponse:
 
     grade_level = session.grade_level or user.grade_level or 6
     subject = session.subject or "Mathematics"
@@ -474,7 +480,7 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
             student_name=user.full_name,
             grade_level=grade_level,
             subject=subject,
-            assessment_id=submission.assessment_id,
+            assessment_id=("retention_" + session.state["retention_id"] if session.kind == "retention" else submission.assessment_id),
             responses=graded,
             concept_meta=meta,
             moderator_enabled=moderator_enabled,
@@ -492,7 +498,7 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
         attempt = AssessmentAttemptDB(
             user_id=user.id,
             session_id=session.id if session else None,
-            assessment_id=submission.assessment_id,
+            assessment_id=("retention_" + session.state["retention_id"] if session.kind == "retention" else submission.assessment_id),
             diagnostic_mode=(session.mode if session else None) or submission.diagnostic_mode or "chapter",
             chapter_ids=sorted({q["chapter_id"] for q in session.questions}) if session.mode in ("subject", "chapters") else None,
             selected_chapter_id=session.chapter_id,
@@ -530,6 +536,7 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
                 task.update(answer=submission.written_answer.strip(), submitted_at=iso(now))
         report = DiagnosticReportDB(
             creative_task=task,
+            reasoning=written_steps,
             attempt_id=attempt.id,
             student_id=user.id,
             student_name=user.full_name,
@@ -552,6 +559,8 @@ def _evaluate_claimed(db, user, evidence_list, graded, images, session, submissi
             dispatched_at=now if result.moderator_status == "AUTO_DISPATCHED" else None,
         )
         db.add(report)
+        db.flush()
+        finish_check(db, report, session, graded, user, now)
 
         if session.kind == "adaptive":
             # Persist the served snapshot, not hundreds of unseen alternatives. Include a final

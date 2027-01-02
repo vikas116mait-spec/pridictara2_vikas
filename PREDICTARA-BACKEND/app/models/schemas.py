@@ -166,7 +166,21 @@ class QuestionTelemetry(BaseModel):
     is_correct: Optional[bool] = None
 
 
+class ReasoningResponse(BaseModel):
+    model_config = {"str_strip_whitespace": True, "extra": "forbid"}
+    question_id: str = Field(min_length=1, max_length=100)
+    steps: List[str] = Field(min_length=1, max_length=3)
+
+    @field_validator("steps")
+    @classmethod
+    def check_steps(cls, steps):
+        if any(len(s) > 1000 for s in steps) or not any(steps):
+            raise ValueError("Give at least one step. Each step can contain up to 1,000 characters.")
+        return steps
+
+
 class AssessmentSubmission(BaseModel):
+    reasoning: List[ReasoningResponse] = Field(default_factory=list, max_length=4)
     written_answer: Optional[str] = Field(None, max_length=3000)
     # Session returned by /diagnostic/generate or /reassessment/questions. Recommended.
     session_id: Optional[str] = Field(default=None, max_length=64)

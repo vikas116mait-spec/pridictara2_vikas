@@ -8,7 +8,7 @@ import { ApiError, get, post, qs } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useApi } from '../lib/hooks'
 import { useT } from '../lib/i18n'
-import type { AdaptiveView, Chapter, PublicQuestion, Topic } from '../lib/types'
+import type { AdaptiveView, Chapter, PublicQuestion, ReasoningTask, Topic } from '../lib/types'
 
 const labels = { mixed: 'Mixed', easy: 'Easy', medium: 'Medium', hard: 'Hard', advanced: 'Advanced' } as const
 type Difficulty = keyof typeof labels
@@ -105,8 +105,8 @@ export default function StartDiagnostic() {
         const view = await post<AdaptiveView>('/diagnostic/adaptive/start', { mode, grade, subject, ...target, difficulty: 'mixed', learning_difficulty_note })
         navigate(`/test/adaptive/${view.session_id}`)
       } else {
-        const gen = await get<{ session_id: string; questions: PublicQuestion[]; written_task?: { prompt: string } }>(`/diagnostic/generate${qs({ mode, grade, subject, ...target, difficulty: chosen, comprehensive: comprehensive || undefined, learning_difficulty_note })}`)
-        sessionStorage.setItem(`classic:${gen.session_id}`, JSON.stringify({ questions: gen.questions, written_task: gen.written_task, subject, grade }))
+        const gen = await get<{ session_id: string; questions: PublicQuestion[]; written_task?: { prompt: string }; reasoning_tasks?: Record<string, ReasoningTask> }>(`/diagnostic/generate${qs({ mode, grade, subject, ...target, difficulty: chosen, comprehensive: comprehensive || undefined, learning_difficulty_note })}`)
+        sessionStorage.setItem(`classic:${gen.session_id}`, JSON.stringify({ questions: gen.questions, written_task: gen.written_task, reasoning_tasks: gen.reasoning_tasks, subject, grade }))
         navigate(`/test/classic/${gen.session_id}`)
       }
     } catch (e) {
@@ -170,6 +170,7 @@ export default function StartDiagnostic() {
                 </label>
                 {comprehensive && <p className="mt-1 leading-relaxed">{Object.entries(plan.targets).map(([skill, count]) =>
                   count + ' ' + t(skill[0].toUpperCase() + skill.slice(1))).join(' · ')}</p>}
+                {comprehensive && <p className="mt-2 text-sm text-muted">{t('Four questions also invite you to explain your thinking. Your teacher can give feedback on each step.')}</p>}
                 {!plan.available && <p className="text-muted">{t('Standard test only. More approved questions are needed.')} {Object.entries(plan.shortage).map(([skill, count]) =>
                   count + ' ' + t(skill[0].toUpperCase() + skill.slice(1))).join(' · ')} {!plan.covers_chapters && t('Try fewer chapters.')}</p>}
               </div>}

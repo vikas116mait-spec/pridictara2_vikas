@@ -7,6 +7,7 @@ import { ApiError, post, qs } from '../../lib/api'
 import { timeAgo } from '../../lib/format'
 import { useApi } from '../../lib/hooks'
 import { ClassPicker } from '../../components/ClassPicker'
+import Benchmark from './Benchmark'
 import { DiagnosisCheck } from './DiagnosisCheck'
 import type { QueueItem } from '../../lib/types'
 
@@ -72,6 +73,7 @@ export default function ReviewQueue() {
         <Card className="p-4 text-sm">
           <p className="font-semibold">Teacher agreement · {compared ? matched + '/' + compared + ' topic decisions (' + Math.round(100 * matched / compared) + '%)' : 'No comparable decisions yet'}</p>
           <p className="mt-1 text-muted">{checked.length} reports checked · {skipped} inconclusive topics excluded. Check answers before opening the diagnosis. Agreement measures how often both identified the same gap status.</p>
+          <Benchmark classId={classId} key={classId + checked.length} />
         </Card>
       </div>
       {checking && <DiagnosisCheck key={checking.id} item={checking} close={() => setChecking(null)} refresh={reload} />}

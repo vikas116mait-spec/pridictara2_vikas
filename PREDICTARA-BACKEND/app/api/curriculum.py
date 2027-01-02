@@ -2,7 +2,7 @@ import uuid
 from collections import defaultdict
 from typing import Dict, List, Optional, Set
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Body, Depends, HTTPException, Query
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -25,7 +25,7 @@ from app.models.schemas import (
     RecordVerifyRequest,
     ResourceCreateRequest,
 )
-from app.services import ai_content
+from app.services import ai_content, skill_proposals
 from app.services.answer_check import validation_issue
 from app.services.gemini_service import gemini_service
 from app.services.graph import (
@@ -638,6 +638,17 @@ def _question_view(dq: QuestionDB, spec: Optional[CurriculumRecordDB]) -> dict:
     }
 
 
+@router.get("/knowledge-graph/bloom/batch")
+def classification_progress(chapter_id: Optional[str] = None, user=Depends(require_editor), db: Session = Depends(get_db)):
+    return skill_proposals.batch_status(db, user, chapter_id)
+
+
+@router.post("/knowledge-graph/bloom/batch")
+def classify_next(ids: List[str] = Body(min_length=1, max_length=skill_proposals.BATCH_SIZE),
+                  chapter_id: Optional[str] = None, user=Depends(require_editor), db: Session = Depends(get_db)):
+    return skill_proposals.batch_status(db, user, chapter_id, ids=ids)
+
+
 @router.get("/knowledge-graph/questions")
 def list_custom_questions(
     concept_id: Optional[str] = Query(None), chapter_id: Optional[str] = Query(None, max_length=64),
@@ -651,7 +662,9 @@ def list_custom_questions(
     if concept_ids is not None:
         q = q.filter(QuestionDB.concept_id.in_(concept_ids))
     specs = question_specs(db, concept_ids)
-    return annotate_bank(db, [_question_view(dq, specs.get(dq.id)) for dq in q.order_by(QuestionDB.id).all()])
+    rows = q.order_by(QuestionDB.id).all()
+    views = annotate_bank(db, [_question_view(dq, specs.get(dq.id)) for dq in rows])
+    return skill_proposals.review_rows(db, _, rows, views)
 
 
 def _get_question(db: Session, question_id: str) -> QuestionDB:

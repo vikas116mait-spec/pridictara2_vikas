@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookOpen, Check, ChevronRight, CircleCheck, Flag, Pencil, Search } from 'lucide-react'
 import { Alert, Button, Card, Input, Pill, Select, Spinner, Textarea } from '../../components/ui'
+import BankClassification from './BankClassification'
 import { post } from '../../lib/api'
 import type { Chapter } from '../../lib/types'
 import type { BankQuestion } from './CurriculumEditor'
@@ -84,13 +85,13 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
   const visible = rows.filter(q => {
     const g = group(q)
     return (status === 'all' || status === g || (status === 'waiting' && (g === 'draft' || g === 'auto')))
-      && (!skill || (q.use === 'test' && q.bloom_level === skill))
+      && (!skill || q.bloom_level === skill)
       && (!level || q.difficulty === level) && (!use || q.use === use) && (!topic || q.concept_id === topic)
       && (!term || [q.prompt, q.id, q.concept_id, q.concept_name, ...q.options.map(o => o.text)].join(' ').toLowerCase().includes(term))
   })
   const index = Math.max(0, visible.findIndex(x => x.id === current))
   const q = visible[index]
-  const requestKey = auto && !offline && q?.use === 'test' && q.bloom_source !== 'teacher' && q.bloom_source !== 'gemini'
+  const requestKey = auto && !offline && q && q.bloom_source !== 'teacher' && q.bloom_source !== 'gemini'
     ? JSON.stringify([key, q.id, q.prompt, q.options.map(x => x.text)]) : ''
   const suggestion = requestKey ? suggestions[requestKey] : undefined
   const waitingForAI = !!requestKey && suggestion === undefined
@@ -162,6 +163,7 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
           {scope.map(c => <option key={c.id} value={c.id}>{c.number}. {c.name}</option>)}
         </Select></div>
       </fieldset>
+      {!offline && <BankClassification key={chapter.id} chapter={chapter.id} refresh={() => setRetry(n => n+1)} />}
       {!ready ? loaded !== key ? <Spinner label="Opening question bank…" /> : (
         <Card className="space-y-3 p-5"><Alert tone="error">{failure}</Alert><Button onClick={() => setRetry(n => n + 1)}>Retry</Button></Card>
       ) : <>
@@ -191,11 +193,11 @@ export default function ReviewDesk({ chapters, load, save, edit, version, offlin
             value={skill} onChange={e => { if (leave()) { setSkill(e.target.value); resetQuestion() } }}>
             <option value="">All thinking skills</option>
             {['remember', 'understand', 'apply', 'analyse', 'evaluate'].map(k =>
-              <option key={k} value={k}>{display(k)} ({rows.filter(r => r.use === 'test' && r.bloom_level === k).length})</option>)}
+              <option key={k} value={k}>{display(k)} ({rows.filter(r => r.bloom_level === k).length})</option>)}
           </select>
           {!offline && <label className="flex min-h-11 items-center gap-2 text-sm">
             <input type="checkbox" checked={auto} disabled={saving} onChange={e => setAuto(e.target.checked)} />
-            Auto-suggest a skill with Gemini as I review each test question
+            Auto-suggest a skill with Gemini as I review each question
           </label>}
         </div>
         <div ref={box} className="scroll-mt-20 space-y-3">

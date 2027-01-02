@@ -256,7 +256,33 @@ export interface FocusPlan {
   home_tip?: string
 }
 
+export interface ReasoningTask { skill: string; prompts: string[] }
+export type StepReview = { scores: (number | null)[]; feedback: string }
+export type Reasoning = {
+  answers: Record<string, ReasoningTask & { steps: string[] }>
+  review?: Record<string, StepReview>
+}
+export type Retention = {
+  id: string; day: number; due_at: string; source_id: string; result_id?: string
+  status: 'upcoming' | 'due' | 'missed' | 'completed'
+  subject?: string; tested_at?: string
+  comparison?: { elapsed_days: number; matched: number; before: number | null; after: number | null }
+}
+export type SkillRecord = {
+  confidence: 'none' | 'limited' | 'medium' | 'high'; sessions: number
+  n: number; earned: number; possible: number; raw_earned: number; raw_possible: number; observed: number; provisional: number
+}
+export type LearningHistory = {
+  tests: number
+  skills: Record<string, SkillRecord>
+  chapters: { id: string; name?: string; number?: number; cells: Record<string, SkillRecord> }[]
+  plan: { skill: string; concept_id?: string; name?: string; report_id: string; missed: number; supported: boolean }[]
+}
+
 export interface Report {
+  reasoning?: Reasoning
+  retention?: Retention[]
+  learning_history?: LearningHistory
   creative_task?: { prompt: string; answer?: string; feedback?: string; score?: number } | null
   followups?: FollowupBrief[]
   graded_items?: GradedItem[]

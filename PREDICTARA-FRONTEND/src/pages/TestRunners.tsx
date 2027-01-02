@@ -80,6 +80,9 @@ function QuestionNavigator({ questions, idx, answers, onPick }: { questions: Pub
 }
 
 interface ClassicSaved {
+  reasoning_tasks?: Record<string, import('../lib/types').ReasoningTask>
+  responses?: Record<string, string[]>
+  retention_day?: number
   written_task?: { prompt: string }
   written_answer?: string
   questions: PublicQuestion[]
@@ -118,6 +121,7 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
     }
   })
   const questions: PublicQuestion[] = saved?.questions ?? []
+  const [responses, setResponses] = useState<Record<string, string[]>>(saved?.responses ?? {})
   const task = saved?.written_task
   const [written, setWritten] = useState(saved?.written_answer ?? '')
   const total = questions.length + (task ? 1 : 0)
@@ -142,6 +146,7 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
   )
   const [report, setReport] = useState<{ id: string; result?: PipelineResponse } | null>(null)
   const q = questions[idx]
+  const writingTask = saved?.reasoning_tasks?.[q?.id]
   const timer = useQuestionTimer(lookup || busy || report ? null : q?.id ?? null, saved?.seconds ?? {})
   const milestone = useMilestone(Object.keys(answers).length, questions.length)
 
@@ -196,9 +201,9 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
   useEffect(() => {
     if (!saved || submitted.current) return
     try {
-      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, written_answer: written, changes: changes.current, firsts: firsts.current, hinted: hinted.current, seconds: timer.totals }))
+      sessionStorage.setItem(storeKey, JSON.stringify({ ...saved, idx, answers, responses, written_answer: written, changes: changes.current, firsts: firsts.current, hinted: hinted.current, seconds: timer.totals }))
     } catch { /* storage full: progress simply is not saved */ }
-  }, [saved, storeKey, idx, answers, written, timer.totals])
+  }, [saved, storeKey, idx, answers, responses, written, timer.totals])
   useLeaveWarning(Object.keys(photos).length > 0 && !busy)
 
   const select = useCallback((optionId: string) => {
@@ -235,7 +240,7 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
   }
 
   const answered = Object.keys(answers).length
-  const needed = task ? questions.length : Math.max(1, Math.ceil(questions.length / 2))
+  const needed = task || saved?.retention_day ? questions.length : Math.max(1, Math.ceil(questions.length / 2))
   const shortAnswer = !!written.trim() && written.trim().length < 3
   const completed = answered + (task && written.trim().length >= 3 ? 1 : 0)
   const photoCount = Object.values(photos).filter(Boolean).length
@@ -268,8 +273,11 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
         hint_used: Boolean(hinted.current[x.id]),
         ...(photos[x.id] ? { rough_work_image_base64: photos[x.id] } : {}),
       }))
+      const reasoning = Object.entries(responses)
+        .filter(([,steps]) => steps.some(s => s.trim()))
+        .map(([question_id, steps]) => ({ question_id, steps }))
       const res = await api<PipelineResponse>('/pipeline/evaluate', {
-        method: 'POST', json: { session_id: sessionId, evidence_list, written_answer: task ? written.trim() || undefined : undefined }, signal: AbortSignal.timeout?.(90000),
+        method: 'POST', json: { session_id: sessionId, evidence_list, reasoning, written_answer: task ? written.trim() || undefined : undefined }, signal: AbortSignal.timeout?.(90000),
       })
       if (res?.report_id && (!res.session_id || res.session_id === sessionId)) {
         setReport({ id: res.report_id, result: res })
@@ -299,6 +307,7 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
           <p className="tabular text-muted">{t('{n} answered', { n: completed })}</p>
         </div>
         <ProgressBar className="mt-3" value={completed / total} label={t('Answered')} color="linear-gradient(90deg, var(--series-1), var(--series-7))" />
+        {saved?.retention_day && <p className="mt-3 text-sm font-semibold">{t('Day {n} memory check', {n: saved.retention_day})}</p>}
         <QuestionNavigator questions={questions} idx={idx} answers={answers} onPick={setIdx} />
         {task && <button type="button" className="mt-3 min-h-11 rounded-xl border border-line px-4 text-sm font-semibold aria-current:bg-surface-3"
           aria-current={idx === questions.length ? 'step' : undefined} onClick={() => setIdx(questions.length)}>
@@ -317,6 +326,19 @@ function ClassicAttempt({ sessionId }: { sessionId: string }) {
           {shortAnswer && <Alert tone="warning">{t('Enter at least three characters or leave this blank.')}</Alert>}
         </div> : <>
         <QuestionCard question={q} selected={answers[q.id] ?? null} onSelect={select} seconds={timer.current} allowUnsure onHint={() => { hinted.current[q.id] = true }} />
+        {writingTask && <fieldset className="mt-5 min-w-0 space-y-3 rounded-xl border border-line bg-surface-2 p-4">
+          <legend className="px-1 font-semibold">{t('Explain your thinking')}</legend>
+          <p className="text-xs text-muted">{t('Optional. Your teacher reviews this separately from your score.')}</p>
+          {writingTask.prompts.map((prompt, step) => <label key={q.id + step} className="block text-sm font-medium">
+            {t(prompt)}
+            <textarea className="mt-1.5 block w-full resize-y rounded-xl border border-line-strong bg-surface p-3 text-base"
+              maxLength={1000} rows={2} value={responses[q.id]?.[step] ?? ''} onChange={event => {
+                const steps = [...(responses[q.id] ?? writingTask.prompts.map(() => ''))]
+                steps[step] = event.target.value
+                setResponses(prev => ({ ...prev, [q.id]: steps }))
+              }} />
+          </label>)}
+        </fieldset>}
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
           {photos[q.id] ? (
             <>

@@ -9,12 +9,12 @@ import { useT } from '../lib/i18n'
 
 export function WrittenQueue({teacher = false}: {teacher?: boolean}) {
   const {t} = useT()
-  const {data} = useApi<{id: string; subject: string; student: string}[]>('/create-tasks')
+  const {data} = useApi<{id: string; subject: string; student: string; section?: string}[]>('/create-tasks')
   if (!data?.length) return null
   return <Card className="mb-5 p-4">
     <h2 className="font-bold">{teacher ? 'Written work to review' : t('Your written tasks')}</h2>
-    {data.map(row => <Link className="block py-2 text-sm font-semibold text-brand-700 underline dark:text-brand-300" key={row.id} to={'/report/' + row.id + '#create'}>
-      {teacher && row.student + ' · '}{row.subject} · {teacher ? 'Mark response' : t('Open task')}
+    {data.map(row => <Link className="block py-2 text-sm font-semibold text-brand-700 underline dark:text-brand-300" key={row.id} to={'/report/' + row.id + '#' + (row.section || 'create')}>
+      {teacher && row.student + ' · '}{row.subject} · {teacher ? row.section === 'reasoning' ? 'Review written steps' : 'Mark response' : t('Open task')}
     </Link>)}
   </Card>
 }

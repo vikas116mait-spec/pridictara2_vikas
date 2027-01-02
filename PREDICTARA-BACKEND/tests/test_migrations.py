@@ -41,15 +41,15 @@ def test_legacy_database_is_adopted_and_upgraded(tmp_path):
     con = sqlite3.connect(db_path)
     assert "teacher_validation" in {c[1] for c in con.execute("PRAGMA table_info(diagnostic_reports)")}
     assert {"bloom_level", "learning_objective"} <= {c[1] for c in con.execute("PRAGMA table_info(questions)")}
-    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0015_platform_schools"
+    assert con.execute("SELECT version_num FROM alembic_version").fetchone()[0] == "0016_learning_evidence"
     indexes = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='index'")}
     assert {"ix_assessment_attempts_user_id", "ix_attempt_evidence_attempt_id", "ix_users_school_id"} <= indexes
     tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert {"assessment_sessions", "parent_student_links", "classes", "class_members", "assignments", "messages",
-            "message_reads", "contact_channels", "family_codes"} <= tables
+            "message_reads", "contact_channels", "family_codes", "retention_checks", "skill_proposals"} <= tables
     assert {"try_number", "help_level"} <= {r[1] for r in con.execute("PRAGMA table_info(practice_attempts)")}
     cols = {r[1] for r in con.execute("PRAGMA table_info(diagnostic_reports)")}
-    assert {"grade_level", "subject"} <= cols
+    assert {"grade_level", "subject", "reasoning"} <= cols
     # Legacy unsalted hash cleared so the account must be reset.
     assert con.execute("SELECT password_hash FROM users WHERE id='u1'").fetchone()[0] is None
     con.close()
@@ -88,7 +88,7 @@ command.upgrade(alembic_config(), "0012_teacher_validation")
         """)
     _run(UPGRADE, db_path)
     with sqlite3.connect(db_path) as con:
-        assert con.execute("SELECT version_num FROM alembic_version").fetchone() == ("0015_platform_schools",)
+        assert con.execute("SELECT version_num FROM alembic_version").fetchone() == ("0016_learning_evidence",)
         # Simulate an installation that already carries a legacy value.
         con.execute("ALTER TABLE users ADD COLUMN teacher_subject TEXT")
         con.execute("UPDATE users SET teacher_subject = 'Mathematics' WHERE id = 't'")

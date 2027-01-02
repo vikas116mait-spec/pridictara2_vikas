@@ -1,3 +1,6 @@
+import { ReasoningReview } from '../components/ReasoningReview'
+import { RetentionList } from '../components/RetentionList'
+import { LearningMap } from '../components/LearningMap'
 import { CreativeTask } from '../components/CreativeTask'
 import clsx from 'clsx'
 import { BookOpenCheck, Camera, Printer, CheckCircle2, ChevronDown, CircleAlert, Clock, FileText, GitBranch, Hourglass, ListChecks, MessageSquareText, PartyPopper, Route, Sparkles, Star, TrendingUp, XCircle } from 'lucide-react'
@@ -53,6 +56,12 @@ export default function ReportPage() {
     window.addEventListener('afterprint', after)
     return () => { window.removeEventListener('beforeprint', before); window.removeEventListener('afterprint', after) }
   }, [])
+
+  useEffect(() => {
+    if (r?.id === reportId && (location.hash === '#create' || location.hash === '#reasoning')) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView?.({block: 'start'})
+    }
+  }, [location.hash, r?.id, reportId])
 
   // Right after a student submits: a burst of confetti for a strong result or a measured improvement.
   useEffect(() => {
@@ -184,6 +193,7 @@ export default function ReportPage() {
           {r.creative_task?.answer ? t('Submitted for teacher review') : t('Open task')}
         </a>}
       </Card>}
+      {r.reasoning && <ReasoningReview key={'steps' + r.id} report={r} teacher={isStaff && !isOwner} refresh={reload} />}
       <CreativeTask key={r.id} report={r} teacher={isStaff && !isOwner} student={isOwner} refresh={reload} />
       {!!r.chapter_results?.length && <Card className="p-5">
         <h2 className="font-semibold">{t('Results by chapter')}</h2>
@@ -223,6 +233,8 @@ export default function ReportPage() {
         </Card>
       )}
 
+      {r.learning_history && <LearningMap key={r.id} history={r.learning_history} isOwner={isOwner} />}
+      {!!r.retention?.length && <RetentionList items={r.retention} canStart={isOwner} reportId={r.id} />}
       {r.cognitive_profile && <CognitiveProfile profile={r.cognitive_profile} isOwner={isOwner} />}
 
       {/* Diagnosis per concept */}
